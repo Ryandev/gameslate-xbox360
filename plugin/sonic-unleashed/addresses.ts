@@ -1,0 +1,69 @@
+/*! Derived from hedge-dev/SWA (MIT, Copyright (c) 2025 hedge-dev and contributors): the field offsets of its System/ApplicationDocument.h, System/GameParameter.h and System/GameDocument.h */
+/*
+ * Sonic Unleashed's addresses on the Xbox 360 (53450812.77A0CF1B, the disc's own executable, no
+ * title update), guest addresses as Xenia holds them (32-bit, big-endian).
+ *
+ * The chain to the save data is SWA's (hedge-dev/SWA, the reverse-engineered headers Unleashed
+ * Recompiled builds against): CApplicationDocument::m_pMember (+0x04), CMember::m_spGameParameter
+ * (+0x138, a boost::shared_ptr whose first word is the pointer), CGameParameter::m_pSaveData
+ * (+0x94). SWA's own addresses are the title update's executable, not this one: the application
+ * document's static here (0x83356FB8) was found by following that chain back from the save data
+ * in the disc build's memory. The save data's fields are where the game keeps them in its save
+ * file too (SYS-DATA from 0x994). Each is confirmed on the game's own screen as the README's
+ * Verification says (memory-offsets.md, Xbox 360).
+ */
+
+/** Statics of the executable's data. */
+export const SU_SYMBOLS = {
+    /* CApplicationDocument* (SWA: CApplicationDocument::GetInstance's static, 0x833678A0 in the
+     * title update) */
+    applicationDocument: 0x83356fb8,
+} as const;
+
+/** The chain from the application document to the save data. */
+export const SU_CHAIN = {
+    /* CApplicationDocument::m_pMember */
+    member: 0x04,
+    /* CApplicationDocument::CMember::m_spGameParameter (the shared_ptr's pointer) */
+    gameParameter: 0x138,
+    /* CGameParameter::m_pSaveData */
+    saveData: 0x94,
+} as const;
+
+/** Fields of the save data (u32, big-endian), as the World Map shows them. */
+export const SU_SAVE = {
+    /* the lives beside Sonic's face */
+    lives: 0x8000,
+    /* the rings held (the World Map's ring count, spent in the shops) */
+    rings: 0x85a8,
+    /* the Sun medal level ("lv"): Sonic's daytime level */
+    sunLevel: 0x85bc,
+    /* the fields read in one go: lives through the Sun level */
+    from: 0x8000,
+    bytes: 0x85c0 - 0x8000,
+} as const;
+
+/** The guest views Xenia maps (the core's xbox360-memory.ts): the virtual heaps below
+ * 0x7F000000, and from 0x80000000 the executable and the physical heaps. A pointer elsewhere
+ * (or in the first 64 KiB, never allocated) is a wrong read. The runs saw these objects at
+ * 0x40xxxxxx-0x45xxxxxx and the empty stage name in the executable at 0x8212D22C. */
+export const GUEST_VIEWS: readonly (readonly [start: number, end: number])[] = [
+    [0x00010000, 0x7f000000],
+    [0x80000000, 0x1_0000_0000],
+];
+
+/** The game document: where the game keeps the stage it runs. SWA names its static 0x83367900
+ * in the title update; the disc build's is 0x60 past its application document's, as there. */
+export const SU_GAME_DOCUMENT = {
+    static: 0x83357018,
+    /* CGameDocument::m_pMember */
+    member: 0x08,
+    /* CGameDocument::CMember::m_StageName: a Hedgehog::Base::CSharedString, whose one word points
+     * at the text; on the title and the World Map an empty string in the executable */
+    stageName: 0xac,
+} as const;
+
+/* the longest stage name read: more is a wrong read */
+export const STAGE_NAME_MAX_BYTES = 48;
+/* a stage name is read this much at a time, so a short one near the end of a mapping reads */
+export const STAGE_NAME_CHUNK_BYTES = 16;

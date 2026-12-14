@@ -1,0 +1,32 @@
+/*
+ * Which of the values the Sonic Unleashed decoder reads ship as tracked. A group ships only once
+ * the README's Verification names its evidence on the Xbox 360's route (memory-offsets.md,
+ * Xbox 360): the value matching the game's own screen in three snapshots from at least two
+ * shared saves, one of them a change the game made itself. Until then `suState` leaves the
+ * group's fields out of the state (unknown, never 0). The place isn't a group: a state has to
+ * name one. Turn a group on by adding it to `SU_TRACKED` in the change that records its evidence.
+ */
+
+export const SU_EVIDENCE_GROUPS = [
+    /* the save data's lives: the World Map's count beside Sonic's face */
+    'lives',
+    /* the save data's rings: the World Map's and a town's ring count */
+    'rings',
+    /* the save data's Sun medal level: the "lv" beside the Sun medal */
+    'sunLevel',
+    /* the stage name's form: Sonic by day, the Werehog by night */
+    'form',
+] as const;
+
+export type SuEvidenceGroup = (typeof SU_EVIDENCE_GROUPS)[number];
+
+/* the README's Verification: the shared-save runs of 2026-12-14 */
+export const SU_TRACKED: ReadonlySet<SuEvidenceGroup> = new Set<SuEvidenceGroup>([
+    'lives',
+    'rings',
+    'sunLevel',
+    'form',
+]);
+
+/** Every group on: for decoder tests, and for the evidence runs that will lift them. */
+export const SU_ALL_GROUPS: ReadonlySet<SuEvidenceGroup> = new Set(SU_EVIDENCE_GROUPS);

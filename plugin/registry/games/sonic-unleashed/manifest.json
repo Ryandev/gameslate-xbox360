@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "gameId": "sonic-unleashed",
+  "requiresStateSchema": 2,
+  "title": "Sonic Unleashed",
+  "capabilities": [
+    "location",
+    "stats"
+  ],
+  "items": {},
+  "locations": {
+    "world-map": {
+      "name": "Title & World Map"
+    },
+    "elsewhere": {
+      "name": "A town or stage not named yet"
+    },
+    "spagonia": {
+      "name": "Spagonia"
+    }
+  }
+}

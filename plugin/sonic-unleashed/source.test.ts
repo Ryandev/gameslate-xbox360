@@ -1,0 +1,175 @@
+import { describe, expect, it } from 'vitest';
+import { SU_SAVE as V } from './addresses.js';
+import { SU_ALL_GROUPS, type SuEvidenceGroup } from './evidence.js';
+import { fakeSuMemory, fakeSuRam, type FakeSu } from './fixtures/fake-ram.js';
+import { readSuRaw, suSource, suState } from './source.js';
+
+const raw = (values: FakeSu) => {
+    const read = readSuRaw(fakeSuMemory(fakeSuRam(values)));
+    if (!read) throw new Error('no read');
+    return read;
+};
+const stateOf = (values: FakeSu, tracked: ReadonlySet<SuEvidenceGroup> = SU_ALL_GROUPS) =>
+    suState(raw(values), 1, tracked);
+
+describe('readSuRaw', () => {
+    it('reads the stage name and the save data through their chains', () => {
+        expect(raw({ stage: 'Town_EuropeanCity_Night', lives: 5, rings: 7778, sunLevel: 7 })).toEqual({
+            stage: 'Town_EuropeanCity_Night',
+            stageMade: true,
+            save: { lives: 5, rings: 7778, sunLevel: 7 },
+        });
+    });
+
+    it('reads no stage on the title and the World Map (the name is empty)', () => {
+        expect(raw({ stage: null })).toMatchObject({ stage: null, stageMade: true });
+    });
+
+    it('reads a 0 on the way to the name as not made yet', () => {
+        expect(raw({ pointers: { text: 0 } })).toMatchObject({ stage: null, stageMade: false });
+    });
+
+    it.each([
+        ['the application document', 'app'],
+        ['its member', 'member'],
+        ['the game parameter', 'parameter'],
+        ['the save data', 'save'],
+    ] as const)('reads no save while %s is not made yet (0)', (_, key) => {
+        expect(raw({ pointers: { [key]: 0 } }).save).toBeNull();
+    });
+
+    it.each([
+        ['the game document', 'doc'],
+        ["the game document's member", 'docMember'],
+    ] as const)('reads the stage as not made while %s is 0', (_, key) => {
+        expect(raw({ pointers: { [key]: 0 } })).toMatchObject({ stage: null, stageMade: false });
+    });
+
+    it.each([
+        ['the application document', 'app', 0x7f123456],
+        ['the save data', 'save', 0x00001000],
+        ['the game document', 'doc', 0x7fff0000],
+        ['the stage name', 'text', 0x7f000000],
+        ['the game document', 'doc', 0x0000fff0],
+    ] as const)('says %s pointing outside the heap, rather than read through it', (name, key, value) => {
+        expect(() => raw({ pointers: { [key]: value } })).toThrow(
+            new RegExp(`${name} 0x${value.toString(16)} isn't a guest heap address`),
+        );
+    });
+
+    it.each([
+        ['text with no end in reach', new Uint8Array(48).fill(0x41)],
+        ['bytes no stage name has', new TextEncoder().encode('Town Europe\0')],
+    ])('says a stage name that is %s', (_, stageBytes) => {
+        expect(() => raw({ stageBytes })).toThrow(/isn't a stage name/);
+    });
+
+    it('reads a short name at the end of what is mapped', () => {
+        const ram = fakeSuRam({ stage: 'Town_EuropeanCity' });
+        for (let i = 32; i < 48; i++) ram.delete(0x42290000 + i);
+        expect(readSuRaw(fakeSuMemory(ram))?.stage).toBe('Town_EuropeanCity');
+    });
+
+    it.each([
+        ['the executable', 0x8212d22c],
+        ['a physical heap', 0xa0001000],
+        ['a 4 KiB heap', 0x00020000],
+    ])('takes a pointer into %s (unmapped here, so no read yet)', (_, save) => {
+        expect(readSuRaw(fakeSuMemory(fakeSuRam({ pointers: { save } })))).toBeNull();
+    });
+
+    it('is null while memory can not be read', () => {
+        const ram = fakeSuRam();
+        ram.delete(0x43e30000 + V.rings);
+        expect(readSuRaw(fakeSuMemory(ram))).toBeNull();
+    });
+});
+
+describe('suState', () => {
+    it('SU-01: says loading while the game has made no save data yet', () => {
+        expect(stateOf({ pointers: { save: 0 }, stage: null })).toMatchObject({
+            phase: 'loading',
+            locationId: 'world-map',
+        });
+    });
+
+    it('SU-01: says the title or World Map, with none of the save, while no stage runs', () => {
+        const state = stateOf({ stage: null, lives: 5, rings: 0, sunLevel: 1 });
+        expect(state).toMatchObject({ phase: 'menu', locationId: 'world-map' });
+        expect(state).not.toHaveProperty('counters');
+        expect(state).not.toHaveProperty('variant');
+    });
+
+    it('SU-02: names the place and form in a town, with the save', () => {
+        expect(stateOf({ stage: 'Town_EuropeanCity_Night', lives: 6, rings: 7919, sunLevel: 7 })).toEqual({
+            phase: 'in_stage',
+            provenance: { source: 'ram', asOf: 1 },
+            locationId: 'spagonia',
+            variant: 'night',
+            position: null,
+            counters: { lives: 6, rings: 7919, sunLevel: 7 },
+            objectives: {},
+            flags: {},
+        });
+    });
+
+    it('SU-02: a stage no run has named yet is elsewhere, with no form and none of the save', () => {
+        const state = stateOf({ stage: 'ActD_Somewhere' });
+        expect(state).toMatchObject({ phase: 'in_stage', locationId: 'elsewhere' });
+        expect(state).not.toHaveProperty('variant');
+        expect(state).not.toHaveProperty('counters');
+    });
+
+    it('SU-01: says loading while a pointer on the way to the stage name is 0', () => {
+        const state = stateOf({ pointers: { docMember: 0 } });
+        expect(state).toMatchObject({ phase: 'loading', locationId: 'world-map' });
+        expect(state).not.toHaveProperty('counters');
+    });
+
+    it('says a stage running with no save data, rather than call it loading', () => {
+        expect(() => stateOf({ stage: 'Town_EuropeanCity', pointers: { save: 0 } })).toThrow(
+            /stage Town_EuropeanCity runs with no save data/,
+        );
+    });
+
+    it('SU-02: leaves out what is not tracked (unknown, not 0)', () => {
+        const state = stateOf({}, new Set<SuEvidenceGroup>(['rings']));
+        expect(state.counters).toEqual({ rings: 7919 });
+        expect(state).not.toHaveProperty('variant');
+    });
+
+    it.each([
+        ['lives', { lives: 100 }, /lives 100 is outside 0..99/],
+        ['rings', { rings: 1_000_000 }, /rings 1000000 is outside 0..999999/],
+        ['a Sun level of 0', { sunLevel: 0 }, /the Sun level 0 is outside 1..99/],
+        ['a Sun level past 99', { sunLevel: 100 }, /the Sun level 100 is outside 1..99/],
+    ])('says %s out of range, rather than show it', (_, values, why) => {
+        expect(() => stateOf(values)).toThrow(why);
+    });
+
+    it('takes the edges of each range', () => {
+        expect(stateOf({ lives: 99, rings: 999_999, sunLevel: 99 }).counters).toEqual({
+            lives: 99,
+            rings: 999_999,
+            sunLevel: 99,
+        });
+        expect(stateOf({ lives: 0, rings: 0, sunLevel: 1 }).counters).toEqual({
+            lives: 0,
+            rings: 0,
+            sunLevel: 1,
+        });
+    });
+});
+
+describe('suSource', () => {
+    it('supports the disc build only', () => {
+        expect([...suSource.supportedBuildIds.keys()]).toEqual(['53450812.77A0CF1B']);
+    });
+
+    it('polls a state, or null while memory can not be read', () => {
+        const session = suSource.createSession(fakeSuMemory(fakeSuRam()));
+        expect(session?.poll()).toMatchObject({ locationId: 'spagonia' });
+        const empty = suSource.createSession(fakeSuMemory(new Map()));
+        expect(empty?.poll()).toBeNull();
+    });
+});
