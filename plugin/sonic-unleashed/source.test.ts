@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SU_SAVE as V } from './addresses.js';
+import { SU_SAVE as V, SU_SYMBOLS as S } from './addresses.js';
 import { SU_ALL_GROUPS, type SuEvidenceGroup } from './evidence.js';
 import { fakeSuMemory, fakeSuRam, type FakeSu } from './fixtures/fake-ram.js';
 import { readSuRaw, suSource, suState } from './source.js';
@@ -18,6 +18,7 @@ describe('readSuRaw', () => {
             stage: 'Town_EuropeanCity_Night',
             stageMade: true,
             save: { lives: 5, rings: 7778, sunLevel: 7 },
+            pastTitle: true,
         });
     });
 
@@ -78,6 +79,21 @@ describe('readSuRaw', () => {
         expect(readSuRaw(fakeSuMemory(fakeSuRam({ pointers: { save } })))).toBeNull();
     });
 
+    it('reads the World Map flag: 0 on the title, 1 from the World Map on', () => {
+        expect(raw({ worldMapFlag: 0 }).pastTitle).toBe(false);
+        expect(raw({ worldMapFlag: 1 }).pastTitle).toBe(true);
+    });
+
+    it('says a World Map flag that is neither 0 nor 1, rather than read it', () => {
+        expect(() => raw({ worldMapFlag: 2 })).toThrow(/the World Map flag 2 isn't 0 or 1/);
+    });
+
+    it('is null while the World Map flag can not be read', () => {
+        const ram = fakeSuRam();
+        ram.delete(S.worldMapFlag);
+        expect(readSuRaw(fakeSuMemory(ram))).toBeNull();
+    });
+
     it('is null while memory can not be read', () => {
         const ram = fakeSuRam();
         ram.delete(0x43e30000 + V.rings);
@@ -87,14 +103,21 @@ describe('readSuRaw', () => {
 
 describe('suState', () => {
     it('SU-01: says loading while the game has made no save data yet', () => {
-        expect(stateOf({ pointers: { save: 0 }, stage: null })).toMatchObject({
+        expect(stateOf({ pointers: { save: 0 }, stage: null, worldMapFlag: 0 })).toMatchObject({
             phase: 'loading',
-            locationId: 'world-map',
+            locationId: 'title',
         });
     });
 
-    it('SU-01: says the title or World Map, with none of the save, while no stage runs', () => {
-        const state = stateOf({ stage: null, lives: 5, rings: 0, sunLevel: 1 });
+    it('SU-04: says the title, with none of the save, while no stage runs and the flag is 0', () => {
+        const state = stateOf({ stage: null, worldMapFlag: 0, lives: 5, rings: 0, sunLevel: 1 });
+        expect(state).toMatchObject({ phase: 'menu', locationId: 'title' });
+        expect(state).not.toHaveProperty('counters');
+        expect(state).not.toHaveProperty('variant');
+    });
+
+    it('SU-04: says the World Map, with none of the save, while no stage runs and the flag is 1', () => {
+        const state = stateOf({ stage: null, worldMapFlag: 1, lives: 6, rings: 2922, sunLevel: 5 });
         expect(state).toMatchObject({ phase: 'menu', locationId: 'world-map' });
         expect(state).not.toHaveProperty('counters');
         expect(state).not.toHaveProperty('variant');
@@ -113,6 +136,42 @@ describe('suState', () => {
         });
     });
 
+    it('SU-03: names an action stage a run has shown, with its form, and of the save only the lives', () => {
+        const state = stateOf({ stage: 'ActD_EU', lives: 5, rings: 2922, sunLevel: 5 });
+        expect(state).toMatchObject({ phase: 'in_stage', locationId: 'rooftop-run', variant: 'day' });
+        expect(state.counters).toEqual({ lives: 5 });
+    });
+
+    it('SU-03: names the night act of a stage with the Werehog', () => {
+        expect(stateOf({ stage: 'ActN_EUEvil', lives: 6 })).toMatchObject({
+            phase: 'in_stage',
+            locationId: 'rooftop-run',
+            variant: 'night',
+            counters: { lives: 6 },
+        });
+    });
+
+    it('SU-03: leaves the lives out of an action stage while they are not tracked', () => {
+        const state = stateOf({ stage: 'ActD_EU', lives: 4 }, new Set<SuEvidenceGroup>(['form', 'rings']));
+        expect(state).toMatchObject({ locationId: 'rooftop-run', variant: 'day' });
+        expect(state.counters).toEqual({});
+    });
+
+    it('says lives out of range in an action stage, rather than show them', () => {
+        expect(() => stateOf({ stage: 'ActD_EU', lives: 100 })).toThrow(/lives 100 is outside 0..99/);
+    });
+
+    it.each([
+        ['an action stage', 'ActD_EU', 'rooftop-run'],
+        ['a town', 'Town_EuropeanCity', 'spagonia'],
+    ])('SU-04: names %s by its stage name whatever the World Map flag reads', (_, stage, place) => {
+        expect(stateOf({ stage, worldMapFlag: 0 })).toMatchObject({ phase: 'in_stage', locationId: place });
+    });
+
+    it('reads no more of the save than the lives in an action stage', () => {
+        expect(stateOf({ stage: 'ActD_EU', rings: 1_000_000, sunLevel: 0 }).counters).toEqual({ lives: 6 });
+    });
+
     it('SU-02: a stage no run has named yet is elsewhere, with no form and none of the save', () => {
         const state = stateOf({ stage: 'ActD_Somewhere' });
         expect(state).toMatchObject({ phase: 'in_stage', locationId: 'elsewhere' });
@@ -123,6 +182,10 @@ describe('suState', () => {
     it('SU-01: says loading while a pointer on the way to the stage name is 0', () => {
         const state = stateOf({ pointers: { docMember: 0 } });
         expect(state).toMatchObject({ phase: 'loading', locationId: 'world-map' });
+        expect(stateOf({ pointers: { docMember: 0 }, worldMapFlag: 0 })).toMatchObject({
+            phase: 'loading',
+            locationId: 'title',
+        });
         expect(state).not.toHaveProperty('counters');
     });
 

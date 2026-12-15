@@ -1,4 +1,4 @@
-/*! Derived from hedge-dev/SWA (MIT, Copyright (c) 2025 hedge-dev and contributors): the field offsets of its System/ApplicationDocument.h, System/GameParameter.h and System/GameDocument.h */
+/*! Derived from hedge-dev/SWA (MIT, Copyright (c) 2025 hedge-dev and contributors): the field offsets of its System/ApplicationDocument.h, System/GameParameter.h and System/GameDocument.h, and where SWA/Globals.h puts ms_IsTitleStateMenu */
 /*
  * Sonic Unleashed's addresses on the Xbox 360 (53450812.77A0CF1B, the disc's own executable, no
  * title update), guest addresses as Xenia holds them (32-bit, big-endian).
@@ -18,6 +18,12 @@ export const SU_SYMBOLS = {
     /* CApplicationDocument* (SWA: CApplicationDocument::GetInstance's static, 0x833678A0 in the
      * title update) */
     applicationDocument: 0x83356fb8,
+    /* u8: 0 on the title's start screen and its autosave notices, 1 from the title's Continue
+     * menu on (the World Map, towns and stages too: it stays set). SWA's ms_IsTitleStateMenu sits
+     * here in the title update (0x320 past its application document's static, as here), and
+     * turns on with the title's menu as its name says; it is named here for what the pack uses
+     * it for (README, Verification). */
+    worldMapFlag: 0x833572d8,
 } as const;
 
 /** The chain from the application document to the save data. */

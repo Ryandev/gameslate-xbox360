@@ -27,10 +27,22 @@ describe('places', () => {
         expect(findStage('Town_EuropeanCity_Night')).toEqual({
             place: { id: 'spagonia', name: 'Spagonia' },
             form: 'night',
+            kind: 'town',
         });
         expect(findStage('Town_EuropeanCity')).toEqual({
             place: { id: 'spagonia', name: 'Spagonia' },
             form: 'day',
+            kind: 'town',
+        });
+        expect(findStage('ActD_EU')).toEqual({
+            place: { id: 'rooftop-run', name: 'Rooftop Run (Spagonia)' },
+            form: 'day',
+            kind: 'action',
+        });
+        expect(findStage('ActN_EUEvil')).toEqual({
+            place: { id: 'rooftop-run', name: 'Rooftop Run (Spagonia)' },
+            form: 'night',
+            kind: 'action',
         });
         expect(findStage('Town_Nowhere')).toBeUndefined();
     });

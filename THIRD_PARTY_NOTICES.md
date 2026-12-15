@@ -17,7 +17,9 @@ https://github.com/hedge-dev/SWA (at `f299dd8c`)
 - `plugin/sonic-unleashed/addresses.ts` follows the field offsets of `SWA/System/ApplicationDocument.h`
   (`CApplicationDocument::m_pMember`, `CMember::m_spGameParameter`) and
   `SWA/System/GameParameter.h` (`CGameParameter::m_pSaveData`), and the game document of
-  `SWA/System/GameDocument.h` (`CGameDocument::m_pMember`, `CMember::m_StageName`).
+  `SWA/System/GameDocument.h` (`CGameDocument::m_pMember`, `CMember::m_StageName`), and the World Map flag's
+  distance from the application document's static, where `SWA/Globals.h` puts
+  `SGlobals::ms_IsTitleStateMenu` in the title update.
 
 ```
 # MIT License

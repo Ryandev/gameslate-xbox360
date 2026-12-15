@@ -28,6 +28,8 @@ export interface FakeSu {
     lives?: number;
     rings?: number;
     sunLevel?: number;
+    /** the World Map flag byte: 0 on the title, 1 from the World Map on */
+    worldMapFlag?: number;
     /** a pointer word to put in place of one the chain holds */
     pointers?: Partial<Record<'app' | 'member' | 'parameter' | 'save' | 'doc' | 'docMember' | 'text', number>>;
 }
@@ -47,6 +49,7 @@ export function fakeSuRam(values: FakeSu = {}): Map<number, number> {
     word(SAVE_DATA + V.lives, values.lives ?? 6);
     word(SAVE_DATA + V.rings, values.rings ?? 7919);
     word(SAVE_DATA + V.sunLevel, values.sunLevel ?? 7);
+    ram.set(S.worldMapFlag, values.worldMapFlag ?? 1);
     word(G.static, p.doc ?? GAME_DOC);
     word(GAME_DOC + G.member, p.docMember ?? GAME_MEMBER);
     const stage = values.stage === undefined ? 'Town_EuropeanCity_Night' : values.stage;

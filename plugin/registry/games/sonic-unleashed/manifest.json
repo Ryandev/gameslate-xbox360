@@ -9,14 +9,20 @@
   ],
   "items": {},
   "locations": {
+    "title": {
+      "name": "Title"
+    },
     "world-map": {
-      "name": "Title & World Map"
+      "name": "World Map"
     },
     "elsewhere": {
       "name": "A town or stage not named yet"
     },
     "spagonia": {
       "name": "Spagonia"
+    },
+    "rooftop-run": {
+      "name": "Rooftop Run (Spagonia)"
     }
   }
 }

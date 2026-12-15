@@ -10,7 +10,7 @@ import {
     SU_SYMBOLS as S,
 } from './addresses.js';
 import { SU_TRACKED, type SuEvidenceGroup } from './evidence.js';
-import { findStage, SU_ELSEWHERE, SU_WORLD_MAP } from './places.js';
+import { findStage, SU_ELSEWHERE, SU_TITLE, SU_WORLD_MAP, type SuStageKind } from './places.js';
 
 export const SU_GAME_ID = 'sonic-unleashed';
 /** The disc: its default.xex's title id and media id, as the core reads them. */
@@ -34,6 +34,8 @@ export interface SuRaw {
     readonly stageMade: boolean;
     /** the save data's lives, rings and Sun level, or null while the game hasn't made it yet */
     readonly save: { readonly lives: number; readonly rings: number; readonly sunLevel: number } | null;
+    /** false on the title's start screen and notices, true from its Continue menu on */
+    readonly pastTitle: boolean;
 }
 
 const hex = (n: number) => `0x${n.toString(16)}`;
@@ -107,14 +109,21 @@ function readSave(memory: GameMemory): SuRaw['save'] | undefined {
     };
 }
 
+/* the flag is a C++ bool: anything but 0 or 1 is a wrong read */
+function worldMapFlag(value: number): boolean {
+    if (value > 1) throw new Error(`sonic-unleashed: the World Map flag ${value} isn't 0 or 1`);
+    return value === 1;
+}
+
 /** One read of what the pack decodes, or null while memory can't be read. The values change a
  * few times a minute at most and each is one aligned word, so no seqlock: a read across a change
  * shows the new place a poll before its values, or the other way round. */
 export function readSuRaw(memory: GameMemory): SuRaw | null {
     const stage = readStage(memory);
     const save = readSave(memory);
-    if (stage === undefined || save === undefined) return null;
-    return { ...stage, save };
+    const flag = memory.read(BigInt(S.worldMapFlag), 1);
+    if (stage === undefined || save === undefined || !flag) return null;
+    return { ...stage, save, pastTitle: worldMapFlag(flag.readUInt8(0)) };
 }
 
 /** A field read within the range the game holds it in, or a throw naming the field. */
@@ -136,10 +145,22 @@ function saveCounters(
     return out;
 }
 
+/* a town's HUD shows the save's lives, rings and levels; an action stage's shows the save's lives
+ * (a Restart takes one from the save, README Verification) but counts its own rings */
+function stageCounters(
+    save: NonNullable<SuRaw['save']>,
+    kind: SuStageKind,
+    tracked: ReadonlySet<SuEvidenceGroup>,
+): Record<string, number> {
+    if (kind === 'town') return saveCounters(save, tracked);
+    return tracked.has('lives') ? { lives: bounded('lives', save.lives, 0, MAX_LIVES) } : {};
+}
+
 /** The state for one read: the groups `tracked` leaves out aren't in it (unknown, not 0). Off a
  * stage (the title, the World Map) the save data may still be the title's blank one, so its
  * values show only in a town a run has named, where a save is always loaded and the HUD showed
- * them; in a stage no run has named (an action stage's HUD counts its own rings) they're left
+ * them, and of them only the lives in an action stage a run has named (its HUD shows the save's
+ * lives); in a stage no run has named (an action stage's HUD counts its own rings) they're left
  * out. */
 export function suState(
     raw: SuRaw,
@@ -148,20 +169,22 @@ export function suState(
 ): GameState {
     const provenance = { source: 'ram' as const, asOf };
     const base = { provenance, position: null, objectives: {}, flags: {} };
+    const offStage = (raw.pastTitle ? SU_WORLD_MAP : SU_TITLE).id;
     /* a town or stage always runs with a save loaded */
     if (raw.stage !== null && raw.save === null)
         throw new Error(`sonic-unleashed: stage ${raw.stage} runs with no save data`);
     if (raw.save === null || !raw.stageMade)
-        return { ...base, phase: 'loading', locationId: SU_WORLD_MAP.id };
-    if (raw.stage === null) return { ...base, phase: 'menu', locationId: SU_WORLD_MAP.id };
+        return { ...base, phase: 'loading', locationId: offStage };
+    if (raw.stage === null) return { ...base, phase: 'menu', locationId: offStage };
     const stage = findStage(raw.stage);
     if (!stage) return { ...base, phase: 'in_stage', locationId: SU_ELSEWHERE.id };
+    const counters = stageCounters(raw.save, stage.kind, tracked);
     return {
         ...base,
         phase: 'in_stage',
         locationId: stage.place.id,
         ...(tracked.has('form') ? { variant: stage.form } : {}),
-        counters: saveCounters(raw.save, tracked),
+        counters,
     };
 }
 

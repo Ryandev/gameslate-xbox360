@@ -25,7 +25,13 @@ describe('describeState', () => {
                 'Sun medal level 7',
             ],
         ],
-        ['the World Map', { phase: 'menu' as const, locationId: 'world-map' }, ['At Title & World Map']],
+        [
+            'an action stage, with the lives',
+            { locationId: 'rooftop-run', variant: 'day', counters: { lives: 5 } },
+            ['At Rooftop Run (Spagonia)', 'Playing as Sonic (day)', '5 lives'],
+        ],
+        ['the World Map', { phase: 'menu' as const, locationId: 'world-map' }, ['At World Map']],
+        ['the title', { phase: 'menu' as const, locationId: 'title' }, ['At Title']],
         ['an unnamed stage', { locationId: 'elsewhere', counters: { rings: 0 } }, ['At A town or stage not named yet', '0 rings held']],
     ])('tells the AI %s', (_, over, lines) => {
         expect(describeState(state(over))).toEqual(lines);
