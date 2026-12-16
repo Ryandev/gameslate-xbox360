@@ -66,7 +66,7 @@ own addresses are the title update's executable: on this disc they read nonsense
 statics were found again here by following SWA's chain back from the save data in the disc
 build's memory (Verification), and each value was confirmed on the game's screen.
 
-There is no asset code yet: no icons or map are built from the disc.
+There is no asset code yet: no icons or map are built from the disc (Limitations says what it would take).
 
 Decomp search (2026-12-14): no decompilation of Sonic Unleashed exists; hedge-dev/UnleashedRecomp
 is a static recompilation (GPL-3.0, for the title update's executable, not read here) and
@@ -116,11 +116,30 @@ What was ruled out (2026-12-15), so a next search starts past it:
 - **A stage's rings and score.** The runs' Sonic didn't move (the stick press didn't take), so
   the HUD's rings (9 or 10) and score (0) never changed: nothing to search on.
 
+## Caveats
+
+What ships with a known gap, in a line or two each. [Limitations](#limitations) has the detail.
+
+- **Lives, rings and the Sun medal level are words:** the HUD's and World Map's pictures aren't
+  drawn yet; no picture is built from the disc.
+- **Most towns and stages aren't named yet:** they show as "A town or stage not named yet", with no
+  day or night and none of the save's values.
+- **The title's Continue menu** shows as "World Map" for its few seconds.
+- **Back to the title from the World Map (untested):** no run has gone that way, so the title
+  could read as the World Map after it.
+
 ## Limitations
 
 - **Not tracked:** the Moon medal level and the medal counts; a stage's own rings, time and
   score; the shops, the Gaia Gates and the missions.
 - **Not shown:** a map and the player's position.
+- **Not shown:** pictures: the Save counters' lives, rings and Sun medal level are words, where
+  the HUD and the World Map draw Sonic's face, a ring and the Sun medal. There is no asset code
+  yet. Building them means reading the player's `.iso` (the Xbox 360's XDVDFS file system),
+  unpacking the game's `.ar` archives to find the HUD's textures (DDS, which ones no run has
+  checked), untiling them from the Xbox 360's GPU layout and decoding them to PNG, then naming
+  the pictures on the counters, each picture checked against the screen. Left for now: three
+  pictures don't yet justify a disc reader written from nothing.
 - **Can be wrong:** the title's Continue menu (the few seconds before the World Map) shows as
   "World Map": the flag that tells the title from the World Map turns on with that menu. The
   flag was seen going from 0 to 1 only on the way in from the title; going back to the title

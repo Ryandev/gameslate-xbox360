@@ -18,3 +18,7 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
   counts its own rings). (item 16, 2026-12-15)
 - **SU-04** With no town or stage running (loading too), the app tells the title's start screen
   (and its notices) from the World Map; the title's short Continue menu reads as the World Map. (#1's "title vs World Map", item 16, 2026-12-15)
+- **SU-05** What ships with a known gap says so in a short Caveats section of the game's README,
+  a line or two each, before Limitations and pointing to it, and what no screen has shown is
+  marked "(untested)" (the maintainer's decision of 2026-12-16, the core's `memory-offsets.md`;
+  the design audit of 2026-12-16).
