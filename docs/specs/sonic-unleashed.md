@@ -9,9 +9,10 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
   (#1, 2026-12-14; the title and World Map told apart by SU-04, 2026-12-15)
 - **SU-02** In a town or stage the app names the place and whether it's day (Sonic) or night (the
   Werehog) where a run has shown that stage name, and there shows the save's lives, rings held
-  and Sun medal level, each only once its evidence ships (unknown otherwise, never 0), refusing a
-  value outside the range the game holds it in; any other stage is "a town or stage not named
-  yet", with no form and none of the save's values.
+  and Sun medal level, each only once its evidence ships (unknown otherwise, never 0), each as
+  the game holds it, past what play allows too (a hacked save's; the maintainer's decision of
+  2026-12-17, `.claude/rules/fail-loud.md`); any other stage is "a town or stage not named yet",
+  with no form and none of the save's values.
   (#1, 2026-12-14)
 - **SU-03** In an action stage a run has shown, the app names the stage (with its country) and
   the form, and of the save's values only the lives (the stage's HUD shows the save's lives but

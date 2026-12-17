@@ -157,8 +157,10 @@ describe('suState', () => {
         expect(state.counters).toEqual({});
     });
 
-    it('says lives out of range in an action stage, rather than show them', () => {
-        expect(() => stateOf({ stage: 'ActD_EU', lives: 100 })).toThrow(/lives 100 is outside 0..99/);
+    it("SU-02: shows a hacked save's lives in an action stage as the game holds them", () => {
+        const state = stateOf({ stage: 'ActD_EU', lives: 100 });
+        expect(state).toMatchObject({ phase: 'in_stage', locationId: 'rooftop-run', variant: 'day' });
+        expect(state.counters).toEqual({ lives: 100 });
     });
 
     it.each([
@@ -201,16 +203,21 @@ describe('suState', () => {
         expect(state).not.toHaveProperty('variant');
     });
 
+    /* a hacked save's values, past what play allows: shown as the game holds them */
     it.each([
-        ['lives', { lives: 100 }, /lives 100 is outside 0..99/],
-        ['rings', { rings: 1_000_000 }, /rings 1000000 is outside 0..999999/],
-        ['a Sun level of 0', { sunLevel: 0 }, /the Sun level 0 is outside 1..99/],
-        ['a Sun level past 99', { sunLevel: 100 }, /the Sun level 100 is outside 1..99/],
-    ])('says %s out of range, rather than show it', (_, values, why) => {
-        expect(() => stateOf(values)).toThrow(why);
+        ['lives past 99', { lives: 100 }, { lives: 100 }],
+        ['a million rings', { rings: 1_000_000 }, { rings: 1_000_000 }],
+        ['a Sun level of 0', { sunLevel: 0 }, { sunLevel: 0 }],
+        ['a Sun level past 99', { sunLevel: 1000 }, { sunLevel: 1000 }],
+        ['the largest words', { lives: 0xffffffff, rings: 0xffffffff }, { lives: 0xffffffff, rings: 0xffffffff }],
+    ])('SU-02: shows %s in a town as the game holds it, with the rest of the state', (_, values, expected) => {
+        const state = stateOf(values);
+        expect(state).not.toBeNull();
+        expect(state).toMatchObject({ phase: 'in_stage', locationId: 'spagonia', variant: 'night' });
+        expect(state.counters).toMatchObject(expected);
     });
 
-    it('takes the edges of each range', () => {
+    it('takes the values the runs showed', () => {
         expect(stateOf({ lives: 99, rings: 999_999, sunLevel: 99 }).counters).toEqual({
             lives: 99,
             rings: 999_999,

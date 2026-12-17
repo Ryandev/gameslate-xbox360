@@ -83,7 +83,8 @@ Read live: where the game is (loading, the title, the World Map, or a town or st
 for the stage names a run has shown, and whether it's day (Sonic) or night (the Werehog) there.
 In a town a run has named the Save counters show the save's lives, rings held and Sun medal
 level; in an action stage a run has named, the lives only (the stage's HUD shows the save's
-lives but counts its own rings). The AI is told the place, the form and those values.
+lives but counts its own rings). Each is shown as the game holds it, past what play allows too (a hacked
+save's 100 lives; decided 2026-12-17). The AI is told the place, the form and those values.
 
 ### Feature checks
 

@@ -16,13 +16,6 @@ export const SU_GAME_ID = 'sonic-unleashed';
 /** The disc: its default.xex's title id and media id, as the core reads them. */
 export const SU_DISC_BUILD = '53450812.77A0CF1B';
 
-/* what the save data's counters can hold: the World Map draws lives in two digits, rings in six,
- * and the medal levels from 1 (the title's blank save); the levels' top is a bound with room (two
- * digits), not a cap a run has shown (the finished save holds 7) */
-const MAX_LIVES = 99;
-const MAX_RINGS = 999_999;
-const MIN_LEVEL = 1;
-const MAX_LEVEL = 99;
 /* a stage name is a file name the game loads: letters, digits and underscores */
 const STAGE_NAME = /^[A-Za-z0-9_]+$/;
 
@@ -126,22 +119,17 @@ export function readSuRaw(memory: GameMemory): SuRaw | null {
     return { ...stage, save, pastTitle: worldMapFlag(flag.readUInt8(0)) };
 }
 
-/** A field read within the range the game holds it in, or a throw naming the field. */
-function bounded(name: string, value: number, min: number, max: number): number {
-    if (value < min || value > max)
-        throw new Error(`sonic-unleashed: ${name} ${value} is outside ${min}..${max}`);
-    return value;
-}
-
+/* The save's lives, rings and Sun level are shown as the game holds them, past what play allows
+ * too (a hacked save's 100 lives or a million rings): the pinned build rules out wrong memory, so
+ * a range check here would only hide the game's own number (decided 2026-12-17, fail-loud.md). */
 function saveCounters(
     save: NonNullable<SuRaw['save']>,
     tracked: ReadonlySet<SuEvidenceGroup>,
 ): Record<string, number> {
     const out: Record<string, number> = {};
-    if (tracked.has('lives')) out['lives'] = bounded('lives', save.lives, 0, MAX_LIVES);
-    if (tracked.has('rings')) out['rings'] = bounded('rings', save.rings, 0, MAX_RINGS);
-    if (tracked.has('sunLevel'))
-        out['sunLevel'] = bounded('the Sun level', save.sunLevel, MIN_LEVEL, MAX_LEVEL);
+    if (tracked.has('lives')) out['lives'] = save.lives;
+    if (tracked.has('rings')) out['rings'] = save.rings;
+    if (tracked.has('sunLevel')) out['sunLevel'] = save.sunLevel;
     return out;
 }
 
@@ -153,7 +141,7 @@ function stageCounters(
     tracked: ReadonlySet<SuEvidenceGroup>,
 ): Record<string, number> {
     if (kind === 'town') return saveCounters(save, tracked);
-    return tracked.has('lives') ? { lives: bounded('lives', save.lives, 0, MAX_LIVES) } : {};
+    return tracked.has('lives') ? { lives: save.lives } : {};
 }
 
 /** The state for one read: the groups `tracked` leaves out aren't in it (unknown, not 0). Off a
