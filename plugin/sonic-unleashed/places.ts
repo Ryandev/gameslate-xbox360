@@ -215,11 +215,12 @@ function buildStages(): Map<string, SuStage> {
         add(name, { place: { id: `${c.id}-mission`, name: `A mission in ${c.name}` }, form, kind: 'other' });
     }
     const eggmanland: SuPlace = { id: 'eggmanland', name: 'Eggmanland' };
-    add('Town_EggManBase', { place: { id: 'eggmanland-town', name: 'Eggmanland town' }, form: 'day', kind: 'other' });
+    /* no day or night in these names: who plays isn't in the stage name, so no form is given */
+    add('Town_EggManBase', { place: { id: 'eggmanland-town', name: 'Eggmanland town' }, kind: 'other' });
     add('Act_EggmanLand', { place: eggmanland, kind: 'action' });
     const tornado: SuPlace = { id: 'tornado-defense', name: 'Tornado Defense' };
-    add('ExStageTails1', { place: tornado, form: 'day', kind: 'other' });
-    add('ExStageTails2', { place: tornado, form: 'day', kind: 'other' });
+    add('ExStageTails1', { place: tornado, kind: 'other' });
+    add('ExStageTails2', { place: tornado, kind: 'other' });
     for (const name of BOSSES) add(name, { place: BOSS, kind: 'other' });
     return stages;
 }

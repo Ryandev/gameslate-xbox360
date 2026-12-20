@@ -46,6 +46,7 @@ it(
             variant: 'night',
             counters: { lives: 5, rings: 7778 },
         });
+        expect(state?.counters).toEqual({ lives: 5, rings: 7778 });
         expect(plugin.live.packs.map(p => p.id)).toEqual(['sonic-unleashed']);
         /* the pack contract: every condition, slot and counter names something the catalogue has */
         for (const pack of plugin.live.packs) expect(checkCatalogue(pack.catalogue)).toEqual([]);

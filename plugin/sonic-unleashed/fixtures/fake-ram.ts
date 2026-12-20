@@ -15,7 +15,7 @@ import { SU_DISC_BUILD } from '../source.js';
 const APP_DOC = 0x40070000;
 const APP_MEMBER = 0x40071000;
 const GAME_PARAMETER = 0x42250000;
-const SAVE_DATA = 0x43e30000;
+export const SAVE_DATA = 0x43e30000;
 const GAME_DOC = 0x40100000;
 const GAME_MEMBER = 0x42280000;
 const STAGE_TEXT = 0x42290000;

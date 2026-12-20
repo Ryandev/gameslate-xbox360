@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import type { GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { describeState, suPack } from './pack.js';
+import { SU_STAGES_SEEN } from './places.js';
 
 const state = (over: Partial<GameState>): GameState => ({
     phase: 'in_stage',
@@ -53,7 +54,7 @@ describe('suPack', () => {
 });
 
 describe('the README', () => {
-    it('SU-05: its Caveats, before Limitations and pointing to it, name each gap a player meets', () => {
+    it('SU-05, SU-06: its Caveats, before Limitations and pointing to it, name each gap a player meets', () => {
         const readme = fs.readFileSync(new URL('./README.md', import.meta.url), 'utf8');
         const start = readme.indexOf('\n## Caveats\n');
         const end = readme.indexOf('\n## Limitations\n');
@@ -69,7 +70,9 @@ describe('the README', () => {
         };
         expect(item(/^\*\*Lives and rings are words/)).toMatch(/no\s+picture/);
         expect(item(/^\*\*No Sun or Moon medal level/)).toMatch(/Strength/);
-        expect(item(/^\*\*Places beyond Spagonia's town/)).toMatch(/\(untested\)/);
+        /* SU-06: the places no run has shown are "(untested)", the seen ones (SU_STAGES_SEEN) named */
+        expect([...SU_STAGES_SEEN]).toEqual(['Town_EuropeanCity', 'Town_EuropeanCity_Night', 'ActD_EU', 'ActN_EUEvil']);
+        expect(item(/^\*\*Places beyond Spagonia's town and Rooftop Run's first acts \(untested\)/)).toBeTruthy();
         expect(item(/^\*\*The title's Continue menu/)).toMatch(/World Map/);
         expect(item(/^\*\*Back to the title from the World Map/)).toMatch(/\(untested\)/);
         expect(items.filter(i => /\(untested\)/.test(i))).toHaveLength(2);

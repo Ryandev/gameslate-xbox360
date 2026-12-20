@@ -80,7 +80,8 @@ the PowerPC around the save data's accessors (`CGameParameter`'s, the functions 
 
 The place names follow the HedgeDocs id maps (hedgedocs.com, "Level IDs for Sonic Unleashed" and
 "Town IDs for Sonic Unleashed"): which stage archive is which town, entrance, lab, act or boss.
-The executable's own lists of the towns' and the first acts' names agree with them.
+The executable's own lists of the towns' and the first acts' names agree with them; the later
+acts' numbering (which archive is "day act 1-2", say) follows HedgeDocs alone.
 
 ## Map
 

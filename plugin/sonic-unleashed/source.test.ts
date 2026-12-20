@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SU_SAVE as V, SU_SYMBOLS as S } from './addresses.js';
 import { SU_ALL_GROUPS, type SuEvidenceGroup } from './evidence.js';
-import { fakeSuMemory, fakeSuRam, type FakeSu } from './fixtures/fake-ram.js';
+import { fakeSuMemory, fakeSuRam, SAVE_DATA, type FakeSu } from './fixtures/fake-ram.js';
 import { readSuRaw, suSource, suState } from './source.js';
 
 const raw = (values: FakeSu) => {
@@ -73,6 +73,16 @@ describe('readSuRaw', () => {
 
     it('SU-07: reads the lives and rings signed, as the game does', () => {
         expect(raw({ lives: 0xffffffff, rings: 0xfffffffe }).save).toEqual({ lives: -1, rings: -2 });
+    });
+
+    it('SU-08: reads the save no further than the rings', () => {
+        const ram = fakeSuRam();
+        const save = readSuRaw(fakeSuMemory(ram))?.save;
+        /* every byte past the rings, the word 0x85BC among them */
+        for (const address of [...ram.keys()])
+            if (address >= SAVE_DATA + V.rings + 4 && address < SAVE_DATA + 0x10000) ram.delete(address);
+        expect(ram.has(SAVE_DATA + 0x85bc)).toBe(false);
+        expect(readSuRaw(fakeSuMemory(ram))?.save).toEqual(save);
     });
 
     it('reads a short name at the end of what is mapped', () => {
@@ -190,6 +200,13 @@ describe('suState', () => {
         expect(stateOf({ stage }).counters).toEqual(counters);
     });
 
+    it('SU-06: shows the lives in Eggmanland, with no form', () => {
+        const state = stateOf({ stage: 'Act_EggmanLand' });
+        expect(state).toMatchObject({ phase: 'in_stage', locationId: 'eggmanland', counters: { lives: 6 } });
+        expect(state.counters).toEqual({ lives: 6 });
+        expect(state).not.toHaveProperty('variant');
+    });
+
     it('SU-06: names a boss with no form and none of the save', () => {
         const state = stateOf({ stage: 'BossEggLancer' });
         expect(state).toMatchObject({ phase: 'in_stage', locationId: 'boss', counters: {} });
@@ -200,7 +217,7 @@ describe('suState', () => {
         expect(stateOf({ stage: 'ActD_EU', rings: 1_000_000 }).counters).toEqual({ lives: 6 });
     });
 
-    it('SU-02: a stage no run has named yet is elsewhere, with no form and none of the save', () => {
+    it("SU-02: a stage name the pack doesn't list is elsewhere, with no form and none of the save", () => {
         const state = stateOf({ stage: 'ActD_Somewhere' });
         expect(state).toMatchObject({ phase: 'in_stage', locationId: 'elsewhere' });
         expect(state).not.toHaveProperty('variant');

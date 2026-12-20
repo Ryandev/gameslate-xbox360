@@ -8,13 +8,13 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
   show on the title or the World Map (the title holds a blank save until one is loaded).
   (#1, 2026-12-14; the title and World Map told apart by SU-04, 2026-12-15)
 - **SU-02** In a town or stage the app names the place and whether it's day (Sonic) or night (the
-  Werehog) where a run has shown that stage name, and there shows the save's lives and rings
+  Werehog) for a stage name the pack lists (SU-06), and there shows the save's lives and rings
   held, each only once its evidence ships (unknown otherwise, never 0), each as
   the game holds it, past what play allows too (a hacked save's; the maintainer's decision of
-  2026-12-17, `.claude/rules/fail-loud.md`); any other stage is "a town or stage not named yet",
+  2026-12-17, `.claude/rules/fail-loud.md`); a stage name it doesn't list is "a town or stage not named yet",
   with no form and none of the save's values.
   (#1, 2026-12-14)
-- **SU-03** In an action stage a run has shown, the app names the stage (with its country) and
+- **SU-03** In an action stage the pack lists (SU-06), the app names the stage (with its country) and
   the form, and of the save's values only the lives (the stage's HUD shows the save's lives but
   counts its own rings). (item 16, 2026-12-15)
 - **SU-04** With no town or stage running (loading too), the app tells the title's start screen

@@ -61,7 +61,6 @@ describe('places', () => {
         ['ActD_Beach', 'jungle-joyride', 'Jungle Joyride (Adabat)', 'day', 'action'],
         ['ActD_Mission_China', 'chun-nan-mission', 'A mission in Chun-nan', 'day', 'other'],
         ['ActN_MissionEU_02', 'spagonia-mission', 'A mission in Spagonia', 'night', 'other'],
-        ['ExStageTails2', 'tornado-defense', 'Tornado Defense', 'day', 'other'],
     ] as const)('SU-06: names %s from the stage-name table', (stage, id, name, form, kind) => {
         expect(findStage(stage)).toEqual({ place: { id, name }, form, kind });
     });
@@ -69,6 +68,13 @@ describe('places', () => {
     it('SU-06: names every boss alike, with no form, so the name gives no one away', () => {
         for (const stage of ['BossEggBeetle', 'BossFinalDarkGaia', 'BossDarkGaia1_2Run'])
             expect(findStage(stage)).toEqual({ place: { id: 'boss', name: 'A boss' }, kind: 'other' });
+    });
+
+    it.each([
+        ['ExStageTails2', 'tornado-defense', 'Tornado Defense'],
+        ['Town_EggManBase', 'eggmanland-town', 'Eggmanland town'],
+    ])('SU-06: gives %s no form, as its name says neither day nor night', (stage, id, name) => {
+        expect(findStage(stage)).toEqual({ place: { id, name }, kind: 'other' });
     });
 
     it("SU-06: Eggmanland's stage has no one form (both play it)", () => {
@@ -82,9 +88,26 @@ describe('places', () => {
         const towns = ['Mykonos', 'Africa', 'EuropeanCity', 'China', 'Snow', 'PetraCapital', 'NYCity', 'SouthEastAsia'];
         for (const town of towns)
             for (const suffix of ['', '_Night', 'ETF', 'ETF_Night'])
-                expect(findStage(`Town_${town}${suffix}`), town + suffix).toBeDefined();
+                expect(findStage(`Town_${town}${suffix}`), town + suffix).toMatchObject({
+                    form: suffix.endsWith('_Night') ? 'night' : 'day',
+                    kind: suffix.startsWith('ETF') ? 'other' : 'town',
+                });
         for (const region of ['Mykonos', 'Africa', 'EU', 'China', 'Snow', 'Petra', 'NY', 'Beach'])
             expect(findStage(`ActN_${region}Evil`)?.kind, region).toBe('action');
+    });
+
+    it('SU-06: every listed stage has the form and kind its name says', () => {
+        for (const stage of SU_STAGE_NAMES) {
+            const found = findStage(stage);
+            const form = /^ActN_|_Night$/.test(stage) ? 'night' : /^(ActD_|Town_(?!EggManBase))/.test(stage) ? 'day' : undefined;
+            const kind = /^Town_(Mykonos|Africa|EuropeanCity|China|Snow|PetraCapital|NYCity|SouthEastAsia)(_Night)?$/.test(stage)
+                ? 'town'
+                : /^Act(D|N)?_(?!Mission)/.test(stage)
+                  ? 'action'
+                  : 'other';
+            expect(found?.form, stage).toBe(form);
+            expect(found?.kind, stage).toBe(kind);
+        }
     });
 
     it('SU-06: a place id names one place: no two names share an id', () => {
