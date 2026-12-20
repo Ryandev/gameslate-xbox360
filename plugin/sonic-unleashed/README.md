@@ -199,7 +199,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   `.ar` archives (DDS, which ones no run has checked), untiling them from the Xbox 360's GPU
   layout and decoding them to PNG, each checked against the screen.
 - **Can be wrong:** the title's Continue menu (the few seconds before the World Map) shows as
-  "World Map": the flag that tells the title from the World Map turns on with that menu. The
+  "World Map": the flag that tells the title from the World Map turns on with that menu. "Where next?" is offered there, and while any stage loads after the title (a town's load into an act too). The
   flag was seen going from 0 to 1 only on the way in from the title; going back to the title
   from the World Map wasn't run, so the title could read as the World Map after it. The save's
   values don't show on the title or the World Map (the title holds a blank save until a save is

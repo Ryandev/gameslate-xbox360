@@ -44,4 +44,6 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
   (step 4, 2026-12-20; which are collected is not read yet)
 - **SU-11** Chat offers a chip only where it fits: the town chips in a town, the rank chip in an
   action stage by day, the Werehog's fighting chip there by night, "Where next?" on the World Map,
-  and none on the title, an entrance, a boss or a stage not named yet. (step 5, 2026-12-20)
+  and none on the title, an entrance, a boss or a stage not named yet. Known gap: until the
+  game's flag can tell them apart, the title's Continue menu and every load after the title read
+  as the World Map and offer "Where next?". (step 5, 2026-12-20)
