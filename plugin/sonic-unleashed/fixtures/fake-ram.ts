@@ -19,6 +19,8 @@ const SAVE_DATA = 0x43e30000;
 const GAME_DOC = 0x40100000;
 const GAME_MEMBER = 0x42280000;
 const STAGE_TEXT = 0x42290000;
+/* the save data's word the game's debug table names EvilLevelAttack */
+const SU_STRENGTH_LEVEL = 0x85bc;
 
 export interface FakeSu {
     /** the stage name, or null for none: the empty string the title and World Map point at */
@@ -27,7 +29,8 @@ export interface FakeSu {
     stageBytes?: Uint8Array;
     lives?: number;
     rings?: number;
-    sunLevel?: number;
+    /** the save data's 0x85BC, the Werehog's Strength level, which the pack doesn't read */
+    strengthLevel?: number;
     /** the World Map flag byte: 0 on the title, 1 from the World Map on */
     worldMapFlag?: number;
     /** a pointer word to put in place of one the chain holds */
@@ -48,7 +51,8 @@ export function fakeSuRam(values: FakeSu = {}): Map<number, number> {
     for (let o = V.from; o < V.from + V.bytes; o++) ram.set(SAVE_DATA + o, 0);
     word(SAVE_DATA + V.lives, values.lives ?? 6);
     word(SAVE_DATA + V.rings, values.rings ?? 7919);
-    word(SAVE_DATA + V.sunLevel, values.sunLevel ?? 7);
+    /* the word past the rings the pack once read as the Sun level: a value it must not show */
+    word(SAVE_DATA + SU_STRENGTH_LEVEL, values.strengthLevel ?? 7);
     ram.set(S.worldMapFlag, values.worldMapFlag ?? 1);
     word(G.static, p.doc ?? GAME_DOC);
     word(GAME_DOC + G.member, p.docMember ?? GAME_MEMBER);

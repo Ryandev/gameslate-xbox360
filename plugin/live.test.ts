@@ -38,13 +38,13 @@ it(
             now: stillClock,
         });
         if (typeof plugin === 'string') throw new Error(plugin);
-        const memory = fakeSuMemory(fakeSuRam({ lives: 5, rings: 7778, sunLevel: 7 }));
+        const memory = fakeSuMemory(fakeSuRam({ lives: 5, rings: 7778 }));
         const state = plugin.live.sources[0]?.createSession(memory)?.poll();
         expect(state).toMatchObject({
             phase: 'in_stage',
             locationId: 'spagonia',
             variant: 'night',
-            counters: { lives: 5, rings: 7778, sunLevel: 7 },
+            counters: { lives: 5, rings: 7778 },
         });
         expect(plugin.live.packs.map(p => p.id)).toEqual(['sonic-unleashed']);
         /* the pack contract: every condition, slot and counter names something the catalogue has */

@@ -17,14 +17,8 @@ describe('describeState', () => {
     it.each([
         [
             'a town, with everything',
-            { variant: 'night', counters: { lives: 6, rings: 7919, sunLevel: 7 } },
-            [
-                'At Spagonia',
-                'Playing as the Werehog (night)',
-                '6 lives',
-                '7919 rings held',
-                'Sun medal level 7',
-            ],
+            { variant: 'night', counters: { lives: 6, rings: 7919 } },
+            ['At Spagonia', 'Playing as the Werehog (night)', '6 lives', '7919 rings held'],
         ],
         [
             'an action stage, with the lives',
@@ -47,9 +41,13 @@ describe('describeState', () => {
 });
 
 describe('suPack', () => {
+    it('SU-08: has no Sun medal level counter', () => {
+        expect(suPack.catalogue.counters.map(c => c.id)).toEqual(['lives', 'rings']);
+    });
+
     it("SU-02: shows the save's values together, only where they're read", () => {
         expect(suPack.catalogue.inventoryLayouts).toEqual([
-            expect.objectContaining({ counters: ['lives', 'rings', 'sunLevel'], hideMissing: true }),
+            expect.objectContaining({ counters: ['lives', 'rings'], hideMissing: true }),
         ]);
     });
 });
@@ -69,11 +67,12 @@ describe('the README', () => {
             expect(found, String(topic)).toHaveLength(1);
             return found[0] ?? '';
         };
-        expect(item(/^\*\*Lives, rings and the Sun medal level are words/)).toMatch(/no\s+picture/);
-        expect(item(/^\*\*Most towns and stages/)).toMatch(/not named yet/);
+        expect(item(/^\*\*Lives and rings are words/)).toMatch(/no\s+picture/);
+        expect(item(/^\*\*No Sun or Moon medal level/)).toMatch(/Strength/);
+        expect(item(/^\*\*Places beyond Spagonia's town/)).toMatch(/\(untested\)/);
         expect(item(/^\*\*The title's Continue menu/)).toMatch(/World Map/);
         expect(item(/^\*\*Back to the title from the World Map/)).toMatch(/\(untested\)/);
-        expect(items.filter(i => /\(untested\)/.test(i))).toHaveLength(1);
-        expect(items).toHaveLength(4);
+        expect(items.filter(i => /\(untested\)/.test(i))).toHaveLength(2);
+        expect(items).toHaveLength(5);
     });
 });

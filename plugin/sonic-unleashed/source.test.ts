@@ -14,10 +14,10 @@ const stateOf = (values: FakeSu, tracked: ReadonlySet<SuEvidenceGroup> = SU_ALL_
 
 describe('readSuRaw', () => {
     it('reads the stage name and the save data through their chains', () => {
-        expect(raw({ stage: 'Town_EuropeanCity_Night', lives: 5, rings: 7778, sunLevel: 7 })).toEqual({
+        expect(raw({ stage: 'Town_EuropeanCity_Night', lives: 5, rings: 7778 })).toEqual({
             stage: 'Town_EuropeanCity_Night',
             stageMade: true,
-            save: { lives: 5, rings: 7778, sunLevel: 7 },
+            save: { lives: 5, rings: 7778 },
             pastTitle: true,
         });
     });
@@ -65,6 +65,16 @@ describe('readSuRaw', () => {
         expect(() => raw({ stageBytes })).toThrow(/isn't a stage name/);
     });
 
+    it("SU-08: never shows the Werehog's Strength level (0x85BC) as a Sun medal level", () => {
+        const state = stateOf({ strengthLevel: 12 });
+        expect(state.counters).toEqual({ lives: 6, rings: 7919 });
+        expect(raw({ strengthLevel: 12 }).save).toEqual({ lives: 6, rings: 7919 });
+    });
+
+    it('SU-07: reads the lives and rings signed, as the game does', () => {
+        expect(raw({ lives: 0xffffffff, rings: 0xfffffffe }).save).toEqual({ lives: -1, rings: -2 });
+    });
+
     it('reads a short name at the end of what is mapped', () => {
         const ram = fakeSuRam({ stage: 'Town_EuropeanCity' });
         for (let i = 32; i < 48; i++) ram.delete(0x42290000 + i);
@@ -110,34 +120,34 @@ describe('suState', () => {
     });
 
     it('SU-04: says the title, with none of the save, while no stage runs and the flag is 0', () => {
-        const state = stateOf({ stage: null, worldMapFlag: 0, lives: 5, rings: 0, sunLevel: 1 });
+        const state = stateOf({ stage: null, worldMapFlag: 0, lives: 5, rings: 0 });
         expect(state).toMatchObject({ phase: 'menu', locationId: 'title' });
         expect(state).not.toHaveProperty('counters');
         expect(state).not.toHaveProperty('variant');
     });
 
     it('SU-04: says the World Map, with none of the save, while no stage runs and the flag is 1', () => {
-        const state = stateOf({ stage: null, worldMapFlag: 1, lives: 6, rings: 2922, sunLevel: 5 });
+        const state = stateOf({ stage: null, worldMapFlag: 1, lives: 6, rings: 2922 });
         expect(state).toMatchObject({ phase: 'menu', locationId: 'world-map' });
         expect(state).not.toHaveProperty('counters');
         expect(state).not.toHaveProperty('variant');
     });
 
     it('SU-02: names the place and form in a town, with the save', () => {
-        expect(stateOf({ stage: 'Town_EuropeanCity_Night', lives: 6, rings: 7919, sunLevel: 7 })).toEqual({
+        expect(stateOf({ stage: 'Town_EuropeanCity_Night', lives: 6, rings: 7919 })).toEqual({
             phase: 'in_stage',
             provenance: { source: 'ram', asOf: 1 },
             locationId: 'spagonia',
             variant: 'night',
             position: null,
-            counters: { lives: 6, rings: 7919, sunLevel: 7 },
+            counters: { lives: 6, rings: 7919 },
             objectives: {},
             flags: {},
         });
     });
 
     it('SU-03: names an action stage a run has shown, with its form, and of the save only the lives', () => {
-        const state = stateOf({ stage: 'ActD_EU', lives: 5, rings: 2922, sunLevel: 5 });
+        const state = stateOf({ stage: 'ActD_EU', lives: 5, rings: 2922 });
         expect(state).toMatchObject({ phase: 'in_stage', locationId: 'rooftop-run', variant: 'day' });
         expect(state.counters).toEqual({ lives: 5 });
     });
@@ -170,8 +180,24 @@ describe('suState', () => {
         expect(stateOf({ stage, worldMapFlag: 0 })).toMatchObject({ phase: 'in_stage', locationId: place });
     });
 
+    it.each([
+        ['another town', 'Town_Mykonos', 'apotos', 'day', { lives: 6, rings: 7919 }],
+        ['another action stage', 'ActN_SubSnow_02', 'cool-edge-night-act-3', 'night', { lives: 6 }],
+        ['an entrance', 'Town_NYCityETF_Night', 'empire-city-entrance', 'night', {}],
+        ['a mission', 'ActD_Mission_China', 'chun-nan-mission', 'day', {}],
+    ])('SU-06: names %s from the table, with what its HUD shows of the save', (_, stage, place, form, counters) => {
+        expect(stateOf({ stage })).toMatchObject({ phase: 'in_stage', locationId: place, variant: form, counters });
+        expect(stateOf({ stage }).counters).toEqual(counters);
+    });
+
+    it('SU-06: names a boss with no form and none of the save', () => {
+        const state = stateOf({ stage: 'BossEggLancer' });
+        expect(state).toMatchObject({ phase: 'in_stage', locationId: 'boss', counters: {} });
+        expect(state).not.toHaveProperty('variant');
+    });
+
     it('reads no more of the save than the lives in an action stage', () => {
-        expect(stateOf({ stage: 'ActD_EU', rings: 1_000_000, sunLevel: 0 }).counters).toEqual({ lives: 6 });
+        expect(stateOf({ stage: 'ActD_EU', rings: 1_000_000 }).counters).toEqual({ lives: 6 });
     });
 
     it('SU-02: a stage no run has named yet is elsewhere, with no form and none of the save', () => {
@@ -207,9 +233,10 @@ describe('suState', () => {
     it.each([
         ['lives past 99', { lives: 100 }, { lives: 100 }],
         ['a million rings', { rings: 1_000_000 }, { rings: 1_000_000 }],
-        ['a Sun level of 0', { sunLevel: 0 }, { sunLevel: 0 }],
-        ['a Sun level past 99', { sunLevel: 1000 }, { sunLevel: 1000 }],
-        ['the largest words', { lives: 0xffffffff, rings: 0xffffffff }, { lives: 0xffffffff, rings: 0xffffffff }],
+        /* #2: the game's code compares the lives and rings signed */
+        ['the word 0xFFFFFFFF as the game reads it', { lives: 0xffffffff, rings: 0xffffffff }, { lives: -1, rings: -1 }],
+        ['the lowest signed lives and rings', { lives: 0x80000000, rings: 0x80000000 }, { lives: -2_147_483_648, rings: -2_147_483_648 }],
+        ['the highest signed lives and rings', { lives: 0x7fffffff, rings: 0x7fffffff }, { lives: 2_147_483_647, rings: 2_147_483_647 }],
     ])('SU-02: shows %s in a town as the game holds it, with the rest of the state', (_, values, expected) => {
         const state = stateOf(values);
         expect(state).not.toBeNull();
@@ -218,16 +245,8 @@ describe('suState', () => {
     });
 
     it('takes the values the runs showed', () => {
-        expect(stateOf({ lives: 99, rings: 999_999, sunLevel: 99 }).counters).toEqual({
-            lives: 99,
-            rings: 999_999,
-            sunLevel: 99,
-        });
-        expect(stateOf({ lives: 0, rings: 0, sunLevel: 1 }).counters).toEqual({
-            lives: 0,
-            rings: 0,
-            sunLevel: 1,
-        });
+        expect(stateOf({ lives: 99, rings: 999_999 }).counters).toEqual({ lives: 99, rings: 999_999 });
+        expect(stateOf({ lives: 0, rings: 0 }).counters).toEqual({ lives: 0, rings: 0 });
     });
 });
 

@@ -8,8 +8,8 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
   show on the title or the World Map (the title holds a blank save until one is loaded).
   (#1, 2026-12-14; the title and World Map told apart by SU-04, 2026-12-15)
 - **SU-02** In a town or stage the app names the place and whether it's day (Sonic) or night (the
-  Werehog) where a run has shown that stage name, and there shows the save's lives, rings held
-  and Sun medal level, each only once its evidence ships (unknown otherwise, never 0), each as
+  Werehog) where a run has shown that stage name, and there shows the save's lives and rings
+  held, each only once its evidence ships (unknown otherwise, never 0), each as
   the game holds it, past what play allows too (a hacked save's; the maintainer's decision of
   2026-12-17, `.claude/rules/fail-loud.md`); any other stage is "a town or stage not named yet",
   with no form and none of the save's values.
@@ -23,3 +23,14 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
   a line or two each, before Limitations and pointing to it, and what no screen has shown is
   marked "(untested)" (the maintainer's decision of 2026-12-16, the core's `memory-offsets.md`;
   the design audit of 2026-12-16).
+- **SU-06** Every town, entrance, lab, act, mission, boss and Tails' stage the game's stage names
+  list is named, with day or night where the name says, from the game's own stage names (the
+  archives it loads) and the HedgeDocs id maps; a boss is "A boss" (who is fought is a spoiler);
+  the save's values show in every town and the lives in every action stage, as in Spagonia's;
+  what no run has shown is "(untested)" in Caveats. (the maintainer, 2026-12-20: "finish up
+  sonic")
+- **SU-07** The save's lives and rings are read signed, as the game's own code reads them (#2,
+  2026-12-20).
+- **SU-08** No Sun medal level is shown until one is found: the word shipped as it until v0.2.3
+  (the save data's 0x85BC) is the Werehog's Strength level, which matched the Sun "lv" on the
+  runs' saves by chance (2026-12-20, run r13).

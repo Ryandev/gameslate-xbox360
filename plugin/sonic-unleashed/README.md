@@ -31,7 +31,7 @@ map:
     customNotes: false
     wayfinding: false
 panels:
-  vitals: [lives, rings, sunLevel]
+  vitals: [lives, rings]
   inventory:
     items: none
     equipment: false
@@ -69,87 +69,109 @@ build's memory (Verification), and each value was confirmed on the game's screen
 There is no asset code yet: no icons or map are built from the disc (Limitations says what it would take).
 
 Decomp search (2026-12-14): no decompilation of Sonic Unleashed exists; hedge-dev/UnleashedRecomp
-is a static recompilation (GPL-3.0, for the title update's executable, not read here) and
-hedge-dev/SWA its headers (MIT), the leads this pack reads.
+is a static recompilation (GPL-3.0, for the title update's executable: no code is taken from it,
+only the stage archives' names its installer lists, which are ids) and hedge-dev/SWA its headers
+(MIT), the leads this pack reads.
+
+The disc's own executable is read too, as code (never committed): its image, dumped from the
+headless Xenia's memory (run `r11-exe`, 2026-12-20, in the scratchpad only), disassembled for
+the PowerPC around the save data's accessors (`CGameParameter`'s, the functions that load
+`m_pSaveData` at +0x94). That settled #2 and found the Sun level wrong (Verification).
+
+The place names follow the HedgeDocs id maps (hedgedocs.com, "Level IDs for Sonic Unleashed" and
+"Town IDs for Sonic Unleashed"): which stage archive is which town, entrance, lab, act or boss.
+The executable's own lists of the towns' and the first acts' names agree with them.
 
 ## Map
 
-No map yet (`status: open`): the pack names the place (Spagonia's town by day and by night, and
-its first action stage, Rooftop Run, by day and by night, so far), but nothing draws it.
+No map yet (`status: open`): the pack names the place (every town, entrance, lab, act, mission
+and boss stage the game loads), but nothing draws it.
 
 ## Vitals, Inventory, Missions & Reference
 
 Read live: where the game is (loading, the title, the World Map, or a town or stage), the place
-for the stage names a run has shown, and whether it's day (Sonic) or night (the Werehog) there.
-In a town a run has named the Save counters show the save's lives, rings held and Sun medal
-level; in an action stage a run has named, the lives only (the stage's HUD shows the save's
-lives but counts its own rings). Each is shown as the game holds it, past what play allows too (a hacked
-save's 100 lives; decided 2026-12-17). The AI is told the place, the form and those values.
+(every town and its Entrance, the two labs, each act of each action stage by day and by night,
+the missions, Eggmanland, Tornado Defense, and "A boss" for every boss, whose name would give
+away who is fought), and whether it's day (Sonic) or night (the Werehog) there. In a town the
+Save counters show the save's lives and rings held; in an action stage, the lives only (the
+stage's HUD shows the save's lives but counts its own rings); in an entrance, a lab, a mission
+or a boss, none (no run has looked at their HUDs). Each is shown as the game holds it, past what
+play allows too (a hacked save's 100 lives; decided 2026-12-17), and signed, as the game reads
+them (#2). The AI is told the place, the form and those values.
 
 ### Feature checks
 
 | Feature | Where | State |
 |---|---|---|
-| Place | the location, all tabs | read live ("Title", "World Map", Spagonia's town, "Rooftop Run (Spagonia)"; other towns and stages show as "A town or stage not named yet") |
-| Day or night | the location's variant | read live where the place is named |
-| Lives, rings held, Sun medal level | the Save counters, in a named town | read live |
-| Lives | the Save counters, in a named action stage | read live |
+| Place | the location, all tabs | read live ("Title", "World Map", "Spagonia", "Rooftop Run (Spagonia)", "Cool Edge, night act 3 (Holoska)", "Apotos Entrance", "A boss"; a stage name the table lacks shows as "A town or stage not named yet"); Spagonia's town and Rooftop Run's first acts seen on screen, the rest (untested) |
+| Day or night | the location's variant | read live where the stage name says (not a boss's or Eggmanland's) |
+| Lives, rings held | the Save counters, in a town | read live |
+| Lives | the Save counters, in an action stage | read live |
 
 ### Untracked
 
 | Value | Why | What lifts it |
 |---|---|---|
-| Moon medal level, medal counts | not stored as plain values in the save (below) | the code that works them out, or where it leaves them in memory |
+| Sun and Moon medal levels, medal counts | not stored as plain values in the save (below) | the code that works them out, or where it leaves them in memory |
+| The Werehog's levels (Combat, Strength, Life, Unleash, Shield) and EXP | words the save holds (0x85B4 to 0x85DC, named by the game's debug table) that no screen has shown yet | a run to the Werehog's level-up screen |
 | A stage's own rings, time and score | not found yet (below) | a run that collects rings and scores |
 
 What was ruled out (2026-12-15), so a next search starts past it:
 
-- **Moon level and medal counts.** The four saves' World Map screens show Sun 3 (34), 5 (73),
-  7 (124), 7 (124) and Moon 3 (39), 5 (71), 6 (117), 6 (117), the numbers in brackets the medal
-  counts. Across the four SYS-DATA files, no u32, u16 or u8 holds the Moon levels or either
-  count (the Sun level is the one match, the save data's 0x85BC), and no run of bits or bytes
-  of the file sums to the counts. The nearest word, 0x85CC (3, 4, 6, 6), misses 2023-07-19's
-  "lv5". So the game works them out from other fields.
+- **Sun and Moon levels and medal counts.** The four saves' World Map screens show Sun 3 (34),
+  5 (73), 7 (124), 7 (124) and Moon 3 (39), 5 (71), 6 (117), 6 (117), the numbers in brackets
+  the medal counts. Across the four SYS-DATA files, no u32, u16 or u8 holds the Moon levels or
+  either count, and no run of bits or bytes of the file sums to the counts. The one match, the
+  save data's 0x85BC for the Sun level (shipped as it until v0.2.3, and matching a fifth save,
+  2023-07-18-ec's lv5, in run r12), is the Werehog's Strength level: run r13 set it to 12 and the
+  World Map, Pass Time and the town at night still showed "lv7 (124)" (Verification). So the game
+  works both levels out from other fields, likely the medal counts.
 - **A stage's time.** The static 0x833572F0 (f32 seconds) matched the HUD's timer to 0.07 s in
   eight reads over two saves and held still while paused, but after a Restart it ran 3.4 s
   ahead of the HUD (29.80 against "00:26:40", 36.00 against "00:32:63"): it counts from the
   stage's load, not the HUD's start, so it isn't shipped.
-- **A stage's rings and score.** The runs' Sonic didn't move (the stick press didn't take), so
-  the HUD's rings (9 or 10) and score (0) never changed: nothing to search on.
+- **A stage's rings and score.** The runs' Sonic didn't move in a stage, so the HUD's rings
+  (9 or 10) and score (0) never changed: nothing to search on. The stick does reach the game
+  (run r13: held in the town, the Werehog walked and the camera turned); it moves nothing on the
+  World Map's globe (runs r10, r12), so no other country has been reached.
 
 ## Caveats
 
 What ships with a known gap, in a line or two each. [Limitations](#limitations) has the detail.
 
-- **Lives, rings and the Sun medal level are words:** the HUD's and World Map's pictures aren't
-  drawn yet; no picture is built from the disc.
-- **Most towns and stages aren't named yet:** they show as "A town or stage not named yet", with no
-  day or night and none of the save's values.
+- **Lives and rings are words:** the HUD's and World Map's pictures aren't drawn yet; no
+  picture is built from the disc.
+- **No Sun or Moon medal level:** the World Map's "lv" for each isn't found in memory yet. Up to
+  v0.2.3 the Save counters showed a "Sun medal level" that was really the Werehog's Strength
+  level; it's gone.
+- **Places beyond Spagonia's town and Rooftop Run's first acts (untested):** they're named from
+  the game's stage names and the HedgeDocs id maps, and other towns show the save's values as
+  Spagonia does, but no run has reached them (the globe's cursor won't move in a headless run).
 - **The title's Continue menu** shows as "World Map" for its few seconds.
 - **Back to the title from the World Map (untested):** no run has gone that way, so the title
   could read as the World Map after it.
 
 ## Limitations
 
-- **Not tracked:** the Moon medal level and the medal counts; a stage's own rings, time and
-  score; the shops, the Gaia Gates and the missions.
+- **Not tracked:** the Sun and Moon medal levels and the medal counts; the Werehog's levels; a
+  stage's own rings, time and score; the shops, the Gaia Gates and the missions.
 - **Not shown:** a map and the player's position.
-- **Not shown:** pictures: the Save counters' lives, rings and Sun medal level are words, where
-  the HUD and the World Map draw Sonic's face, a ring and the Sun medal. There is no asset code
+- **Not shown:** pictures: the Save counters' lives and rings are words, where the HUD and the
+  World Map draw Sonic's face and a ring. There is no asset code
   yet. Building them means reading the player's `.iso` (the Xbox 360's XDVDFS file system),
   unpacking the game's `.ar` archives to find the HUD's textures (DDS, which ones no run has
   checked), untiling them from the Xbox 360's GPU layout and decoding them to PNG, then naming
-  the pictures on the counters, each picture checked against the screen. Left for now: three
+  the pictures on the counters, each picture checked against the screen. Left for now: two
   pictures don't yet justify a disc reader written from nothing.
 - **Can be wrong:** the title's Continue menu (the few seconds before the World Map) shows as
   "World Map": the flag that tells the title from the World Map turns on with that menu. The
   flag was seen going from 0 to 1 only on the way in from the title; going back to the title
   from the World Map wasn't run, so the title could read as the World Map after it. The save's
   values don't show on the title or the World Map (the title holds a blank save until a save is
-  loaded). A town or stage no run has named (every action
-  stage but Rooftop Run's two acts) shows as "A town or stage not named yet", with no day or night and none
-  of the save's values. A stage name with no save data behind it is refused, never shown as
-  loading.
+  loaded). A stage name the table lacks (a DLC act it doesn't list, say) shows as "A town or
+  stage not named yet", with no day or night and none of the save's values. A stage name with no
+  save data behind it is refused, never shown as loading. The places but Spagonia's town and
+  Rooftop Run's first acts are named from the table with no run on them (Caveats).
 - **Not supported:** a title update (the platform refuses it), other regions' discs, a folder
   of extracted files (Xenia's `.iso` only), the PlayStation 3 and Wii versions.
 
@@ -165,6 +187,7 @@ attached to xenia-canary/game-compatibility#130 (kept in the scratchpad, never c
 | Save | Where | SYS-DATA sha1 |
 |---|---|---|
 | 2023-07-15a | `https://github.com/xenia-canary/game-compatibility/files/12062099/` | `6fd81bfe7364ec9cf94da30aa02f1e81d9129067` |
+| 2023-07-18-ec | `https://github.com/xenia-canary/game-compatibility/files/12079206/` | `074cbbe05a7b149f178e3a4b5a15b067bb051c69` |
 | 2023-07-19 | `https://github.com/xenia-canary/game-compatibility/files/12098055/` | `f661b78071d7cccb318741b9e8ce6284910d9065` |
 | near-end | `https://github.com/xenia-canary/game-compatibility/files/12228812/` | `964e82c0248272143e2c6f62190b6a0df0eb0f22` |
 | finished | `https://github.com/xenia-canary/game-compatibility/files/12266892/` | `f3a92d256c5e887f10f1ce4f3daba4a4092f7d78` |
@@ -176,7 +199,7 @@ attached to xenia-canary/game-compatibility#130 (kept in the scratchpad, never c
   `m_pSaveData`) reaches the save data's copy from the static at 0x83356FB8 in all eight dumps.
   Read against the World Map's own screen:
 
-  | Save | Lives | Rings | Sun level |
+  | Save | Lives | Rings | 0x85BC, once shipped as the Sun level |
   |---|---|---|---|
   | 2023-07-15a | 3 ("03") | 1284 ("001284") | 3 ("lv3") |
   | 2023-07-19 | 6 ("06") | 2922 ("002922") | 5 ("lv5") |
@@ -227,6 +250,28 @@ attached to xenia-canary/game-compatibility#130 (kept in the scratchpad, never c
   count.
   Run `r9b-near-end` (03:23-03:28) did the same on a save holding 5 lives: the HUD's "05" and
   the save data's 5 in the stage, then "04" and 4 after its restart.
+- **#2, how the game reads the words (run `r11-exe`, 2026-12-20 13:06):** the executable's
+  image dumped from memory at the title (scratchpad only, never committed) and its code read
+  where it loads the save data's fields. The lives (0x8000) are signed: the code that sets them
+  takes a minimum with `cmpw` (0x825162C0) and the code that adds them caps them with
+  `cmpwi 99` (0x82516E04). The rings (0x85A8) are signed: a shop's price check compares them
+  with `cmpw` (0x82B22F48), and two screens print them with `"%d"` (0x82B27A74, 0x82B29654).
+  `source.test.ts` (SU-07) reads 0xFFFFFFFF as -1; it fails with the reads unsigned.
+- **0x85BC isn't the Sun level (runs `r12-2023-07-18-ec` 13:13 and `r13-finished` 13:18,
+  2026-12-20).** The game's debug parameter table names 0x85B4 to 0x85DC as the Werehog's
+  levels (EvilLevelCombo, EvilLevelAttack at 0x85BC, Life, Unleashed, Shield) and EvilExp, and
+  the Werehog's code indexes a per-level table with 0x85BC. r12 matched it again by chance
+  (World Map "lv5", 0x85BC 5). r13 wrote 12 into it on the World Map (the headless profile's
+  copy in memory only, not the save file): the World Map, after Pass Time and in the town at
+  night still showed the Sun's "lv7 (124)" and the Moon's "lv6 (117)", and the save data still
+  read 12. So the pack no longer shows it (SU-08).
+- **The stick reaches the game (r13):** held up in Spagonia's town at night, the Werehog
+  walked forward; the right stick turned the camera. On the World Map's globe neither moved the
+  cursor in r12 (the D-pad, either stick, LB, RB), as in r7, r7b and r10.
+- **Place names (2026-12-20):** the stage ids are the archive names UnleashedRecomp's installer
+  lists for the disc (ids, not its code), named by the HedgeDocs id maps; the executable's own
+  lists of the towns' archive names and the first acts' agree. Only the four seen above were
+  read on screen; `places.test.ts` (SU-06) holds the table.
 - The pointers the runs saw: the application document 0x400745A0, the game parameter and the
   save data at 0x4225xxxx and 0x43Bxxxxx-0x441xxxxx, a named stage's text at 0x40xxxxxx, the
   empty name in the executable at 0x8212D22C.

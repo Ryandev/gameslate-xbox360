@@ -18,11 +18,293 @@
     "elsewhere": {
       "name": "A town or stage not named yet"
     },
+    "apotos": {
+      "name": "Apotos"
+    },
+    "apotos-entrance": {
+      "name": "Apotos Entrance"
+    },
+    "mazuri": {
+      "name": "Mazuri"
+    },
+    "mazuri-entrance": {
+      "name": "Mazuri Entrance"
+    },
     "spagonia": {
       "name": "Spagonia"
     },
+    "spagonia-entrance": {
+      "name": "Spagonia Entrance"
+    },
+    "chun-nan": {
+      "name": "Chun-nan"
+    },
+    "chun-nan-entrance": {
+      "name": "Chun-nan Entrance"
+    },
+    "holoska": {
+      "name": "Holoska"
+    },
+    "holoska-entrance": {
+      "name": "Holoska Entrance"
+    },
+    "shamar": {
+      "name": "Shamar"
+    },
+    "shamar-entrance": {
+      "name": "Shamar Entrance"
+    },
+    "empire-city": {
+      "name": "Empire City"
+    },
+    "empire-city-entrance": {
+      "name": "Empire City Entrance"
+    },
+    "adabat": {
+      "name": "Adabat"
+    },
+    "adabat-entrance": {
+      "name": "Adabat Entrance"
+    },
+    "spagonia-lab": {
+      "name": "Spagonia lab"
+    },
+    "shamar-lab": {
+      "name": "Shamar lab"
+    },
+    "windmill-isle": {
+      "name": "Windmill Isle (Apotos)"
+    },
+    "windmill-isle-day-act-1-2": {
+      "name": "Windmill Isle, day act 1-2 (Apotos)"
+    },
+    "windmill-isle-day-act-2": {
+      "name": "Windmill Isle, day act 2 (Apotos)"
+    },
+    "windmill-isle-day-act-2-2": {
+      "name": "Windmill Isle, day act 2-2 (Apotos)"
+    },
+    "windmill-isle-day-act-3": {
+      "name": "Windmill Isle, day act 3 (Apotos)"
+    },
+    "windmill-isle-day-act-4": {
+      "name": "Windmill Isle, day act 4 (Apotos)"
+    },
+    "savannah-citadel": {
+      "name": "Savannah Citadel (Mazuri)"
+    },
+    "savannah-citadel-day-act-1-2": {
+      "name": "Savannah Citadel, day act 1-2 (Mazuri)"
+    },
+    "savannah-citadel-day-act-2": {
+      "name": "Savannah Citadel, day act 2 (Mazuri)"
+    },
+    "savannah-citadel-day-act-3": {
+      "name": "Savannah Citadel, day act 3 (Mazuri)"
+    },
+    "savannah-citadel-day-act-3-2": {
+      "name": "Savannah Citadel, day act 3-2 (Mazuri)"
+    },
+    "savannah-citadel-day-act-4": {
+      "name": "Savannah Citadel, day act 4 (Mazuri)"
+    },
+    "savannah-citadel-day-act-5": {
+      "name": "Savannah Citadel, day act 5 (Mazuri)"
+    },
     "rooftop-run": {
       "name": "Rooftop Run (Spagonia)"
+    },
+    "rooftop-run-day-act-1-2": {
+      "name": "Rooftop Run, day act 1-2 (Spagonia)"
+    },
+    "rooftop-run-day-act-2": {
+      "name": "Rooftop Run, day act 2 (Spagonia)"
+    },
+    "rooftop-run-day-act-2-2": {
+      "name": "Rooftop Run, day act 2-2 (Spagonia)"
+    },
+    "rooftop-run-day-act-3": {
+      "name": "Rooftop Run, day act 3 (Spagonia)"
+    },
+    "rooftop-run-day-act-4": {
+      "name": "Rooftop Run, day act 4 (Spagonia)"
+    },
+    "rooftop-run-day-act-5": {
+      "name": "Rooftop Run, day act 5 (Spagonia)"
+    },
+    "dragon-road": {
+      "name": "Dragon Road (Chun-nan)"
+    },
+    "dragon-road-day-act-1-2": {
+      "name": "Dragon Road, day act 1-2 (Chun-nan)"
+    },
+    "dragon-road-day-act-2": {
+      "name": "Dragon Road, day act 2 (Chun-nan)"
+    },
+    "dragon-road-day-act-2-2": {
+      "name": "Dragon Road, day act 2-2 (Chun-nan)"
+    },
+    "dragon-road-day-act-3": {
+      "name": "Dragon Road, day act 3 (Chun-nan)"
+    },
+    "dragon-road-day-act-4": {
+      "name": "Dragon Road, day act 4 (Chun-nan)"
+    },
+    "dragon-road-day-act-5": {
+      "name": "Dragon Road, day act 5 (Chun-nan)"
+    },
+    "cool-edge": {
+      "name": "Cool Edge (Holoska)"
+    },
+    "cool-edge-day-act-1-2": {
+      "name": "Cool Edge, day act 1-2 (Holoska)"
+    },
+    "cool-edge-day-act-2": {
+      "name": "Cool Edge, day act 2 (Holoska)"
+    },
+    "cool-edge-day-act-2-2": {
+      "name": "Cool Edge, day act 2-2 (Holoska)"
+    },
+    "cool-edge-day-act-3": {
+      "name": "Cool Edge, day act 3 (Holoska)"
+    },
+    "cool-edge-day-act-4": {
+      "name": "Cool Edge, day act 4 (Holoska)"
+    },
+    "arid-sands": {
+      "name": "Arid Sands (Shamar)"
+    },
+    "arid-sands-day-act-1-2": {
+      "name": "Arid Sands, day act 1-2 (Shamar)"
+    },
+    "arid-sands-day-act-2": {
+      "name": "Arid Sands, day act 2 (Shamar)"
+    },
+    "skyscraper-scamper": {
+      "name": "Skyscraper Scamper (Empire City)"
+    },
+    "skyscraper-scamper-day-act-1-2": {
+      "name": "Skyscraper Scamper, day act 1-2 (Empire City)"
+    },
+    "skyscraper-scamper-day-act-2": {
+      "name": "Skyscraper Scamper, day act 2 (Empire City)"
+    },
+    "skyscraper-scamper-day-act-3": {
+      "name": "Skyscraper Scamper, day act 3 (Empire City)"
+    },
+    "jungle-joyride": {
+      "name": "Jungle Joyride (Adabat)"
+    },
+    "jungle-joyride-day-act-1-2": {
+      "name": "Jungle Joyride, day act 1-2 (Adabat)"
+    },
+    "jungle-joyride-day-act-2": {
+      "name": "Jungle Joyride, day act 2 (Adabat)"
+    },
+    "jungle-joyride-day-act-3": {
+      "name": "Jungle Joyride, day act 3 (Adabat)"
+    },
+    "jungle-joyride-day-act-4": {
+      "name": "Jungle Joyride, day act 4 (Adabat)"
+    },
+    "jungle-joyride-day-act-5": {
+      "name": "Jungle Joyride, day act 5 (Adabat)"
+    },
+    "windmill-isle-night-act-1-2": {
+      "name": "Windmill Isle, night act 1-2 (Apotos)"
+    },
+    "windmill-isle-night-act-1-3": {
+      "name": "Windmill Isle, night act 1-3 (Apotos)"
+    },
+    "windmill-isle-night-act-2": {
+      "name": "Windmill Isle, night act 2 (Apotos)"
+    },
+    "savannah-citadel-night-act-2": {
+      "name": "Savannah Citadel, night act 2 (Mazuri)"
+    },
+    "savannah-citadel-night-act-3": {
+      "name": "Savannah Citadel, night act 3 (Mazuri)"
+    },
+    "savannah-citadel-night-act-4": {
+      "name": "Savannah Citadel, night act 4 (Mazuri)"
+    },
+    "rooftop-run-night-act-1-2": {
+      "name": "Rooftop Run, night act 1-2 (Spagonia)"
+    },
+    "rooftop-run-night-act-2": {
+      "name": "Rooftop Run, night act 2 (Spagonia)"
+    },
+    "dragon-road-night-act-1-2": {
+      "name": "Dragon Road, night act 1-2 (Chun-nan)"
+    },
+    "dragon-road-night-act-2": {
+      "name": "Dragon Road, night act 2 (Chun-nan)"
+    },
+    "dragon-road-night-act-3": {
+      "name": "Dragon Road, night act 3 (Chun-nan)"
+    },
+    "arid-sands-night-act-2": {
+      "name": "Arid Sands, night act 2 (Shamar)"
+    },
+    "arid-sands-night-act-3": {
+      "name": "Arid Sands, night act 3 (Shamar)"
+    },
+    "cool-edge-night-act-2": {
+      "name": "Cool Edge, night act 2 (Holoska)"
+    },
+    "cool-edge-night-act-3": {
+      "name": "Cool Edge, night act 3 (Holoska)"
+    },
+    "skyscraper-scamper-night-act-2": {
+      "name": "Skyscraper Scamper, night act 2 (Empire City)"
+    },
+    "skyscraper-scamper-night-act-3": {
+      "name": "Skyscraper Scamper, night act 3 (Empire City)"
+    },
+    "jungle-joyride-night-act-1-2": {
+      "name": "Jungle Joyride, night act 1-2 (Adabat)"
+    },
+    "jungle-joyride-night-act-2": {
+      "name": "Jungle Joyride, night act 2 (Adabat)"
+    },
+    "jungle-joyride-night-act-3": {
+      "name": "Jungle Joyride, night act 3 (Adabat)"
+    },
+    "apotos-mission": {
+      "name": "A mission in Apotos"
+    },
+    "mazuri-mission": {
+      "name": "A mission in Mazuri"
+    },
+    "spagonia-mission": {
+      "name": "A mission in Spagonia"
+    },
+    "chun-nan-mission": {
+      "name": "A mission in Chun-nan"
+    },
+    "holoska-mission": {
+      "name": "A mission in Holoska"
+    },
+    "shamar-mission": {
+      "name": "A mission in Shamar"
+    },
+    "empire-city-mission": {
+      "name": "A mission in Empire City"
+    },
+    "adabat-mission": {
+      "name": "A mission in Adabat"
+    },
+    "eggmanland-town": {
+      "name": "Eggmanland town"
+    },
+    "eggmanland": {
+      "name": "Eggmanland"
+    },
+    "tornado-defense": {
+      "name": "Tornado Defense"
+    },
+    "boss": {
+      "name": "A boss"
     }
   }
 }

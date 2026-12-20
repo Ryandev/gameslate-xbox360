@@ -12,8 +12,6 @@ export const SU_EVIDENCE_GROUPS = [
     'lives',
     /* the save data's rings: the World Map's and a town's ring count */
     'rings',
-    /* the save data's Sun medal level: the "lv" beside the Sun medal */
-    'sunLevel',
     /* the stage name's form: Sonic by day, the Werehog by night */
     'form',
 ] as const;
@@ -24,7 +22,6 @@ export type SuEvidenceGroup = (typeof SU_EVIDENCE_GROUPS)[number];
 export const SU_TRACKED: ReadonlySet<SuEvidenceGroup> = new Set<SuEvidenceGroup>([
     'lives',
     'rings',
-    'sunLevel',
     'form',
 ]);
 

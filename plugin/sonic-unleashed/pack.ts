@@ -13,7 +13,6 @@ const catalogue: Catalogue = {
     counters: [
         { id: 'lives', label: 'Lives' },
         { id: 'rings', label: 'Rings held' },
-        { id: 'sunLevel', label: 'Sun medal level' },
     ],
     variants: FORMS.map(id => ({ id, label: FORM_NAMES[id] })),
     flagSets: [],
@@ -23,7 +22,7 @@ const catalogue: Catalogue = {
             kind: 'counters',
             id: 'save',
             title: 'Save',
-            counters: ['lives', 'rings', 'sunLevel'],
+            counters: ['lives', 'rings'],
             hideMissing: true,
         },
     ],
@@ -49,7 +48,6 @@ export function describeState(state: GameState): string[] {
         ...(form ? [`Playing as ${FORM_NAMES[form]}`] : []),
         ...(c['lives'] !== undefined ? [`${c['lives']} lives`] : []),
         ...(c['rings'] !== undefined ? [`${c['rings']} rings held`] : []),
-        ...(c['sunLevel'] !== undefined ? [`Sun medal level ${c['sunLevel']}`] : []),
     ];
 }
 

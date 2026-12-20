@@ -42,11 +42,12 @@ export const SU_SAVE = {
     lives: 0x8000,
     /* the rings held (the World Map's ring count, spent in the shops) */
     rings: 0x85a8,
-    /* the Sun medal level ("lv"): Sonic's daytime level */
-    sunLevel: 0x85bc,
-    /* the fields read in one go: lives through the Sun level */
+    /* the fields read in one go: the lives through the rings. 0x85BC, which matched the Sun "lv"
+     * on five saves, is the Werehog's Strength level: the game's debug table names it
+     * EvilLevelAttack, the Werehog's code indexes its attack table with it, and set to 12 the
+     * World Map and the town still showed the Sun's lv7 (README, Verification, r13) */
     from: 0x8000,
-    bytes: 0x85c0 - 0x8000,
+    bytes: 0x85ac - 0x8000,
 } as const;
 
 /** The guest views Xenia maps (the core's xbox360-memory.ts): the virtual heaps below

@@ -25,8 +25,8 @@ export interface SuRaw {
     readonly stage: string | null;
     /** false while a pointer on the way to the stage name is 0 (never seen: read as loading) */
     readonly stageMade: boolean;
-    /** the save data's lives, rings and Sun level, or null while the game hasn't made it yet */
-    readonly save: { readonly lives: number; readonly rings: number; readonly sunLevel: number } | null;
+    /** the save data's lives and rings, or null while the game hasn't made it yet */
+    readonly save: { readonly lives: number; readonly rings: number } | null;
     /** false on the title's start screen and notices, true from its Continue menu on */
     readonly pastTitle: boolean;
 }
@@ -95,10 +95,11 @@ function readSave(memory: GameMemory): SuRaw['save'] | undefined {
     if (save === null || save === undefined) return save;
     const block = memory.read(BigInt(save + V.from), V.bytes);
     if (!block) return undefined;
+    /* signed, as the game's code reads them (#2, README Verification): it compares both with
+     * cmpw and prints the rings with "%d" */
     return {
-        lives: block.readUInt32BE(V.lives - V.from),
-        rings: block.readUInt32BE(V.rings - V.from),
-        sunLevel: block.readUInt32BE(V.sunLevel - V.from),
+        lives: block.readInt32BE(V.lives - V.from),
+        rings: block.readInt32BE(V.rings - V.from),
     };
 }
 
@@ -119,7 +120,7 @@ export function readSuRaw(memory: GameMemory): SuRaw | null {
     return { ...stage, save, pastTitle: worldMapFlag(flag.readUInt8(0)) };
 }
 
-/* The save's lives, rings and Sun level are shown as the game holds them, past what play allows
+/* The save's lives and rings are shown as the game holds them, past what play allows
  * too (a hacked save's 100 lives or a million rings): the pinned build rules out wrong memory, so
  * a range check here would only hide the game's own number (decided 2026-12-17, fail-loud.md). */
 function saveCounters(
@@ -129,27 +130,33 @@ function saveCounters(
     const out: Record<string, number> = {};
     if (tracked.has('lives')) out['lives'] = save.lives;
     if (tracked.has('rings')) out['rings'] = save.rings;
-    if (tracked.has('sunLevel')) out['sunLevel'] = save.sunLevel;
     return out;
 }
 
-/* a town's HUD shows the save's lives, rings and levels; an action stage's shows the save's lives
+/* a town's HUD shows the save's rings (and the World Map its lives); an action stage's shows the save's lives
  * (a Restart takes one from the save, README Verification) but counts its own rings */
 function stageCounters(
     save: NonNullable<SuRaw['save']>,
     kind: SuStageKind,
     tracked: ReadonlySet<SuEvidenceGroup>,
 ): Record<string, number> {
-    if (kind === 'town') return saveCounters(save, tracked);
-    return tracked.has('lives') ? { lives: save.lives } : {};
+    switch (kind) {
+        case 'town':
+            return saveCounters(save, tracked);
+        case 'action':
+            return tracked.has('lives') ? { lives: save.lives } : {};
+        case 'other':
+            /* an entrance, a lab, a mission or a boss: no run has looked at its HUD */
+            return {};
+    }
 }
 
 /** The state for one read: the groups `tracked` leaves out aren't in it (unknown, not 0). Off a
  * stage (the title, the World Map) the save data may still be the title's blank one, so its
- * values show only in a town a run has named, where a save is always loaded and the HUD showed
- * them, and of them only the lives in an action stage a run has named (its HUD shows the save's
- * lives); in a stage no run has named (an action stage's HUD counts its own rings) they're left
- * out. */
+ * values show only in a town, where a save is always loaded and the HUD shows them, and of them
+ * only the lives in an action stage (its HUD shows the save's lives but counts its own rings);
+ * elsewhere (an entrance, a lab, a mission, a boss) and in a stage the pack doesn't list they're
+ * left out. */
 export function suState(
     raw: SuRaw,
     asOf: number,
@@ -171,7 +178,7 @@ export function suState(
         ...base,
         phase: 'in_stage',
         locationId: stage.place.id,
-        ...(tracked.has('form') ? { variant: stage.form } : {}),
+        ...(tracked.has('form') && stage.form ? { variant: stage.form } : {}),
         counters,
     };
 }
