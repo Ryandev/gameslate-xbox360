@@ -70,7 +70,8 @@ The cog's asset build reads the player's own `.iso` (`tools/assets.ts`) and buil
 of the eight towns; nothing derived from the disc is committed. On the way it reads the Xbox
 360's XDVDFS file system (`tools/disc.ts`, the game's executable's title and media ids checked
 against the build), the Hedgehog engine's `.ar` archives, which the disc holds XMemCompress-packed
-(LZX, `tools/xmem.ts`, written from Microsoft's description of the LZX format), and the XML
+(LZX, `tools/xmem.ts`, written in a clean room from Microsoft's published LZX specification,
+[MS-PATCH], with no other LZX implementation read), and the XML
 files in them (`tools/stage-xml.ts`): each town stage's `Stage.stg.xml` (which navigation mesh
 and set files it loads), the navigation mesh (`<mesh>.NAVI.XML` in `CmnTown_<town>.ar`) and the
 object set files (`*OBJ.set.xml`) the medals are placed in. Run on the player's disc on the PC

@@ -333,6 +333,27 @@ describe('XMemCompress', () => {
         expect(new TextDecoder().decode(xmemDecompress(file))).toBe('Stage.stgggxml');
     });
 
+    it('pads to the words of the bitstream, which a stored block cut at an odd byte by a frame starts at an odd byte', () => {
+        /* a stored block of 4 bytes, 3 in the first frame and 1 in the second; the second frame's
+         * bitstream then starts at its byte 1, and a second stored block pads to that grid */
+        const w1 = new BitWriter();
+        w1.write(0, 1);
+        w1.write(3, 3);
+        w1.write(0, 16);
+        w1.write(4, 8);
+        const first = [...w1.bytes(), 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, ...ascii('abc')];
+        const w2 = new BitWriter();
+        w2.write(3, 3);
+        w2.write(0, 16);
+        w2.write(2, 8);
+        const second = [...ascii('d'), ...w2.bytes(), 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, ...ascii('ef')];
+        const file = xmemFile([
+            { data: first, out: 3 },
+            { data: second, out: 3 },
+        ]);
+        expect(new TextDecoder().decode(xmemDecompress(file))).toBe('abcdef');
+    });
+
     it('refuses a frame cut short, and a stored block whose header runs past its frame', () => {
         const tokens = ascii('Stage.stg.xml');
         const b = { size: tokens.length, main: MAIN, lengthTree: LENGTH_TREE };
