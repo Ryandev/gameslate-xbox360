@@ -1,4 +1,4 @@
-/*! Derived from hedge-dev/SWA (MIT, Copyright (c) 2025 hedge-dev and contributors): the field offsets of its System/ApplicationDocument.h, System/GameParameter.h and System/GameDocument.h, and where SWA/Globals.h puts ms_IsTitleStateMenu */
+/*! Derived from hedge-dev/SWA (MIT, Copyright (c) 2025 hedge-dev and contributors): the field offsets of its System/ApplicationDocument.h, System/GameParameter.h, System/GameDocument.h, System/MatrixNodeTransform.h and Hedgehog/MirageCore/Misc/hhTransform.h, and where SWA/Globals.h puts ms_IsTitleStateMenu */
 /*
  * Sonic Unleashed's addresses on the Xbox 360 (53450812.77A0CF1B, the disc's own executable, no
  * title update), guest addresses as Xenia holds them (32-bit, big-endian).
@@ -74,3 +74,23 @@ export const SU_GAME_DOCUMENT = {
 export const STAGE_NAME_MAX_BYTES = 48;
 /* a stage name is read this much at a time, so a short one near the end of a mapping reads */
 export const STAGE_NAME_CHUNK_BYTES = 16;
+
+/**
+ * The player's place in a town: a SWA::CMatrixNodeTransform (SWA System/MatrixNodeTransform.h:
+ * its CTransform at +0x60; Hedgehog/MirageCore/Misc/hhTransform.h: the rotation quaternion x, y,
+ * z, w first, then the position x, y, z). No source names the chain to it: runs found it by
+ * following the pointers back from the node whose position was the stage's start (Spagonia's
+ * Stage.stg.xml) and moved with the stick, and kept the one chain that reached it in two
+ * sessions, by day and by night (README, Verification).
+ */
+export const SU_PLAYER = {
+    static: 0x83352654,
+    /* the words the chain reads after the static's, each a pointer */
+    steps: [0x0c, 0x10],
+    /* the node's first word: CMatrixNodeTransform's vtable in this build; anything else there is a
+     * wrong read */
+    vtable: 0x82039a54,
+    transform: 0x60,
+    /* rotation x, y, z, w then position x, y, z: f32, big-endian */
+    transformBytes: 0x1c,
+} as const;

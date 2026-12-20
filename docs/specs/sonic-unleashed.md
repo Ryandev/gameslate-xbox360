@@ -34,3 +34,11 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
 - **SU-08** No Sun medal level is shown until one is found: the word shipped as it until v0.2.3
   (the save data's 0x85BC) is the Werehog's Strength level, which matched the Sun "lv" on the
   runs' saves by chance (2026-12-20, run r13).
+- **SU-09** Each of the eight towns gets a Map, built on the player's PC from their own disc (the
+  cog's "Map: Spagonia" and the rest; nothing derived from the game is committed): the floor its
+  townsfolk walk, seen from above, one layer by day and one by night, and in a town the player's
+  place and heading on it, once that read's evidence ships. (the maintainer, 2026-12-20: "finish
+  up sonic", step 3)
+- **SU-10** A town's Map pins each Sun and Moon medal the town places, on the layer of the form
+  that loads it (by night, the Sun medals; by day, the Moon medals), where the disc puts it.
+  (step 4, 2026-12-20; which are collected is not read yet)

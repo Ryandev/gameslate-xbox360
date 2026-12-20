@@ -62,6 +62,17 @@ const COUNTRIES: Readonly<Record<string, Country>> = {
     Beach: { town: 'SouthEastAsia', name: 'Adabat', stage: 'Jungle Joyride', id: 'adabat' },
 };
 
+/** The room a town's position names, which picks its map's layer: by day, by night (each places
+ * its own medals; tools/town-maps.ts). */
+export const SU_DAY_ROOM = 0;
+export const SU_NIGHT_ROOM = 1;
+
+/** The eight towns: the part of their stage names that names them (`Town_<part>`), and the place. */
+export const SU_TOWNS: ReadonlyArray<{ readonly stagePart: string; readonly place: SuPlace }> = Object.values(COUNTRIES).map(c => ({
+    stagePart: c.town,
+    place: { id: c.id, name: c.name },
+}));
+
 const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 /* An action stage's act: the stage name, its country, its form and the act's number as HedgeDocs

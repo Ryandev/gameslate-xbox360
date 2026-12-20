@@ -3,6 +3,7 @@ import type { GameMemory } from '@gameslate/sdk/plugin';
 import {
     SU_CHAIN as C,
     SU_GAME_DOCUMENT as G,
+    SU_PLAYER as P,
     SU_SAVE as V,
     SU_SYMBOLS as S,
 } from '../addresses.js';
@@ -19,6 +20,9 @@ export const SAVE_DATA = 0x43e30000;
 const GAME_DOC = 0x40100000;
 const GAME_MEMBER = 0x42280000;
 const STAGE_TEXT = 0x42290000;
+const PLAYER_FIRST = 0x40080000;
+const PLAYER_SECOND = 0x42300000;
+const PLAYER_NODE = 0x42528580;
 /* the save data's word the game's debug table names EvilLevelAttack */
 const SU_STRENGTH_LEVEL = 0x85bc;
 
@@ -33,9 +37,22 @@ export interface FakeSu {
     strengthLevel?: number;
     /** the World Map flag byte: 0 on the title, 1 from the World Map on */
     worldMapFlag?: number;
+    /** the player node's rotation quaternion (x, y, z, w) and position */
+    rotation?: readonly [number, number, number, number];
+    position?: readonly [number, number, number];
+    /** the player node's first word (its vtable) */
+    nodeVtable?: number;
     /** a pointer word to put in place of one the chain holds */
-    pointers?: Partial<Record<'app' | 'member' | 'parameter' | 'save' | 'doc' | 'docMember' | 'text', number>>;
+    pointers?: Partial<
+        Record<'app' | 'member' | 'parameter' | 'save' | 'doc' | 'docMember' | 'text' | 'player' | 'playerSecond' | 'node', number>
+    >;
 }
+
+/** A turn about the vertical axis by `deg` as a quaternion (x, y, z, w). */
+export const yawQuaternion = (deg: number): [number, number, number, number] => {
+    const half = (deg * Math.PI) / 360;
+    return [0, Math.sin(half), 0, Math.cos(half)];
+};
 
 /** Guest memory as a map of address → byte, holding `values`. */
 export function fakeSuRam(values: FakeSu = {}): Map<number, number> {
@@ -62,12 +79,22 @@ export function fakeSuRam(values: FakeSu = {}): Map<number, number> {
     text.forEach((b, i) => ram.set(STAGE_TEXT + i, b));
     /* the rest of the text's 48 bytes: what follows it in the heap */
     for (let i = text.length; i < 48; i++) ram.set(STAGE_TEXT + i, 0xcd);
+    word(P.static, p.player ?? PLAYER_FIRST);
+    word(PLAYER_FIRST + P.steps[0], p.playerSecond ?? PLAYER_SECOND);
+    word(PLAYER_SECOND + P.steps[1], p.node ?? PLAYER_NODE);
+    word(PLAYER_NODE, values.nodeVtable ?? P.vtable);
+    const floats = [...(values.rotation ?? yawQuaternion(120)), ...(values.position ?? [10, 2.5, -30])];
+    const f = new DataView(new ArrayBuffer(4));
+    floats.forEach((v, i) => {
+        f.setFloat32(0, v);
+        word(PLAYER_NODE + P.transform + i * 4, f.getUint32(0));
+    });
     return ram;
 }
 
 /** A GameMemory over `ram`, as the core hands a plugin the Xbox 360's guest: a read of any byte
  * the map doesn't hold is null. */
-export function fakeSuMemory(ram: Map<number, number>): GameMemory {
+export function fakeSuMemory(ram: Map<number, number>, logged: string[] = []): GameMemory {
     const isValidRange = (address: bigint, length: number) => {
         for (let i = 0; i < length; i++) if (!ram.has(Number(address) + i)) return false;
         return true;
@@ -83,5 +110,8 @@ export function fakeSuMemory(ram: Map<number, number>): GameMemory {
         },
         resolveSymbol: () => null,
         refreshMappings: () => {},
+        log: message => {
+            logged.push(message);
+        },
     };
 }

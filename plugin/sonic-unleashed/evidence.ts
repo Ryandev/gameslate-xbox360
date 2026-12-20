@@ -14,15 +14,19 @@ export const SU_EVIDENCE_GROUPS = [
     'rings',
     /* the stage name's form: Sonic by day, the Werehog by night */
     'form',
+    /* the player's place and heading in a town, on its map */
+    'position',
 ] as const;
 
 export type SuEvidenceGroup = (typeof SU_EVIDENCE_GROUPS)[number];
 
-/* the README's Verification: the shared-save runs of 2026-12-14 */
+/* the README's Verification: the shared-save runs of 2026-12-14, and for the position r15 to
+ * r18 (2026-12-20) */
 export const SU_TRACKED: ReadonlySet<SuEvidenceGroup> = new Set<SuEvidenceGroup>([
     'lives',
     'rings',
     'form',
+    'position',
 ]);
 
 /** Every group on: for decoder tests, and for the evidence runs that will lift them. */

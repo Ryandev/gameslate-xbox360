@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { SU_SAVE as V, SU_SYMBOLS as S } from './addresses.js';
+import { SU_PLAYER as P, SU_SAVE as V, SU_SYMBOLS as S } from './addresses.js';
 import { SU_ALL_GROUPS, type SuEvidenceGroup } from './evidence.js';
-import { fakeSuMemory, fakeSuRam, SAVE_DATA, type FakeSu } from './fixtures/fake-ram.js';
-import { readSuRaw, suSource, suState } from './source.js';
+import { fakeSuMemory, fakeSuRam, SAVE_DATA, yawQuaternion, type FakeSu } from './fixtures/fake-ram.js';
+import { headingOf, readSuRaw, suSource, suState } from './source.js';
 
 const raw = (values: FakeSu) => {
     const read = readSuRaw(fakeSuMemory(fakeSuRam(values)));
@@ -14,11 +14,13 @@ const stateOf = (values: FakeSu, tracked: ReadonlySet<SuEvidenceGroup> = SU_ALL_
 
 describe('readSuRaw', () => {
     it('reads the stage name and the save data through their chains', () => {
-        expect(raw({ stage: 'Town_EuropeanCity_Night', lives: 5, rings: 7778 })).toEqual({
+        const read = raw({ stage: 'Town_EuropeanCity_Night', lives: 5, rings: 7778, rotation: [0.125, 0.5, -0.25, 0.75], position: [12, 0.25, -40] });
+        expect(read).toEqual({
             stage: 'Town_EuropeanCity_Night',
             stageMade: true,
             save: { lives: 5, rings: 7778 },
             pastTitle: true,
+            player: { rotation: [0.125, 0.5, -0.25, 0.75], position: [12, 0.25, -40] },
         });
     });
 
@@ -149,7 +151,7 @@ describe('suState', () => {
             provenance: { source: 'ram', asOf: 1 },
             locationId: 'spagonia',
             variant: 'night',
-            position: null,
+            position: { x: 10, y: 2.5, z: -30, headingDeg: expect.closeTo(120, 4), roomId: 1 },
             counters: { lives: 6, rings: 7919 },
             objectives: {},
             flags: {},
@@ -264,6 +266,104 @@ describe('suState', () => {
     it('takes the values the runs showed', () => {
         expect(stateOf({ lives: 99, rings: 999_999 }).counters).toEqual({ lives: 99, rings: 999_999 });
         expect(stateOf({ lives: 0, rings: 0 }).counters).toEqual({ lives: 0, rings: 0 });
+    });
+});
+
+describe('the player in a town (SU-09)', () => {
+    it('SU-09: places the player and their heading in a town, on the layer of the form', () => {
+        expect(stateOf({ stage: 'Town_EuropeanCity', rotation: yawQuaternion(-35.5), position: [-40.25, 1.5, 60.75] }).position).toEqual({
+            x: -40.25,
+            y: 1.5,
+            z: 60.75,
+            headingDeg: expect.closeTo(324.5, 3),
+            roomId: 0,
+        });
+        expect(stateOf({ stage: 'Town_EuropeanCity_Night' }).position?.roomId).toBe(1);
+    });
+
+    it('SU-09: reads no player outside a town (no map there, and no run has checked the chain)', () => {
+        for (const stage of ['ActD_EU', 'Town_EuropeanCityETF', null]) {
+            const read = raw({ stage });
+            expect(read).not.toHaveProperty('player');
+            expect(suState(read, 1, SU_ALL_GROUPS).position).toBeNull();
+        }
+        /* nor needs it: a town's chain unreadable elsewhere costs nothing */
+        const ram = fakeSuRam({ stage: 'ActD_EU' });
+        for (let i = 0; i < 4; i++) ram.delete(P.static + i);
+        expect(readSuRaw(fakeSuMemory(ram))).not.toBeNull();
+    });
+
+    it('SU-09: leaves the position out while it is not tracked', () => {
+        const state = stateOf({}, new Set<SuEvidenceGroup>(['lives', 'rings', 'form']));
+        expect(state).toMatchObject({ phase: 'in_stage', locationId: 'spagonia' });
+        expect(state.position).toBeNull();
+    });
+
+    it.each([
+        ['the chain\'s first object', 'player'],
+        ["the chain's second object", 'playerSecond'],
+        ["the player's node", 'node'],
+    ] as const)('places no one while %s is not made yet (0)', (_, key) => {
+        const read = raw({ pointers: { [key]: 0 } });
+        expect(read.player).toBeNull();
+        expect(suState(read, 1, SU_ALL_GROUPS)).toMatchObject({ phase: 'in_stage', locationId: 'spagonia', position: null });
+    });
+
+    it.each([
+        ['a node that is no matrix node', { nodeVtable: 0x82000000 }, /isn't a matrix node \(0x82000000\)/],
+        ['a pointer off the heap', { pointers: { node: 0x7f800000 } }, /the player's node 0x7f800000 isn't a guest heap address/],
+        ["the chain's first object off the heap", { pointers: { player: 0x1000 } }, /first object 0x1000 isn't a guest heap address/],
+        ['a position that is no number', { position: [Number.NaN, 0, 0] }, /holds a value that is no number/],
+        ['a rotation that is no number', { rotation: [0, Number.POSITIVE_INFINITY, 0, 1] }, /holds a value that is no number/],
+    ] as const)('says %s, and loses only the position: the place and counters stay', (_, values, problem) => {
+        const logged: string[] = [];
+        const read = readSuRaw(fakeSuMemory(fakeSuRam({ stage: 'Town_EuropeanCity_Night', ...values }), logged));
+        if (!read) throw new Error('no read');
+        expect(read.player).toBeNull();
+        expect(logged).toHaveLength(1);
+        expect(logged[0]).toMatch(/^sonic-unleashed: no position: /);
+        expect(logged[0]).toMatch(problem);
+        const state = suState(read, 1, SU_ALL_GROUPS);
+        expect(state).toMatchObject({ phase: 'in_stage', locationId: 'spagonia', position: null, variant: 'night' });
+        expect(state.counters).toEqual({ lives: 6, rings: 7919 });
+    });
+
+    it('does not read the chain while the position is not tracked', () => {
+        const ram = fakeSuRam({ nodeVtable: 0x82000000 });
+        for (let i = 0; i < 4; i++) ram.delete(P.static + i);
+        const read = readSuRaw(fakeSuMemory(ram), new Set<SuEvidenceGroup>(['lives', 'rings', 'form']));
+        expect(read).not.toBeNull();
+        expect(read).not.toHaveProperty('player');
+    });
+
+    it('is null in a town while any word of the chain or the node can not be read', () => {
+        const words = [P.static, 0x40080000 + P.steps[0], 0x42300000 + P.steps[1], 0x42528580, 0x42528580 + P.transform + 0x18];
+        for (const at of words) {
+            const ram = fakeSuRam();
+            ram.delete(at);
+            expect(readSuRaw(fakeSuMemory(ram)), `0x${at.toString(16)}`).toBeNull();
+        }
+    });
+
+    it.each([
+        ['facing +z', 0, 0],
+        ['facing +x', 90, 90],
+        ['facing -z', 180, 180],
+        ['facing -x', -90, 270],
+        ['between +z and +x', 120, 120],
+    ])('turns the rotation into a heading: %s', (_, yaw, heading) => {
+        expect(headingOf(yawQuaternion(yaw))).toBeCloseTo(heading, 4);
+    });
+
+    it('takes the heading from the forward direction when the node also tilts', () => {
+        /* 30 degrees about y, then a tilt about x: forward still heads 30 on the ground (a yaw
+         * off the axes, so the x*z term counts) */
+        const tilt = [Math.sin(0.1), 0, 0, Math.cos(0.1)] as const;
+        const yaw = yawQuaternion(30);
+        const [ax, ay, az, aw] = yaw;
+        const [bx, by, bz, bw] = tilt;
+        const q = [aw * bx + ax * bw + ay * bz - az * by, aw * by - ax * bz + ay * bw + az * bx, aw * bz + ax * by - ay * bx + az * bw, aw * bw - ax * bx - ay * by - az * bz] as const;
+        expect(headingOf(q)).toBeCloseTo(30, 4);
     });
 });
 

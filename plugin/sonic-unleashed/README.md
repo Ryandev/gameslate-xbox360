@@ -6,25 +6,25 @@ builds:
     label: Xbox 360 disc (title 53450812, media 77A0CF1B), no title update
     verification: shared_save
 map:
-  status: open
-  assetSource: none
-  geometry: none
-  layers: none
+  status: partial
+  assetSource: local_rom
+  geometry: vector_surfaces
+  layers: mode_switched
   controls:
-    panZoom: false
-    rotate2d: false
+    panZoom: true
+    rotate2d: true
     tilt3d: false
   player:
-    position: false
-    heading: false
-    roomOrFloor: false
+    position: true
+    heading: true
+    roomOrFloor: true
   actors:
     enemies: none
     npcs: none
     rivalsOrPlayers: none
   pins:
     exits: false
-    collectiblesOrItems: false
+    collectiblesOrItems: true
     objectives: false
     pointsOfInterest: false
     autoHideCollected: false
@@ -66,7 +66,15 @@ own addresses are the title update's executable: on this disc they read nonsense
 statics were found again here by following SWA's chain back from the save data in the disc
 build's memory (Verification), and each value was confirmed on the game's screen.
 
-There is no asset code yet: no icons or map are built from the disc (Limitations says what it would take).
+The cog's asset build reads the player's own `.iso` (`tools/assets.ts`) and builds a map of each
+of the eight towns; nothing derived from the disc is committed. On the way it reads the Xbox
+360's XDVDFS file system (`tools/disc.ts`, the game's executable's title and media ids checked
+against the build), the Hedgehog engine's `.ar` archives, which the disc holds XMemCompress-packed
+(LZX, `tools/xmem.ts`, written from Microsoft's description of the LZX format), and the XML
+files in them (`tools/stage-xml.ts`): each town stage's `Stage.stg.xml` (which navigation mesh
+and set files it loads), the navigation mesh (`<mesh>.NAVI.XML` in `CmnTown_<town>.ar`) and the
+object set files (`*OBJ.set.xml`) the medals are placed in. Run on the player's disc on the PC
+(2026-12-20), all eight towns built in about 0.1 s each.
 
 Decomp search (2026-12-14): no decompilation of Sonic Unleashed exists; hedge-dev/UnleashedRecomp
 is a static recompilation (GPL-3.0, for the title update's executable: no code is taken from it,
@@ -85,8 +93,17 @@ acts' numbering (which archive is "day act 1-2", say) follows HedgeDocs alone.
 
 ## Map
 
-No map yet (`status: open`): the pack names the place (every town, entrance, lab, act, mission
-and boss stage the game loads), but nothing draws it.
+Each town has a map, built from the player's disc (`tools/town-maps.ts`): the floor the
+town's navigation mesh covers (the streets its townsfolk walk), seen from above, filled, with its
+edge drawn. It has two layers, "By day" and "By night", one per form, because each form loads
+its own object set file: by night the town's Sun Medals, by day its Moon Medals, each a pin
+where the set file places it ("Sun Medal 1"). A medal on a roof is off the floor; the map is
+framed to take it in. Which medals are collected isn't read yet (Limitations).
+
+In a town the player's place and heading are read live from the player's node and drawn on the
+layer of the form (the position's room: 0 by day, 1 by night). The engine's yaw 0 faces +z,
+which the map draws downward, and turns towards +x. Entrances, labs, action stages, missions
+and bosses have no map.
 
 ## Vitals, Inventory, Missions & Reference
 
@@ -108,6 +125,9 @@ them (#2). The AI is told the place, the form and those values.
 | Day or night | the location's variant | read live where the stage name says (not a boss's or Eggmanland's) |
 | Lives, rings held | the Save counters, in a town | read live |
 | Lives | the Save counters, in an action stage | read live |
+| Town map | the Map, in a town, after the cog's "Map: Spagonia" (and the other towns) is built from the disc | built on the PC; Spagonia's checked against its own files and the screen, the other seven (untested) |
+| Player arrow | the Map, in a town: the arrow's place and the way it points, on "By day" or "By night" | read live |
+| Sun and Moon Medals | the Map's pins in a town, yellow "Sun Medal 1" by night, blue "Moon Medal 1" by day; each kind hides in Map Options ("Sun Medals", "Moon Medals") | where the disc places them; collected or not isn't read |
 
 ### Untracked
 
@@ -133,13 +153,18 @@ What was ruled out (2026-12-15), so a next search starts past it:
   stage's load, not the HUD's start, so it isn't shipped.
 - **A stage's rings and score.** The runs' Sonic didn't move in a stage, so the HUD's rings
   (9 or 10) and score (0) never changed: nothing to search on. The stick does reach the game
-  (run r13: held in the town, the Werehog walked and the camera turned); it moves nothing on the
-  World Map's globe (runs r10, r12), so no other country has been reached.
+  (run r13: held in the town, the Werehog walked and the camera turned); on the World Map's globe
+  a short push moves nothing (runs r10, r12) but a 4 s hold turns it (run r14, Verification).
 
 ## Caveats
 
 What ships with a known gap, in a line or two each. [Limitations](#limitations) has the detail.
 
+- **Medal pins don't tick:** a town's Sun and Moon Medal pins are drawn where the disc places
+  them, but which ones the save has collected isn't read yet, so they show at every spoiler
+  setting, "Only what I've found" too.
+- **Other towns' maps (untested):** all eight are built the same way, but only Spagonia's has
+  been walked in a run; the player's place is read in every town by the same chain.
 - **Lives and rings are words:** the HUD's and World Map's pictures aren't drawn yet; no
   picture is built from the disc.
 - **No Sun or Moon medal level:** the World Map's "lv" for each isn't found in memory yet. Up to
@@ -147,7 +172,8 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   level; it's gone.
 - **Places beyond Spagonia's town and Rooftop Run's first acts (untested):** they're named from
   the game's stage names and the HedgeDocs id maps, and other towns show the save's values as
-  Spagonia does, but no run has reached them (the globe's cursor won't move in a headless run).
+  Spagonia does, but no run has reached them (the globe turns only with a long stick hold, found
+  in run r14; no run has entered another country yet).
 - **The title's Continue menu** shows as "World Map" for its few seconds.
 - **Back to the title from the World Map (untested):** no run has gone that way, so the title
   could read as the World Map after it.
@@ -156,14 +182,14 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 
 - **Not tracked:** the Sun and Moon medal levels and the medal counts; the Werehog's levels; a
   stage's own rings, time and score; the shops, the Gaia Gates and the missions.
-- **Not shown:** a map and the player's position.
-- **Not shown:** pictures: the Save counters' lives and rings are words, where the HUD and the
-  World Map draw Sonic's face and a ring. There is no asset code
-  yet. Building them means reading the player's `.iso` (the Xbox 360's XDVDFS file system),
-  unpacking the game's `.ar` archives to find the HUD's textures (DDS, which ones no run has
-  checked), untiling them from the Xbox 360's GPU layout and decoding them to PNG, then naming
-  the pictures on the counters, each picture checked against the screen. Left for now: two
-  pictures don't yet justify a disc reader written from nothing.
+- **Not shown:** a map outside the towns (entrances, labs, action stages, missions, bosses), and
+  the player's place there: the chain to the player was only checked in a town, so it's read
+  only in a town. Which medals are collected (the medal pins never tick), and the medals of
+  action stages. Townsfolk, shops and the Gaia Gates on the map. Pictures: the Save counters'
+  lives and rings are words, where the HUD and the World Map draw Sonic's face and a ring. The
+  disc is read now (for the maps), but the HUD's textures are another step: finding them in the
+  `.ar` archives (DDS, which ones no run has checked), untiling them from the Xbox 360's GPU
+  layout and decoding them to PNG, each checked against the screen.
 - **Can be wrong:** the title's Continue menu (the few seconds before the World Map) shows as
   "World Map": the flag that tells the title from the World Map turns on with that menu. The
   flag was seen going from 0 to 1 only on the way in from the title; going back to the title
@@ -172,7 +198,12 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   loaded). A stage name the table lacks (a DLC act it doesn't list, say) shows as "A town or
   stage not named yet", with no day or night and none of the save's values. A stage name with no
   save data behind it is refused, never shown as loading. The places but Spagonia's town and
-  Rooftop Run's first acts are named from the table with no run on them (Caveats).
+  Rooftop Run's first acts are named from the table with no run on them (Caveats). A town's
+  floor is its navigation mesh, the ground its townsfolk walk: a rooftop or ledge the player
+  reaches but no townsperson does is off the drawn floor (the medals there are still pinned).
+  While the player's place isn't read (the moments a town loads, or a chain that reads wrong in a
+  town no run has walked, which drops the place alone and keeps the town and counters), the Map
+  shows the "By day" layer, at night too.
 - **Not supported:** a title update (the platform refuses it), other regions' discs, a folder
   of extracted files (Xenia's `.iso` only), the PlayStation 3 and Wii versions.
 
@@ -273,9 +304,36 @@ attached to xenia-canary/game-compatibility#130 (kept in the scratchpad, never c
   lists for the disc (ids, not its code), named by the HedgeDocs id maps; the executable's own
   lists of the towns' archive names and the first acts' agree. Only the four seen above were
   read on screen; `places.test.ts` (SU-06) holds the table.
+- **The player's place and heading (runs `r15` to `r18`, 2026-12-20, Spagonia).** The numbers
+  are in the runs' logs, not here (data-licensing.md). Run `r15-finished` (15:01): the Werehog in
+  Spagonia at night, four whole-memory dumps: standing at the town's entry, after the stick held
+  up 2 s, up 2 s again, right 1 s. Of the float triples that moved like a walk, the one in all
+  four that began at the stage's own start (its `Stage.stg.xml`, read from the disc on the PC)
+  and sat in a `CMatrixNodeTransform` (SWA: rotation, then position, then a matrix holding it
+  again) was the node; its quaternion's yaw matched the start's at the start and, while walking,
+  the walk's own direction from the position's steps (within 3 degrees). A reverse pointer search
+  from the node gave about 1,000 chains of depth 3 and 4 to a static; in run `r16-finished`
+  (15:12, Sonic by day, a new session, the node elsewhere) only `0x83352654 → +0xC → +0x10` still
+  reached a node of that vtable, which read the day start and moved as Sonic walked. Run
+  `r17b-finished` (15:22, night) read it through that chain at the start and after a walk, then
+  poked it: written to Sun Medal 1's place from the set file, the screen showed the Werehog moved
+  at once (the camera against a wall there), and the game kept it (four seconds later, settled
+  onto the ground); written back to the start, he stood there again. Run `r18-2023-07-19`
+  (15:29), a second save, Sonic by day: the chain read the start, then a new place after the
+  stick held up and another after it held right, the screen showing him walk and turn.
+  `source.test.ts` (SU-09) holds the chain, each pointer's failure and the heading, on made-up
+  values.
+- **The town maps (2026-12-20):** `tools/assets.ts` run under Node on the player's disc on the PC
+  built all eight towns (scratchpad only); Spagonia's floor holds the start and the walks above,
+  and its Sun Medal 1 pin sits where r17b's poke put the Werehog. `tools/*.test.ts` and
+  `plugin/assets.sandbox.test.ts` (the built bundle in the core's asset sandbox) build hand-made
+  discs.
+- **The World Map's globe turns with a long stick hold (run `r14`, 14:57):** "Stick Left" held
+  4 s spun the globe from Spagonia to Holoska, its panel reading "HOLOSKA". Short pushes (runs
+  r7 to r13) did nothing, which is why no other country was reached before.
 - The pointers the runs saw: the application document 0x400745A0, the game parameter and the
   save data at 0x4225xxxx and 0x43Bxxxxx-0x441xxxxx, a named stage's text at 0x40xxxxxx, the
   empty name in the executable at 0x8212D22C.
-- Unit tests: `source.test.ts` (the chains, each pointer's failure, each bound's edges),
+- Unit tests: `tools/*.test.ts` (the disc, LZX, archives, XML and maps), `source.test.ts` (the chains, each pointer's failure, each bound's edges),
   `pack.test.ts` (the AI's facts, the Save layout), `places.test.ts` (the registry), and
   `plugin/live.test.ts` (the built plugin in the core's sandbox).

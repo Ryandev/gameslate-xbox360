@@ -19,7 +19,9 @@ https://github.com/hedge-dev/SWA (at `f299dd8c`)
   `SWA/System/GameParameter.h` (`CGameParameter::m_pSaveData`), and the game document of
   `SWA/System/GameDocument.h` (`CGameDocument::m_pMember`, `CMember::m_StageName`), and the World Map flag's
   distance from the application document's static, where `SWA/Globals.h` puts
-  `SGlobals::ms_IsTitleStateMenu` in the title update.
+  `SGlobals::ms_IsTitleStateMenu` in the title update; and the player's node of
+  `SWA/System/MatrixNodeTransform.h` (`CMatrixNodeTransform::m_Transform`, a `CTransform` at
+  +0x60) with `Hedgehog/MirageCore/Misc/hhTransform.h`'s layout (the rotation, then the position).
 
 ```
 # MIT License

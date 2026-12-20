@@ -75,7 +75,10 @@ describe('the README', () => {
         expect(item(/^\*\*Places beyond Spagonia's town and Rooftop Run's first acts \(untested\)/)).toBeTruthy();
         expect(item(/^\*\*The title's Continue menu/)).toMatch(/World Map/);
         expect(item(/^\*\*Back to the title from the World Map/)).toMatch(/\(untested\)/);
-        expect(items.filter(i => /\(untested\)/.test(i))).toHaveLength(2);
-        expect(items).toHaveLength(5);
+        /* SU-09, SU-10: the map's gaps */
+        expect(item(/^\*\*Medal pins don't tick/)).toMatch(/collected/);
+        expect(item(/^\*\*Other towns' maps \(untested\)/)).toMatch(/Spagonia/);
+        expect(items.filter(i => /\(untested\)/.test(i))).toHaveLength(3);
+        expect(items).toHaveLength(7);
     });
 });

@@ -23,6 +23,21 @@
         "swa",
         "sonic-world-adventure"
       ],
+      "inputs": [
+        {
+          "label": "Sonic Unleashed (Xbox 360 disc, 53450812 77A0CF1B, no title update) as a disc image: .iso",
+          "folders": [
+            "~/.local/share/chimera/content/xbox360",
+            "~/Emulation/roms/xbox360",
+            "~/ROMs/xbox360",
+            "~/roms/xbox360",
+            "~/Games/Xbox 360"
+          ],
+          "extensions": [
+            ".iso"
+          ]
+        }
+      ],
       "builds": [
         {
           "id": "53450812.77A0CF1B",

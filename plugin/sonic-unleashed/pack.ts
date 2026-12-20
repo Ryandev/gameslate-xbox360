@@ -31,6 +31,11 @@ const catalogue: Catalogue = {
     reference: [],
     chips: [],
     pinRules: [],
+    /* the town maps' medal pins (tools/town-maps.ts) */
+    pinCategories: [
+        { id: 'sun-medals', label: 'Sun Medals', shownByDefault: true, icon: 'bonus' },
+        { id: 'moon-medals', label: 'Moon Medals', shownByDefault: true, icon: 'bonus' },
+    ],
 };
 
 /** Where the player is, for the AI: the place, the form, then the save's values. */
