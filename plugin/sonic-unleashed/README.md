@@ -45,7 +45,7 @@ panels:
   timelines: false
   ai:
     stateFacts: true
-    chips: false
+    chips: true
     curatedHints: false
     wayfindNudges: false
 ---
@@ -118,12 +118,18 @@ or a boss, none (no run has looked at their HUDs). Each is shown as the game hol
 play allows too (a hacked save's 100 lives; decided 2026-12-17), and signed, as the game reads
 them (#2). The AI is told the place, the form and those values.
 
+Chat chips, each offered only where it fits: in a town, "Medals in <town>?" and "Who to talk
+to here?"; in an action stage, "A better rank here?" as Sonic and "Fighting as the Werehog" at
+night; on the World Map, "Where next?". None names a stage, boss or story turn, so none waits
+for a reveal. Ref is empty (Limitations).
+
 ### Feature checks
 
 | Feature | Where | State |
 |---|---|---|
 | Place | the location, all tabs | read live ("Title", "World Map", "Spagonia", "Rooftop Run (Spagonia)", "Cool Edge, night act 3 (Holoska)", "Apotos Entrance", "A boss"; a stage name the table lacks shows as "A town or stage not named yet"); Spagonia's town and Rooftop Run's first acts seen on screen, the rest (untested) |
 | Day or night | the location's variant | read live where the stage name says (not a boss's or Eggmanland's) |
+| Chat chips | Chat | offered by place and form (SU-11); the prompts ask the AI, nothing is read for them |
 | Lives, rings held | the Save counters, in a town | read live |
 | Lives | the Save counters, in an action stage | read live |
 | Town map | the Map, in a town, after the cog's "Map: Spagonia" (and the other towns) is built from the disc | built on the PC; Spagonia's checked against its own files and the screen, the other seven (untested) |
@@ -183,7 +189,8 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 
 - **Not tracked:** the Sun and Moon medal levels and the medal counts; the Werehog's levels; a
   stage's own rings, time and score; the shops, the Gaia Gates and the missions.
-- **Not shown:** a map outside the towns (entrances, labs, action stages, missions, bosses), and
+- **Not shown:** Ref, an enemy list included: no three sources that list the enemies could be
+  read (the guide rule), and the disc's own lists would need a run on it. A map outside the towns (entrances, labs, action stages, missions, bosses), and
   the player's place there: the chain to the player was only checked in a town, so it's read
   only in a town. Which medals are collected (the medal pins never tick), and the medals of
   action stages. Townsfolk, shops and the Gaia Gates on the map. Pictures: the Save counters'

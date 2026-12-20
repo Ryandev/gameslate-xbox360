@@ -42,3 +42,6 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
 - **SU-10** A town's Map pins each Sun and Moon medal the town places, on the layer of the form
   that loads it (by night, the Sun medals; by day, the Moon medals), where the disc puts it.
   (step 4, 2026-12-20; which are collected is not read yet)
+- **SU-11** Chat offers a chip only where it fits: the town chips in a town, the rank chip in an
+  action stage by day, the Werehog's fighting chip there by night, "Where next?" on the World Map,
+  and none on the title, an entrance, a boss or a stage not named yet. (step 5, 2026-12-20)

@@ -1,4 +1,5 @@
 import { themeFromSeeds, type Catalogue, type GamePack, type GameState } from '@gameslate/sdk';
+import { SU_CHIPS } from './chips.js';
 import { SU_PLACES, type SuForm } from './places.js';
 import { SU_GAME_ID } from './source.js';
 
@@ -29,7 +30,7 @@ const catalogue: Catalogue = {
     missions: [],
     collectibles: [],
     reference: [],
-    chips: [],
+    chips: SU_CHIPS,
     pinRules: [],
     /* the town maps' medal pins (tools/town-maps.ts) */
     pinCategories: [
