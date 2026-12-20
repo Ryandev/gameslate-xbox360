@@ -354,6 +354,17 @@ describe('XMemCompress', () => {
         expect(new TextDecoder().decode(xmemDecompress(file))).toBe('abcdef');
     });
 
+    it('takes the 0x00 after the last frame as padding, as the disc ends its blocks, and refuses other trailing bytes', () => {
+        const file = xmemFile([{ data: verbatimFrame([...ascii('Stage'), 256], 7), out: 7 }]);
+        /* the block grows by one byte, a 0x00 after its frames */
+        const padded = new Uint8Array([...file, 0]);
+        const view = new DataView(padded.buffer);
+        view.setUint32(0x30, view.getUint32(0x30) + 1);
+        expect(new TextDecoder().decode(xmemDecompress(padded))).toBe('Stageee');
+        padded[padded.length - 1] = 0x01;
+        expect(() => xmemDecompress(padded)).toThrow(/not zero padding/);
+    });
+
     it('refuses a frame cut short, and a stored block whose header runs past its frame', () => {
         const tokens = ascii('Stage.stg.xml');
         const b = { size: tokens.length, main: MAIN, lengthTree: LENGTH_TREE };

@@ -17,7 +17,9 @@
  *   then blocks, each a 32-bit byte count and that many bytes of frames, each block a fresh LZX
  *   stream (trees, repeated offsets and window start again);
  *   each frame: 0xFF and a 16-bit output size (or no 0xFF: 0x8000 bytes, or what's left), a
- *   16-bit byte count, and the bytes, whose bitstream starts afresh on the frame's first word.
+ *   16-bit byte count, and the bytes, whose bitstream starts afresh on the frame's first word;
+ *   once the frames have given the header's total, the rest of the block is zero padding (every
+ *   compressed archive on the Sonic Unleashed disc ends its block with one 0x00).
  */
 
 const XMEM_MAGIC = 0x0ff512ee;
@@ -348,6 +350,12 @@ export function xmemDecompress(data: Uint8Array): Uint8Array {
         if (blockEnd > data.length) throw new Error('XMemCompress: a block past the end');
         const st = newStream(positionSlots, produced);
         for (at += 4; at < blockEnd; ) {
+            if (produced === total) {
+                /* the disc's files end their block with a 0x00 once the frames have given the whole output */
+                if (data.subarray(at, blockEnd).some(byte => byte !== 0)) throw new Error('XMemCompress: bytes after the last frame that are not zero padding');
+                at = blockEnd;
+                break;
+            }
             const sized = data[at] === SIZED_FRAME_MARK;
             if (sized && at + 3 > blockEnd) throw new Error('XMemCompress: a frame size past its block');
             const frameOut = sized ? view.getUint16(at + 1) : Math.min(DEFAULT_FRAME_OUT, total - produced);

@@ -121,7 +121,8 @@ export function xdvdfsImage(files: Record<string, Uint8Array>, partition = 0, na
 }
 
 /** `payload` as XMemCompress holds it, in one LZX stored (uncompressed) block, as the disc's
- * archives come (they're compressed there; this is the simplest valid stream). */
+ * archives come (they're compressed there; this is the simplest valid stream), with the 0x00
+ * the disc's files end their block with. */
 export function xmemStored(payload: Uint8Array): Uint8Array {
     if (payload.length > 0x8000) throw new Error('one frame holds 0x8000 bytes');
     /* the E8 bit (0), block type 3, the 24-bit size, padded to the next 16-bit word */
@@ -129,12 +130,12 @@ export function xmemStored(payload: Uint8Array): Uint8Array {
     const words = [bits >>> 16, bits & 0xffff];
     const lzx = [...words.flatMap(w => [w & 0xff, w >> 8]), 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, ...payload, ...(payload.length % 2 ? [0] : [])];
     const frame = [0xff, payload.length >> 8, payload.length & 0xff, lzx.length >> 8, lzx.length & 0xff, ...lzx];
-    const out = new Uint8Array(0x30 + 4 + frame.length);
+    const out = new Uint8Array(0x30 + 4 + frame.length + 1);
     const v = new DataView(out.buffer);
     v.setUint32(0, 0x0ff512ee);
     v.setUint32(0x10, 0x8000);
     v.setBigUint64(0x18, BigInt(payload.length));
-    v.setUint32(0x30, frame.length);
+    v.setUint32(0x30, frame.length + 1);
     out.set(frame, 0x34);
     return out;
 }
