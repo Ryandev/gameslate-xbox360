@@ -78,14 +78,24 @@ describe('the README', () => {
         expect(item(/^\*\*Lives and rings are words/)).toMatch(/no\s+picture/);
         expect(item(/^\*\*No Sun or Moon medal level/)).toMatch(/Strength/);
         /* SU-06: the places no run has shown are "(untested)", the seen ones (SU_STAGES_SEEN) named */
-        expect([...SU_STAGES_SEEN]).toEqual(['Town_EuropeanCity', 'Town_EuropeanCity_Night', 'ActD_EU', 'ActN_EUEvil', 'Town_Snow_Night']);
-        expect(item(/^\*\*Places beyond Spagonia's town, Rooftop Run's first acts and Holoska's town \(untested\)/)).toBeTruthy();
+        expect([...SU_STAGES_SEEN]).toEqual([
+            'Town_EuropeanCity',
+            'Town_EuropeanCity_Night',
+            'ActD_EU',
+            'ActN_EUEvil',
+            'Town_Snow_Night',
+            'Town_Mykonos',
+            'Town_China_Night',
+            'Town_PetraCapital',
+            'Town_PetraCapital_Night',
+        ]);
+        expect(item(/^\*\*Places beyond five towns and Rooftop Run's first acts \(untested\)/)).toMatch(/Apotos's by day, Chun-nan's by night and Shamar's by day and night/);
         expect(item(/^\*\*The title's Continue menu/)).toMatch(/World Map/);
         expect(item(/^\*\*Back to the title from the World Map/)).toMatch(/\(untested\)/);
         /* SU-09, SU-10: the map's gaps */
-        /* SU-14: the pins tick in the two towns tied to the screen; the others' stay unticked */
-        expect(item(/^\*\*Medal pins tick in Spagonia and Holoska only/)).toMatch(/never tick/);
-        expect(item(/^\*\*The other six towns' maps \(untested\)/)).toMatch(/Spagonia's and Holoska's/);
+        /* SU-14: the pins tick in the four towns tied to the screen; the other four's stay unticked */
+        expect(item(/^\*\*Medal pins don't tick in Mazuri, Shamar, Empire City or Adabat/)).toMatch(/one save only/);
+        expect(item(/^\*\*The other three towns' maps \(untested\)/)).toMatch(/moved onto a medal in Apotos, Chun-nan\s+and Shamar/);
         /* SU-12, SU-13: the flags matched the screens on two saves, but no run saw one change */
         expect(item(/^\*\*Stage clears, countries and towns \(untested in play\)/)).toMatch(/two saves/);
         expect(items.filter(i => /\(untested/.test(i))).toHaveLength(4);

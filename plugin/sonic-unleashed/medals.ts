@@ -8,7 +8,9 @@ import { SU_COUNTRIES, type SuForm, type SuPlace } from './places.js';
  * By day a town places Moon Medals, so its day record's Moon word holds them; by night, Sun
  * Medals and the night record's Sun word. Ids only; the medals' places stay on the disc.
  * Which country is which number: Spagonia (5) and Holoska (9) by their globe panels' medal counts
- * on two saves each, Spagonia's day record by a medal picked up in run su5-medal; the rest from
+ * on two saves each; Spagonia's day and night records, Apotos's (6) day record and Chun-nan's (3)
+ * night record by a medal picked up on two saves each (su5-medal, su5-night, su7-apotos,
+ * su7-ec-apotos, su7-chun-nan2, su7-ec-chun-nan); the rest from
  * which records each save holds (the countries it has opened) and their action stages' medal
  * counts (README, Verification).
  */
@@ -27,8 +29,9 @@ export const SU_MOON_MEDALS = 'moon-medals';
 export const SU_TOWN_MEDAL_BITS = 8;
 
 /* each country's number in the record ids, by the country keys of places.ts. Spagonia's (5) and
- * Holoska's (9) are checked against their globe panels' counts; the other six follow from which
- * numbers each of the five saves holds records for and are unchecked (README, Verification) */
+ * Holoska's (9) are checked against their globe panels' counts, Apotos's (6) and Chun-nan's (3) by
+ * a pickup changing their record on two saves; Shamar's (8) changed on one save; the other four follow from which numbers each of the five
+ * saves holds records for and are unchecked (README, Verification) */
 const COUNTRY_NUMBERS: Readonly<Record<string, number>> = {
     Africa: 1,
     Beach: 2,
@@ -39,9 +42,13 @@ const COUNTRY_NUMBERS: Readonly<Record<string, number>> = {
     Petra: 8,
     Snow: 9,
 };
-/* the countries whose number a globe panel's counts tied to the screen (README, Verification):
- * only their towns' pins tick, the others' are drawn unticked as before until a run checks them */
-const CHECKED_COUNTRIES: ReadonlySet<string> = new Set(['EU', 'Snow']);
+/* the countries whose number runs on two saves tied to the screen (README, Verification): a
+ * globe panel's counts (Spagonia, Holoska) or a medal picked up in the town changing its record
+ * (Spagonia by day and night, Apotos by day, Chun-nan by night). The other form's record follows
+ * the day 10 / night 1010 pattern Spagonia showed both of. Shamar's day record changed on one save
+ * only, so it waits. Only these towns' pins tick; the others' are drawn unticked until runs check
+ * them */
+const CHECKED_COUNTRIES: ReadonlySet<string> = new Set(['EU', 'Snow', 'Mykonos', 'China']);
 const RECORD_ID_PER_COUNTRY = 10000;
 const DAY_TOWN_STAGE = 10;
 const NIGHT_TOWN_STAGE = 1010;

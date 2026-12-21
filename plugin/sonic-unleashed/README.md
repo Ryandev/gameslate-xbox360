@@ -99,13 +99,15 @@ town's navigation mesh covers (the streets its townsfolk walk), seen from above,
 edge drawn. It has two layers, "By day" and "By night", one per form, because each form loads
 its own object set file: by night the town's Sun Medals, by day its Moon Medals, each a pin
 where the set file places it ("Sun Medal 1"). A medal on a roof is off the floor; the map is
-framed to take it in. In Spagonia and Holoska a medal the save has collected is ticked, from the
-save data's record for the town and form (SU-14): its Moon Medal bits by day, its Sun Medal bits
-by night, one bit for each medal's `<Index>` in the set file, the pin's id. The other six towns'
-pins are drawn unticked until a run ties their records to them (Caveats).
+framed to take it in. In Apotos, Spagonia, Chun-nan and Holoska a medal the save has collected
+is ticked, from the save data's record for the town and form (SU-14): its Moon Medal
+bits by day, its Sun Medal bits by night, one bit for each medal's `<Index>` in the set file, the
+pin's id. Mazuri's, Shamar's, Empire City's and Adabat's pins are drawn unticked until runs tie
+their records to them (Caveats).
 
 In a town the player's place and heading are read live from the player's node and drawn on the
-layer of the form (seen on screen in Spagonia and Holoska) (the position's room: 0 by day, 1 by night). The engine's yaw 0 faces +z,
+layer of the form (seen on screen in Spagonia and Holoska, and read and moved in Apotos, Chun-nan
+and Shamar) (the position's room: 0 by day, 1 by night). The engine's yaw 0 faces +z,
 which the map draws downward, and turns towards +x. Entrances, labs, action stages, missions
 and bosses have no map.
 
@@ -145,16 +147,16 @@ for a reveal. Ref is empty (Limitations).
 
 | Feature | Where | State |
 |---|---|---|
-| Place | the location, all tabs | read live ("Title", "World Map", "Spagonia", "Rooftop Run (Spagonia)", "Cool Edge, night act 3 (Holoska)", "Apotos Entrance", "A boss"; a stage name the table lacks shows as "A town or stage not named yet"); Spagonia's town, Rooftop Run's first acts and Holoska's town by night seen on screen, the rest (untested) |
+| Place | the location, all tabs | read live ("Title", "World Map", "Spagonia", "Rooftop Run (Spagonia)", "Cool Edge, night act 3 (Holoska)", "Apotos Entrance", "A boss"; a stage name the table lacks shows as "A town or stage not named yet"); Spagonia's town, Rooftop Run's first acts, Holoska's town by night, Apotos's by day, Chun-nan's by night and Shamar's by day and night seen on screen, the rest (untested) |
 | Day or night | the location's variant | read live where the stage name says (not a boss's or Eggmanland's) |
 | Chat chips | Chat | offered by place and form (SU-11); the prompts ask the AI, nothing is read for them |
 | Lives, rings held | the Save counters, in a town | read live |
 | Lives | the Save counters, in an action stage | read live |
-| Town map | the Map, in a town, after the cog's "Map: Spagonia" (and the other towns) is built from the disc | built on the PC; Spagonia's checked against its own files and the screen, the player's place in Holoska seen on screen, the other six (untested) |
+| Town map | the Map, in a town, after the cog's "Map: Spagonia" (and the other towns) is built from the disc | built on the PC; Spagonia's checked against its own files and the screen, the player's place in Holoska seen on screen, a medal pin each in Apotos, Chun-nan and Shamar where the game picked the medal up (su7), the other three (untested) |
 | Player arrow | the Map, in a town: the arrow's place and the way it points, on "By day" or "By night" | read live |
 | Stage clears | Missions, under each country ("Spagonia": "Rooftop Run by day", "Rooftop Run by night", "Spagonia's boss", "Tornado Defense, part 1") | read live (SU-12); matched the Select stage lists on two saves (untested in play) |
 | Countries open, towns visited | Inventory, Progress: "Countries open", "Towns visited", each opening its list | read live (SU-13), counted from the flags; matched the globe on two saves (untested in play) |
-| Sun and Moon Medals | the Map's pins in a town, yellow "Sun Medal 1" by night, blue "Moon Medal 1" by day; each kind hides in Map Options ("Sun Medals", "Moon Medals") | where the disc places them; ticked once collected in Spagonia and Holoska (SU-14), read live: Spagonia's seen ticking as a medal was picked up by day (su5-medal) and by night (su5-night), Holoska's record checked against its globe panel; the other six towns' never tick |
+| Sun and Moon Medals | the Map's pins in a town, yellow "Sun Medal 1" by night, blue "Moon Medal 1" by day; each kind hides in Map Options ("Sun Medals", "Moon Medals") | where the disc places them; ticked once collected in Apotos, Spagonia, Chun-nan and Holoska (SU-14), read live: Spagonia's seen ticking as a medal was picked up by day (su5-medal) and by night (su5-night), Apotos's by day and Chun-nan's by night on two saves each (su7-apotos, su7-ec-apotos, su7-chun-nan2, su7-ec-chun-nan), Holoska's record checked against its globe panel; Mazuri's, Shamar's, Empire City's and Adabat's never tick |
 | Medals collected | Inventory, Medals: "Sun Medals", "Moon Medals" | read live (SU-15): the records' sums matched the World Map's counts in the five saves' files and in memory on 2023-07-15a, rising with the HUD's as a Moon Medal and a Sun Medal were picked up (su5-medal, su5-night) |
 
 ### Untracked
@@ -191,15 +193,18 @@ What was ruled out (2026-12-15), so a next search starts past it:
 
 What ships with a known gap, in a line or two each. [Limitations](#limitations) has the detail.
 
-- **Medal pins tick in Spagonia and Holoska only:** the other six towns' records are known only
-  from which countries each save has opened, not tied to the screen, so their pins are drawn
-  where the disc places them and never tick (a wrong guess would tick another town's medals).
-  The World Map shows only the last country's panel headless: a 4 s stick hold spins the globe
-  past the others, and the D-pad and short pushes don't move it (runs su5-globe-ec, su5-globe-ne,
-  su5-globe2). Holoska's pins tick from its globe panel's counts, but none was seen picked up.
-- **The other six towns' maps (untested):** all eight are built the same way, but only
-  Spagonia's and Holoska's have been walked in a run; the player's place is read in every town by
-  the same chain.
+- **Medal pins don't tick in Mazuri, Shamar, Empire City or Adabat:** Shamar's day record was
+  seen changing on one save only (near-end; the route to it failed on a second, su7-ec-shamar).
+  The other three's records are known only from which countries each save has opened (Mazuri's
+  and Empire City's numbers also from their globe panels' counts, su7-globe), and every shared
+  save that holds their town records has them full, so no run could watch one change. Their pins
+  are drawn where the disc places them and never tick (a wrong guess would tick another town's
+  medals). Holoska's pins tick from its globe panel's counts, but
+  none was seen picked up.
+- **The other three towns' maps (untested):** all eight are built the same way, but Mazuri's,
+  Empire City's and Adabat's haven't been entered in a run; the player's place is read in every
+  town by the same chain (walked in Spagonia and Holoska, moved onto a medal in Apotos, Chun-nan
+  and Shamar).
 - **Stage clears, countries and towns (untested in play):** the flags matched the game's own
   Select stage lists and globe on two saves, but no run has seen one change as it's played (a
   stage cleared, a town entered for the first time): no shared save has a country open and its
@@ -210,10 +215,11 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 - **No Sun or Moon medal level:** the World Map's "lv" for each isn't found in memory yet. Up to
   v0.2.3 the Save counters showed a "Sun medal level" that was really the Werehog's Strength
   level; it's gone.
-- **Places beyond Spagonia's town, Rooftop Run's first acts and Holoska's town (untested):**
-  they're named from the game's stage names and the HedgeDocs id maps, and other towns show the
-  save's values as Spagonia does, but no run has reached them (the globe turns only with a long
-  stick hold, found in run r14; Holoska's town is the one other country a run has entered, su6).
+- **Places beyond five towns and Rooftop Run's first acts (untested):** they're named from the
+  game's stage names and the HedgeDocs id maps, and other towns show the save's values as
+  Spagonia does, but no run has reached them. The towns runs have entered are Spagonia's,
+  Holoska's by night (su6), Apotos's by day, Chun-nan's by night and Shamar's by day and night
+  (su7); the globe is steered with short stick holds (Verification).
 - **The title's Continue menu** shows as "World Map" for its few seconds.
 - **Back to the title from the World Map (untested):** no run has gone that way, so the title
   could read as the World Map after it.
@@ -435,8 +441,56 @@ attached to xenia-canary/game-compatibility#130 (kept in the scratchpad, never c
   the D-pad's Right eight times, the stick pushed 0.5 s four times): the panel showed Spagonia's
   only, "06/30" and "10/35" on 2023-07-18-ec and "13/30" and "10/35" on near-end, number 5's
   record sums on each; the holds spun the globe past the other countries without stopping, and
-  the D-pad and short pushes left it on Spagonia. So only Spagonia (three saves) and Holoska (two)
-  are tied to their numbers, and only their pins tick.
+  the D-pad and short pushes left it on Spagonia. So these runs tied only Spagonia (three saves)
+  and Holoska (two) to their numbers; the su7 runs below steered the globe and added three.
+- **Apotos, Chun-nan and Shamar (runs `su7-*`, 2026-12-21 09:02-09:47, the near-end save, then
+  2023-07-18-ec).**
+  Steering the globe (su7-globe, su7-globe2, su7-globe3): from a country the panel shows, a 1 s
+  stick hold steps to the next country that way when one is near (Spagonia, Down: Mazuri), else
+  leaves the globe between countries; two 0.5 s holds back to back steer it diagonally (Spagonia,
+  Left then Down: Apotos); the shoulder buttons and the right stick do nothing. Each panel's
+  counts were its number's record sums: Mazuri (1) "15/27" Sun and "16/26" Moon, Empire City (7)
+  "08/20", "12/20", Apotos (6) "17/23", "15/20", Shamar (8) "21/24", "16/26", Chun-nan (3)
+  "17/28", "15/26". Each country keeps its own time, its flag's badge a sun or a moon, and Pass
+  Time on a country's panel turns that one. Then, in each run, the save's records read in the
+  town, and the probe wrote only the player's position (the stage, as su5-medal did: never a
+  record) onto the place the town's set file gives a medal its record lacked:
+  - `su7-apotos` (09:13): Apotos by day (the stage name `Town_Mykonos`), the HUD's Moon count went
+    from "lv6 (117)" to "lv6 (118)" within a second and record 60010's Moon word from 0b1 to
+    0b11 by the read 5 s later,
+    the medal of `<Index>` 1; no other record changed.
+  - `su7-shamar` (09:17) found Shamar at night (`Town_PetraCapital_Night`, its night record
+    81010 full: no change, as it should); `su7-shamar-day` (09:20) turned it to day with Pass
+    Time first (`Town_PetraCapital`): record 80010's Moon word went from 0b111 to 0b1111, the
+    HUD's Moon count 117 to 118, the medal of `<Index>` 3.
+  - `su7-chun-nan` (09:24) stopped the globe short of Chun-nan (no town entered, nothing
+    changed); `su7-chun-nan2` (09:27) steered on to it, Chun-nan by night (`Town_China_Night`):
+    record 31010's Sun word went from 0 to 0b1, the HUD's Sun count from "lv7 (124)" to
+    "lv7 (125)", the medal of `<Index>` 0.
+
+  - Second save, 2023-07-18-ec (runs `su7-ec-*`, 09:37-09:47; the player written first to the
+    day set file's missing medal, then to the night set file's, a medal of the other form not
+    being loaded): `su7-ec-apotos`, Apotos by day, its panel "12/23" and "13/20" (number 6's
+    sums on that save), record 60010's Moon word 0b1 to 0b11 and the HUD's Moon count "lv5 (71)"
+    to "lv5 (72)" on the day medal of `<Index>` 1, nothing on the night one; `su7-ec-chun-nan`,
+    Chun-nan by night, its panel "14/28" and "10/26" (number 3's sums), nothing on the day medal,
+    then on the night medal of `<Index>` 0 the game made record 31010 (the save had none) with
+    Sun bit 0 and the HUD's Sun count went "lv5 (71)" to "lv5 (72)". `su7-ec-shamar`: the
+    near-end route passes Eggmanland, which this save hasn't opened, so the globe stopped between
+    countries and no town was entered.
+
+  So Apotos's and Chun-nan's numbers are each seen in a change the game made on two saves,
+  through one form each: the day town's record (the number's 10) in Apotos, the night town's (its
+  1010) in Chun-nan, as both were in Spagonia. Shamar's day record changed on one save only, so
+  its pins wait for a second. Their other form's record is taken from the same
+  pattern, not seen changing (no run entered Apotos by night or Chun-nan by day, and Shamar's
+  night record was full). The medal pins of Apotos, Chun-nan and Shamar sit where the game picks
+  the medals up. Mazuri, Empire City and Adabat can't be checked this way with the five saves:
+  their day and night town records are full in every save that holds them (Empire City's from
+  2023-07-18-ec, Adabat's only near-end and finished), and Adabat's panel wasn't reached. The
+  runs used the same probe as su5 (it writes the player node's position and nothing else) and
+  the pinned disc. The online search (2026-12-21) found no other Xbox 360 save shared for
+  the game beyond the five: the same issue's other attachments are logs.
 - **Holoska (run `pcrun-su6`, 22:31):** the globe turned to Holoska (stick Left 4 s, Up 2 s;
   panel "HOLOSKA 2/5" on both saves), A, A into the village by night on the finished save: the
   stage name `Town_Snow_Night`, the save data read through its chain, and the player chain reaching a node of the matrix node's vtable that moved as the Werehog walked (the

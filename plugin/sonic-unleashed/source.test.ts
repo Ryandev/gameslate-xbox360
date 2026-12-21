@@ -561,6 +561,18 @@ describe('the medals (SU-14, SU-15)', () => {
         expect(town.flagSets?.['medals']?.[SPAGONIA_DAY_BYTE]).toBe(0b1011);
     });
 
+    /* the su7 runs' records after their pickups, each read into its town's byte from the right word
+     * (the other word wide, so a read of it shows): Apotos and Shamar by day, Chun-nan by night */
+    it.each([
+        { run: 'su7-apotos', recordId: 60010, moon: 0b11, sun: 0xff00, byte: 0, expected: 0b11 },
+        { run: 'su7-chun-nan2', recordId: 31010, moon: 0xff00, sun: 0b1, byte: 7, expected: 0b1 },
+        { run: 'su7-shamar-day', recordId: 80010, moon: 0b1111, sun: 0xff00, byte: 10, expected: 0b1111 },
+    ])('SU-14, $run: reads record $recordId into its town byte', ({ recordId, moon, sun, byte, expected }) => {
+        const towns = raw({ flags: SAVE_FLAGS, stageRecords: [[recordId, moon, sun]] }).medals?.towns;
+        expect(towns?.[byte]).toBe(expected);
+        expect(towns?.filter((b, i) => i !== byte && b !== 0)).toEqual([]);
+    });
+
     it('SU-14: finds records anywhere in the 512, the last slot too', () => {
         const medals = raw({ flags: SAVE_FLAGS, stageRecords: [[60040, 0b11, 0b1, 300], [HOLOSKA_NIGHT, 0, 0b110, 511]] }).medals;
         expect(medals).toEqual({ towns: expect.any(Array), sun: 3, moon: 2 });

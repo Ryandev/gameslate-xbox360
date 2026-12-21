@@ -63,10 +63,36 @@ describe('the town medal records (SU-14)', () => {
         });
     });
 
-    it("ticks only the towns whose record a globe panel tied to the screen; the others' pins stay unticked", () => {
-        expect(SU_MEDAL_TOWNS.filter(t => t.checked).map(t => `${t.place.id} ${t.form}`)).toEqual(['spagonia day', 'spagonia night', 'holoska day', 'holoska night']);
+    it("ticks only the towns whose record a run tied to the screen; the others' pins stay unticked", () => {
+        expect(SU_MEDAL_TOWNS.filter(t => t.checked).map(t => `${t.place.id} ${t.form}`)).toEqual([
+            'apotos day',
+            'apotos night',
+            'spagonia day',
+            'spagonia night',
+            'chun-nan day',
+            'chun-nan night',
+            'holoska day',
+            'holoska night',
+        ]);
         const medals = Array.from({ length: 16 }, () => 0xff);
-        expect(isPinCollected(pin('moon-medal-0'), SU_MEDAL_PIN_RULES, at('apotos', medals))).toBe(false);
+        for (const unchecked of ['mazuri', 'shamar', 'empire-city', 'adabat'])
+            expect(isPinCollected(pin('moon-medal-0'), SU_MEDAL_PIN_RULES, at(unchecked, medals)), unchecked).toBe(false);
         expect(isPinCollected(pin('moon-medal-0'), SU_MEDAL_PIN_RULES, at('holoska', medals))).toBe(true);
+    });
+
+    /* the runs' pickups on two saves each (README, Verification): the player's position written onto
+     * a medal the record lacked, and the game set the bit; each row is the record before and after,
+     * by its id (su7-ec-chun-nan's save had no record yet: the pickup made it) */
+    it.each([
+        { run: 'su7-apotos', place: 'apotos', form: 'day', recordId: 60010, before: 0b1, after: 0b11, medal: 'moon-medal-1' },
+        { run: 'su7-chun-nan2', place: 'chun-nan', form: 'night', recordId: 31010, before: 0, after: 0b1, medal: 'sun-medal-0' },
+        { run: 'su7-ec-apotos', place: 'apotos', form: 'day', recordId: 60010, before: 0b1, after: 0b11, medal: 'moon-medal-1' },
+        { run: 'su7-ec-chun-nan', place: 'chun-nan', form: 'night', recordId: 31010, before: 0, after: 0b1, medal: 'sun-medal-0' },
+    ])("$run: $place's $form record $recordId ticks $medal once the game sets its bit", ({ place, form, recordId, before, after, medal }) => {
+        const town = byte(place, form);
+        expect(SU_MEDAL_TOWNS[town]?.recordId).toBe(recordId);
+        const medals = (b: number) => Array.from({ length: 16 }, (_, i) => (i === town ? b : 0));
+        expect(isPinCollected(pin(medal), SU_MEDAL_PIN_RULES, at(place, medals(before)))).toBe(false);
+        expect(isPinCollected(pin(medal), SU_MEDAL_PIN_RULES, at(place, medals(after)))).toBe(true);
     });
 });

@@ -251,6 +251,10 @@ export const SU_STAGES_SEEN: ReadonlySet<string> = new Set([
     'ActD_EU',
     'ActN_EUEvil',
     'Town_Snow_Night',
+    'Town_Mykonos',
+    'Town_China_Night',
+    'Town_PetraCapital',
+    'Town_PetraCapital_Night',
 ]);
 
 /** Every stage name the pack names. */

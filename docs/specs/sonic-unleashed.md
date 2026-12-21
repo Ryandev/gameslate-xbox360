@@ -58,12 +58,15 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
   from the same flags, each opening its list (the nine, Eggmanland's included), a name kept
   back until its country opens; the AI is told both counts. (step 4, 2026-12-21)
 - **SU-14** A town's medal pins tick once the save has collected them, in the towns whose record
-  a run tied to the screen (Spagonia, Holoska; the others' pins never tick), read live from the save
+  runs on two saves tied to the screen (Apotos, Spagonia, Chun-nan, Holoska; Mazuri's, Shamar's,
+  Empire City's and Adabat's pins never tick), read live from the save
   data's record for that town and form (by day its Moon Medals, by night its Sun Medals, a bit
   per medal's index); a town with no record has none collected; a record that reads wrong costs
   the medals alone, said in the log; before the save has been to the World Map, none shows as
   found or not (unknown). (the lead's Goal 2, 2026-12-21, from the five saves' files and run
-  su5-medal)
+  su5-medal; Apotos and Chun-nan from runs su7-apotos, su7-ec-apotos, su7-chun-nan2 and
+  su7-ec-chun-nan, each through one form, the other form's record following Spagonia's day and
+  night pattern)
 - **SU-15** Inventory's Medals shows the Sun Medals and Moon Medals collected, the counts the
   World Map and a town's HUD show in brackets beside each "lv", counted from the same records;
   the AI is told both. The "lv" itself isn't shown until it's found (SU-08). (2026-12-21)
