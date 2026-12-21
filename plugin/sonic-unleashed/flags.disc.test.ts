@@ -11,7 +11,7 @@ import { SU_BOOL_FLAG_COUNT, SU_COUNTRY_FLAGS, SU_EGGMANLAND_FLAGS, SU_VISITED_W
  * (2026-12-21), so a moved or wrong position fails without the list being in the repo.
  */
 const flagList = process.env['SONIC_UNLEASHED_FLAGLIST'];
-const POSITIONS_SHA256 = '8a46b3bbec6effebd9472cad818df3f4d012053260813f563a0857319afcf180';
+const POSITIONS_SHA256 = '996f4f7ba6ae64d356116eb8d224ff8ca0bfea33822fd38b6ae36b25aa0a3c3f';
 
 /* the bool flags' names, in the list's order (comments dropped: they hold no flags) */
 function boolFlagNames(xml: string): string[] {
@@ -26,8 +26,7 @@ const SU_READ_POSITIONS: readonly number[] = [
         ...Object.values(SU_COUNTRY_FLAGS).flatMap(c =>
             [c.open, c.visited, c.day, c.night, c.boss, c.tornado].filter(f => f !== undefined),
         ),
-        SU_EGGMANLAND_FLAGS.open,
-        SU_EGGMANLAND_FLAGS.visited,
+        ...Object.values(SU_EGGMANLAND_FLAGS),
     ]),
 ].sort((a, b) => a - b);
 

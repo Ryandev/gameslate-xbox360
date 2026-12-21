@@ -86,6 +86,31 @@ export const SU_MEDAL_TOWNS: readonly SuMedalTown[] = SU_COUNTRIES.flatMap(({ ke
     ] as const;
 });
 
+/** A checked country's medals (SU-16): every record of its number summed, Sun and Moon, as its
+ * globe panel counts them (the numbers before the slash; the totals after it are the disc's,
+ * not shown). Tied on the same runs as its pins: each panel's counts were its number's sums on two
+ * saves or more (README, Verification). */
+export interface SuCountryMedals {
+    readonly key: string;
+    readonly place: SuPlace;
+    /** the country's number in the record ids */
+    readonly number: number;
+    /** the counters the source keeps */
+    readonly sun: string;
+    readonly moon: string;
+}
+
+/** The checked countries, in places.ts' order. */
+export const SU_COUNTRY_MEDALS: readonly SuCountryMedals[] = SU_COUNTRIES.filter(c => CHECKED_COUNTRIES.has(c.key)).map(({ key, place }) => {
+    const number = COUNTRY_NUMBERS[key];
+    /* checked countries are places.ts's: a miss is a typo */
+    if (number === undefined) throw new Error(`sonic-unleashed: no record number for ${key}`);
+    return { key, place, number, sun: `${SU_SUN_MEDALS}-${place.id}`, moon: `${SU_MOON_MEDALS}-${place.id}` };
+});
+
+/** The country a record's id belongs to: its number. */
+export const recordCountry = (recordId: number): number => Math.floor(recordId / RECORD_ID_PER_COUNTRY);
+
 /** A town medal pin collected: its town's byte holds its index's bit. */
 export function medalCollected(town: number, index: number): Condition {
     return { bit: { set: SU_MEDAL_SET, index: town, mask: 1 << index } };

@@ -49,9 +49,35 @@ describe('the stage clears (SU-12)', () => {
             "Holoska's boss",
         ]);
         expect(new Set(SU_MISSIONS.map(m => m.section))).toEqual(
-            new Set(['Apotos', 'Spagonia', 'Mazuri', 'Holoska', 'Chun-nan', 'Shamar', 'Empire City', 'Adabat']),
+            new Set(['Apotos', 'Spagonia', 'Mazuri', 'Holoska', 'Chun-nan', 'Shamar', 'Empire City', 'Adabat', 'Eggmanland']),
         );
-        expect(SU_MISSIONS).toHaveLength(8 * 2 + 6 + 1);
+        expect(SU_MISSIONS).toHaveLength(8 * 2 + 6 + 1 + 3);
+    });
+
+    /* Eggmanland's Select stage list on two saves (runs sur1-lists-ne, sur1-lists-fin): its stage,
+     * its boss and the second Tornado Defense, each cleared with its flag set */
+    it("SU-17: lists Eggmanland's stage, boss and the second Tornado Defense, kept back until it opens", () => {
+        const egg = SU_MISSIONS.filter(m => m.section === 'Eggmanland');
+        expect(egg.map(m => m.title)).toEqual(['Eggmanland', "Eggmanland's boss", 'Tornado Defense, part 2']);
+        for (const m of egg) {
+            expect(result(m.revealWhen, []), m.id).toBe('unmet');
+            expect(result(m.revealWhen, [67]), m.id).toBe('met');
+        }
+        expect(SU_MISSION_SECTIONS.find(s => s.section === 'Eggmanland')?.revealWhen).toEqual({ bit: { set: 'flags', index: 67, mask: 1 } });
+    });
+
+    /* the one-flag rows hold the pack's choice (both flags for the stage), not something a save
+     * showed: no save holds one without the other (flags.ts) */
+    it.each([
+        ['clear-eggmanland-stage', [199, 200], 'met'],
+        ['clear-eggmanland-stage', [199], 'unmet'],
+        ['clear-eggmanland-stage', [200], 'unmet'],
+        ['clear-eggmanland-boss', [201], 'met'],
+        ['clear-eggmanland-boss', [199, 200, 211], 'unmet'],
+        ['clear-eggmanland-tornado', [211], 'met'],
+        ['clear-eggmanland-tornado', [210], 'unmet'],
+    ] as const)('SU-17: %s with flags %j is %s', (id, set, expected) => {
+        expect(result(mission(id).done, set)).toBe(expected);
     });
 
     it.each([
@@ -76,7 +102,7 @@ describe('the stage clears (SU-12)', () => {
         const section = SU_MISSION_SECTIONS.find(s => s.section === 'Holoska');
         expect(result(section?.revealWhen, [open])).toBe('met');
         expect(result(section?.revealWhen, [])).toBe('unmet');
-        expect(SU_MISSION_SECTIONS).toHaveLength(8);
+        expect(SU_MISSION_SECTIONS).toHaveLength(9);
     });
 });
 

@@ -1,7 +1,7 @@
-import { themeFromSeeds, type Catalogue, type GamePack, type GameState } from '@gameslate/sdk';
+import { themeFromSeeds, type Catalogue, type Condition, type GamePack, type GameState } from '@gameslate/sdk';
 import { SU_CHIPS } from './chips.js';
-import { SU_FLAG_SET } from './flags.js';
-import { SU_MEDAL_PIN_RULES, SU_MEDAL_SET, SU_MOON_MEDALS, SU_SUN_MEDALS } from './medals.js';
+import { SU_COUNTRY_FLAGS, SU_FLAG_SET } from './flags.js';
+import { SU_COUNTRY_MEDALS, SU_MEDAL_PIN_RULES, SU_MEDAL_SET, SU_MOON_MEDALS, SU_SUN_MEDALS } from './medals.js';
 import { SU_MISSION_SECTIONS, SU_MISSIONS, SU_PROGRESS_SETS } from './progress.js';
 import { SU_PLACES, type SuForm } from './places.js';
 import { SU_GAME_ID } from './source.js';
@@ -11,6 +11,21 @@ const FORM_NAMES: Readonly<Record<SuForm, string>> = {
     night: 'the Werehog (night)',
 };
 const FORMS: readonly SuForm[] = ['day', 'night'];
+
+/* a country's medal counts wait, below spoiler level 3, for it to open on the globe, as its
+ * Missions heading does (progress.ts) */
+function countryOpenFlag(key: string): number {
+    const flags = SU_COUNTRY_FLAGS[key];
+    /* the checked countries are flags.ts's: a miss is a typo */
+    if (!flags) throw new Error(`sonic-unleashed: no flags for ${key}`);
+    return flags.open;
+}
+const countryOpen = (key: string): Condition => ({ bit: { set: SU_FLAG_SET, index: countryOpenFlag(key), mask: 1 } });
+
+const COUNTRY_MEDAL_COUNTERS: Catalogue['counters'] = SU_COUNTRY_MEDALS.flatMap(c => [
+    { id: c.sun, label: `${c.place.name}: Sun Medals`, revealWhen: countryOpen(c.key) },
+    { id: c.moon, label: `${c.place.name}: Moon Medals`, revealWhen: countryOpen(c.key) },
+]);
 
 const catalogue: Catalogue = {
     items: [],
@@ -24,6 +39,7 @@ const catalogue: Catalogue = {
         /* the save's stage records' medals, as the World Map and a town's HUD count them */
         { id: SU_SUN_MEDALS, label: 'Sun Medals' },
         { id: SU_MOON_MEDALS, label: 'Moon Medals' },
+        ...COUNTRY_MEDAL_COUNTERS,
     ],
     variants: FORMS.map(id => ({ id, label: FORM_NAMES[id] })),
     flagSets: [SU_FLAG_SET, SU_MEDAL_SET],
@@ -50,6 +66,15 @@ const catalogue: Catalogue = {
             id: 'medals',
             title: 'Medals',
             counters: [SU_SUN_MEDALS, SU_MOON_MEDALS],
+            hideMissing: true,
+        },
+        /* each country's, as its globe panel counts them (SU-16): only the countries runs tied
+         * to their records (medals.ts) */
+        {
+            kind: 'counters',
+            id: 'country-medals',
+            title: 'Medals by country',
+            counters: COUNTRY_MEDAL_COUNTERS.map(c => c.id),
             hideMissing: true,
         },
     ],
@@ -86,6 +111,12 @@ export function describeState(state: GameState): string[] {
         ...(c['towns-visited'] !== undefined ? [`${c['towns-visited']} towns visited`] : []),
         ...(c[SU_SUN_MEDALS] !== undefined ? [`${c[SU_SUN_MEDALS]} Sun Medals collected`] : []),
         ...(c[SU_MOON_MEDALS] !== undefined ? [`${c[SU_MOON_MEDALS]} Moon Medals collected`] : []),
+        /* a country's counts only once it's open, as the page keeps them back till then */
+        ...SU_COUNTRY_MEDALS.flatMap(m =>
+            c[m.sun] !== undefined && c[m.moon] !== undefined && state.flagSets?.[SU_FLAG_SET]?.[countryOpenFlag(m.key)] === 1
+                ? [`In ${m.place.name}: ${c[m.sun]} Sun Medals and ${c[m.moon]} Moon Medals collected`]
+                : [],
+        ),
     ];
 }
 

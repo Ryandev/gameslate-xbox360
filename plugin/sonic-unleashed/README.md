@@ -127,6 +127,9 @@ Missions lists each country's stages under its name: its day stage ("Rooftop Run
 night stage, its boss where it has one ("Spagonia's boss": who is fought is a spoiler) and, in
 Spagonia, the first Tornado Defense, each cleared or not as the game's own flag for it says. A
 country's heading and stages stay back until it opens on the globe (below spoiler level 3).
+Eggmanland has its own heading (SU-17): "Eggmanland" (its one stage, cleared once both its day
+and night clears are set), "Eggmanland's boss" and "Tornado Defense, part 2", the three its
+Select stage list shows.
 Inventory's Progress shows how many countries are open and how many towns visited (Eggmanland's
 among the nine), each opening its list. These are the pack's own counts from the flags: the
 globe panel's counters ("HOLOSKA 2/5") aren't understood yet, so they aren't shown. The AI is
@@ -137,6 +140,13 @@ Inventory's Medals shows the Sun Medals and Moon Medals collected (SU-15), the n
 brackets beside each "lv" on the World Map and a town's HUD: the save data's stage records'
 medal bits, counted, read with the flags and shown with them. The AI is told both. The "lv"
 itself isn't (Untracked).
+
+Inventory's "Medals by country" shows, for Apotos, Spagonia, Chun-nan and Holoska, each one's
+Sun Medals and Moon Medals collected (SU-16): the numbers its globe panel shows before the
+slash, every record of the country's number summed, its action stages' medals among
+them. Each country's two counts wait, below spoiler level 3, for it to open on the globe. Mazuri,
+Shamar, Empire City and Adabat aren't shown: their numbers are tied to their panels on one save
+at most (Verification). The AI is told each open country's counts.
 
 Chat chips, each offered only where it fits: in a town, "Medals in <town>?" and "Who to talk
 to here?"; in an action stage, "A better rank here?" as Sonic and "Fighting as the Werehog" at
@@ -154,9 +164,11 @@ for a reveal. Ref is empty (Limitations).
 | Lives | the Save counters, in an action stage | read live |
 | Town map | the Map, in a town, after the cog's "Map: Spagonia" (and the other towns) is built from the disc | built on the PC; Spagonia's checked against its own files and the screen, the player's place in Holoska seen on screen, a medal pin each in Apotos, Chun-nan and Shamar where the game picked the medal up (su7), the other three (untested) |
 | Player arrow | the Map, in a town: the arrow's place and the way it points, on "By day" or "By night" | read live |
+| Eggmanland's clears | Missions, under "Eggmanland": "Eggmanland", "Eggmanland's boss", "Tornado Defense, part 2" | read live (SU-17): the positions are the disc's flag list's clear flags for Eggmanland's day act, night act and boss and for the second Tornado Defense (`flags.disc.test.ts`); the saves only show all four set together (near-end, finished, the list showing all three cleared) or all unset (the three saves without Eggmanland), so which flag is which comes from the names, and the stage counting as cleared only with both its day and night flags is the pack's choice, no save having one without the other (untested in play) |
 | Stage clears | Missions, under each country ("Spagonia": "Rooftop Run by day", "Rooftop Run by night", "Spagonia's boss", "Tornado Defense, part 1") | read live (SU-12); matched the Select stage lists on two saves (untested in play) |
 | Countries open, towns visited | Inventory, Progress: "Countries open", "Towns visited", each opening its list | read live (SU-13), counted from the flags; matched the globe on two saves (untested in play) |
 | Sun and Moon Medals | the Map's pins in a town, yellow "Sun Medal 1" by night, blue "Moon Medal 1" by day; each kind hides in Map Options ("Sun Medals", "Moon Medals") | where the disc places them; ticked once collected in Apotos, Spagonia, Chun-nan and Holoska (SU-14), read live: Spagonia's seen ticking as a medal was picked up by day (su5-medal) and by night (su5-night), Apotos's by day and Chun-nan's by night on two saves each (su7-apotos, su7-ec-apotos, su7-chun-nan2, su7-ec-chun-nan), Holoska's record checked against its globe panel; Mazuri's, Shamar's, Empire City's and Adabat's never tick |
+| Medals by country | Inventory, Medals by country: "Spagonia: Sun Medals", "Spagonia: Moon Medals" (and Apotos, Chun-nan, Holoska) | read live (SU-16): each country's record sums matched its globe panel's counts on two saves or more (Spagonia 2023-07-15a, 2023-07-18-ec, near-end; Holoska 2023-07-19, finished; Apotos and Chun-nan near-end, 2023-07-18-ec); the pickups in su5-medal, su5-night, su7-apotos and su7-chun-nan2 changed Spagonia's, Apotos's and Chun-nan's sums, while Holoska's rests on its panels alone (no medal there was seen picked up), as its pins do |
 | Medals collected | Inventory, Medals: "Sun Medals", "Moon Medals" | read live (SU-15): the records' sums matched the World Map's counts in the five saves' files and in memory on 2023-07-15a, rising with the HUD's as a Moon Medal and a Sun Medal were picked up (su5-medal, su5-night) |
 
 ### Untracked
@@ -167,7 +179,8 @@ for a reveal. Ref is empty (Limitations).
 | The Werehog's levels (Combat, Strength, Life, Unleash, Shield) and EXP | words the save holds (0x85B4 to 0x85DC, named by the game's debug table) that no screen has shown yet | a run to the Werehog's level-up screen |
 | A stage's own rings, time and score | not found yet (below) | a run that collects rings and scores |
 | The globe panel's first counter ("3/12", "2/5") | not reproduced from the flags (run su5 and su6) | working out what it counts |
-| Extra acts, Eggmanland's stages, Dark Gaia, the second Tornado Defense | the flags are there, but no screen tied an act to its flag | a run to a country's Select stage list showing them |
+| Extra acts | the flags are there (six by day and three by night a country), but the shared saves clear one at most a country: Shamar's day list shows a second act cleared with its one day extra-act flag set, the third (runs sur1-lists-ne, sur1-lists-fin), so the flag's number isn't the list's | a save with more of a country's extra acts cleared, its list read beside the flags |
+| Dark Gaia | its list entry shows on the finished save only, beside one of its two flags (the other is set on near-end too, with no entry) | a second save past the last battle |
 
 What was ruled out (2026-12-15), so a next search starts past it:
 
@@ -228,13 +241,13 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 
 - **Not tracked:** the Sun and Moon medal levels; the Werehog's levels; a
   stage's own rings, time and score; the shops, the Gaia Gates and the townsfolk's missions; the
-  extra acts, Eggmanland's stages, Dark Gaia and the second Tornado Defense (their flags are read
-  but not shown); the globe panel's counters.
+  extra acts and Dark Gaia (their flags are read but not shown); the globe panel's counters.
 - **Not shown:** Ref, an enemy list included: no three sources that list the enemies could be
   read (the guide rule), and the disc's own lists would need a run on it. A map outside the towns (entrances, labs, action stages, missions, bosses), and
   the player's place there: the chain to the player was only checked in a town, so it's read
-  only in a town. The medals of action stages, but in the counts (they have
-  no map). Townsfolk, shops and the Gaia Gates on the map. Pictures: the Save counters'
+  only in a town. The medals of each action stage, but in the counts (the
+  whole game's and a checked country's; they have no map). Mazuri's, Shamar's, Empire City's and
+  Adabat's medal counts. Townsfolk, shops and the Gaia Gates on the map. Pictures: the Save counters'
   lives and rings are words, where the HUD and the World Map draw Sonic's face and a ring. The
   disc is read now (for the maps), but the HUD's textures are another step: finding them in the
   `.ar` archives (DDS, which ones no run has checked), untiling them from the Xbox 360's GPU
@@ -491,6 +504,22 @@ attached to xenia-canary/game-compatibility#130 (kept in the scratchpad, never c
   runs used the same probe as su5 (it writes the player node's position and nothing else) and
   the pinned disc. The online search (2026-12-21) found no other Xbox 360 save shared for
   the game beyond the five: the same issue's other attachments are logs.
+- **The Select stage lists (runs `sur1-lists-ne` 13:58 and `sur1-lists-fin` 14:04, 2026-12-21,
+  the near-end and finished saves):** the World Map, then Spagonia's, Eggmanland's (Stick Left
+  1 s twice) and Shamar's lists (Left 0.5 s, Down 0.5 s), Shamar's again after Pass Time, each
+  entry in turn; only menus, nothing played or written, the flags read on the World Map and at
+  the end (unchanged). Eggmanland's list on both: its stage, its boss and the second Tornado
+  Defense, each ranked (cleared), with its day, night and boss clear flags and the second
+  Tornado Defense's flag set on both; on the 2023-07-19, 2023-07-18-ec and 2023-07-15a saves
+  (Eggmanland not open) all four are 0. No save shows one of the four without the others, so
+  the flags' roles are their names in the disc's list. On the finished save alone the list
+  also shows the last boss, with no score or rank, and only that save sets the second of its
+  two flags. Spagonia's list was its first act, its boss and the first Tornado Defense on both,
+  as on 2023-07-19 (su5): no extra act, and none of its extra-act flags set. Shamar's night list
+  was its first act and its boss, its day list its first act and a second, ranked, the one day
+  extra-act flag set being the third of six. Each entry's Sun and Moon counts before the slash
+  were its own record's: Rooftop Run's first day act 2 and 4, record 50040; Shamar's second day
+  act 1 and 1, record 80070 (a lead for the action stages' medals one by one).
 - **Holoska (run `pcrun-su6`, 22:31):** the globe turned to Holoska (stick Left 4 s, Up 2 s;
   panel "HOLOSKA 2/5" on both saves), A, A into the village by night on the finished save: the
   stage name `Town_Snow_Night`, the save data read through its chain, and the player chain reaching a node of the matrix node's vtable that moved as the Werehog walked (the
@@ -503,6 +532,6 @@ attached to xenia-canary/game-compatibility#130 (kept in the scratchpad, never c
   empty name in the executable at 0x8212D22C.
 - Unit tests: `tools/*.test.ts` (the disc, LZX, archives, XML and maps), `source.test.ts` (the chains, each pointer's failure, each bound's edges, the flags' reads),
   `flags.test.ts` and `progress.test.ts` (the flags' positions and what each ticks),
-  `medals.test.ts` (the town records and the pins they tick),
+  `medals.test.ts` (the town records, the pins they tick and the countries counted),
   `pack.test.ts` (the AI's facts, the Save layout), `places.test.ts` (the registry), and
   `plugin/live.test.ts` (the built plugin in the core's sandbox).

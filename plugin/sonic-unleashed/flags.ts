@@ -39,8 +39,12 @@ export const SU_COUNTRY_FLAGS: Readonly<Record<string, SuCountryFlags>> = {
     Beach: { open: 64, visited: 242, day: 139, night: 140, boss: 141 },
 };
 
-/** Eggmanland: open and visited only (which of its clears is which isn't settled: README). */
-export const SU_EGGMANLAND_FLAGS = { open: 67, visited: 245 } as const;
+/** Eggmanland: open, visited, its stage's two clears (one stage on its Select stage list, by
+ * day and by night), its boss, and the second Tornado Defense, which its list holds. Each role
+ * is the flag's name in the disc's list: the saves show the four set together (the list showing
+ * all cleared) or all unset, never one alone (README, Verification, runs sur1-lists-ne and
+ * sur1-lists-fin), so the stage counting as cleared only with both is the pack's choice. */
+export const SU_EGGMANLAND_FLAGS = { open: 67, visited: 245, day: 199, night: 200, boss: 201, tornado: 211 } as const;
 
 /** The opens and the visits the counters count, Eggmanland's among them. */
 export const SU_OPEN_FLAGS: readonly number[] = [

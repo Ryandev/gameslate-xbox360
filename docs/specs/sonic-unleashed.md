@@ -70,3 +70,16 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
 - **SU-15** Inventory's Medals shows the Sun Medals and Moon Medals collected, the counts the
   World Map and a town's HUD show in brackets beside each "lv", counted from the same records;
   the AI is told both. The "lv" itself isn't shown until it's found (SU-08). (2026-12-21)
+- **SU-16** Inventory's "Medals by country" shows, for each country whose records runs tied to
+  the screen (Apotos, Spagonia, Chun-nan, Holoska), its Sun Medals and Moon Medals collected,
+  the numbers its globe panel shows before the slash: every stage record of its number summed,
+  its action stages' medals included. A country's two counts wait, below spoiler level 3, for it
+  to open on the globe; Mazuri's, Shamar's, Empire City's and Adabat's aren't shown. The AI is
+  told each open country's counts. (2026-12-21, from the panels' counts matching the records' sums on
+  two saves each, README, Verification)
+- **SU-17** Missions lists Eggmanland under its own heading, kept back until it opens on the
+  globe: its stage, cleared once both of its clears (by day and by night) are set, its boss
+  ("Eggmanland's boss") and the second Tornado Defense, each as the game's flag says, the three
+  its Select stage list shows. Each flag's role is its name in the disc's flag list; the stage
+  needing both is the pack's choice (no save holds one without the other). (2026-12-21, runs
+  sur1-lists-ne and sur1-lists-fin: the list matched the flags on two saves)

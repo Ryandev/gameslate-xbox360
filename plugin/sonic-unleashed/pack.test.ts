@@ -34,6 +34,26 @@ describe('describeState', () => {
             { phase: 'menu' as const, locationId: 'world-map', counters: { 'sun-medals': 34, 'moon-medals': 40 } },
             ['At World Map', '34 Sun Medals collected', '40 Moon Medals collected'],
         ],
+        [
+            "a country's medals (SU-16)",
+            {
+                phase: 'menu' as const,
+                locationId: 'world-map',
+                counters: { 'sun-medals-spagonia': 6, 'moon-medals-spagonia': 10 },
+                flagSets: { flags: Array.from({ length: 547 }, (_, i) => (i === 63 ? 1 : 0)) },
+            },
+            ['At World Map', 'In Spagonia: 6 Sun Medals and 10 Moon Medals collected'],
+        ],
+        [
+            "no country's medals before it opens (SU-16)",
+            {
+                phase: 'menu' as const,
+                locationId: 'world-map',
+                counters: { 'sun-medals-spagonia': 0, 'moon-medals-spagonia': 0, 'sun-medals-holoska': 2, 'moon-medals-holoska': 1 },
+                flagSets: { flags: Array.from({ length: 547 }, (_, i) => (i === 63 ? 1 : 0)) },
+            },
+            ['At World Map', 'In Spagonia: 0 Sun Medals and 0 Moon Medals collected'],
+        ],
     ])('tells the AI %s', (_, over, lines) => {
         expect(describeState(state(over))).toEqual(lines);
     });
@@ -48,7 +68,33 @@ describe('describeState', () => {
 
 describe('suPack', () => {
     it('SU-08: has no Sun medal level counter (the medal counts are counts, SU-15)', () => {
-        expect(suPack.catalogue.counters.map(c => c.id)).toEqual(['lives', 'rings', 'countries-open', 'towns-visited', 'sun-medals', 'moon-medals']);
+        expect(suPack.catalogue.counters.map(c => c.id)).toEqual([
+            'lives',
+            'rings',
+            'countries-open',
+            'towns-visited',
+            'sun-medals',
+            'moon-medals',
+            'sun-medals-apotos',
+            'moon-medals-apotos',
+            'sun-medals-spagonia',
+            'moon-medals-spagonia',
+            'sun-medals-chun-nan',
+            'moon-medals-chun-nan',
+            'sun-medals-holoska',
+            'moon-medals-holoska',
+        ]);
+    });
+
+    it("SU-16: keeps each country's medal counts back, below spoiler level 3, until it opens on the globe", () => {
+        const opens: Record<string, number> = { apotos: 61, spagonia: 63, 'chun-nan': 60, holoska: 66 };
+        const country = suPack.catalogue.counters.filter(c => /^(sun|moon)-medals-/.test(c.id));
+        expect(country).toHaveLength(8);
+        for (const c of country) {
+            const place = c.id.replace(/^(sun|moon)-medals-/, '');
+            expect(c.revealWhen, c.id).toEqual({ bit: { set: 'flags', index: opens[place], mask: 1 } });
+        }
+        expect(country.map(c => c.label).slice(0, 2)).toEqual(['Apotos: Sun Medals', 'Apotos: Moon Medals']);
     });
 
     it("SU-02: shows the save's values together, only where they're read", () => {
@@ -56,6 +102,7 @@ describe('suPack', () => {
             expect.objectContaining({ counters: ['lives', 'rings'], hideMissing: true }),
             expect.objectContaining({ counters: ['countries-open', 'towns-visited'], hideMissing: true }),
             expect.objectContaining({ title: 'Medals', counters: ['sun-medals', 'moon-medals'], hideMissing: true }),
+            expect.objectContaining({ title: 'Medals by country', counters: expect.arrayContaining(['sun-medals-spagonia']), hideMissing: true }),
         ]);
     });
 });

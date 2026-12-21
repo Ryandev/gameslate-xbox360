@@ -26,7 +26,7 @@ describe('readSuRaw', () => {
     it('reads the stage name and the save data through their chains', () => {
         const { flags, medals, ...read } = raw({ stage: 'Town_EuropeanCity_Night', lives: 5, rings: 7778, rotation: [0.125, 0.5, -0.25, 0.75], position: [12, 0.25, -40] });
         expect(flags).toHaveLength(547);
-        expect(medals).toEqual({ towns: Array.from({ length: 16 }, () => 0), sun: 0, moon: 0 });
+        expect(medals).toEqual({ towns: Array.from({ length: 16 }, () => 0), sun: 0, moon: 0, countries: Array.from({ length: 4 }, () => ({ sun: 0, moon: 0 })) });
         expect(read).toEqual({
             stage: 'Town_EuropeanCity_Night',
             stageMade: true,
@@ -409,12 +409,12 @@ describe('the flags (SU-12, SU-13)', () => {
         expect(state).toMatchObject({ phase: 'menu', locationId: 'world-map' });
         expect(state.flagSets?.['flags']?.[163]).toBe(1);
         expect(state.flagSets?.['flags']?.[164]).toBe(0);
-        expect(state.counters).toEqual({ 'countries-open': 3, 'towns-visited': 1, 'sun-medals': 0, 'moon-medals': 0 });
+        expect(state.counters).toEqual({ 'countries-open': 3, 'towns-visited': 1, 'sun-medals': 0, 'moon-medals': 0, ...NO_COUNTRY_MEDALS });
     });
 
     it('SU-12: adds them to what a town shows of the save', () => {
         const state = stateOf({ stage: 'Town_EuropeanCity', flags: SAVE_FLAGS, lives: 5, rings: 10 });
-        expect(state.counters).toEqual({ lives: 5, rings: 10, 'countries-open': 3, 'towns-visited': 1, 'sun-medals': 0, 'moon-medals': 0 });
+        expect(state.counters).toEqual({ lives: 5, rings: 10, 'countries-open': 3, 'towns-visited': 1, 'sun-medals': 0, 'moon-medals': 0, ...NO_COUNTRY_MEDALS });
         expect(state.flagSets?.['flags']).toHaveLength(547);
     });
 
@@ -519,6 +519,8 @@ describe('the flags (SU-12, SU-13)', () => {
 const SPAGONIA_DAY = 50010;
 const SPAGONIA_NIGHT = 51010;
 const HOLOSKA_NIGHT = 91010;
+/* every checked country's counters at 0 (SU-16) */
+const NO_COUNTRY_MEDALS = { 'sun-medals-apotos': 0, 'moon-medals-apotos': 0, 'sun-medals-spagonia': 0, 'moon-medals-spagonia': 0, 'sun-medals-chun-nan': 0, 'moon-medals-chun-nan': 0, 'sun-medals-holoska': 0, 'moon-medals-holoska': 0 };
 const RECORDS = [
     [60010, 0b1, 0],
     [SPAGONIA_DAY, 0b1011, 0],
@@ -575,7 +577,7 @@ describe('the medals (SU-14, SU-15)', () => {
 
     it('SU-14: finds records anywhere in the 512, the last slot too', () => {
         const medals = raw({ flags: SAVE_FLAGS, stageRecords: [[60040, 0b11, 0b1, 300], [HOLOSKA_NIGHT, 0, 0b110, 511]] }).medals;
-        expect(medals).toEqual({ towns: expect.any(Array), sun: 3, moon: 2 });
+        expect(medals).toEqual({ towns: expect.any(Array), sun: 3, moon: 2, countries: expect.any(Array) });
         expect(medals?.towns[HOLOSKA_NIGHT_BYTE]).toBe(0b110);
     });
 
@@ -586,6 +588,27 @@ describe('the medals (SU-14, SU-15)', () => {
         const past = raw({ flags: SAVE_FLAGS, stageRecords: [[SPAGONIA_NIGHT, 0, 0x101]] }).medals;
         expect(past).toMatchObject({ sun: 2 });
         expect(past?.towns[SPAGONIA_NIGHT_BYTE]).toBe(0b1);
+    });
+
+    /* SU-16: each country's records summed by the number in their ids, as the globe panel counts
+     * them (README, Verification); made-up records, a town's and a stage's for each country, so a
+     * sum that took one id only would fail */
+    it.each([
+        { place: 'spagonia', records: [[50010, 0b1111, 0], [50040, 0b11110, 0b11], [51010, 0, 0b11], [50080, 0b11, 0b11]], sun: 6, moon: 10 },
+        { place: 'apotos', records: [[60010, 0b1, 0], [60040, 0b111111, 0b111], [61010, 0, 0b1], [61040, 0b111111, 0x1fff]], sun: 17, moon: 13 },
+        { place: 'holoska', records: [[90040, 0b11111, 0b11], [91040, 0b111111, 0x3ff], [91010, 0, 0b1]], sun: 13, moon: 11 },
+        { place: 'chun-nan', records: [[30010, 0b1, 0], [31040, 0b1111, 0xff], [31080, 0b11, 0b111]], sun: 11, moon: 7 },
+    ] as const)('SU-16: counts $place\'s medals from every record of its number', ({ place, records, sun, moon }) => {
+        /* another country's records beside, so a sum over every record fails */
+        const counters = stateOf({ stage: null, flags: SAVE_FLAGS, stageRecords: [...records, [10040, 0xff, 0xff], [80010, 0b111, 0]] }).counters;
+        expect(counters?.[`sun-medals-${place}`]).toBe(sun);
+        expect(counters?.[`moon-medals-${place}`]).toBe(moon);
+    });
+
+    it("SU-16: keeps no count for a country no run tied to its number", () => {
+        const counters = stateOf({ stage: null, flags: SAVE_FLAGS, stageRecords: [[10040, 0xff, 0xff], [80010, 0b111, 0]] }).counters ?? {};
+        expect(Object.keys(counters).filter(k => /^(sun|moon)-medals-/.test(k)).sort()).toEqual(Object.keys(NO_COUNTRY_MEDALS).sort());
+        expect(counters).toMatchObject(NO_COUNTRY_MEDALS);
     });
 
     it('SU-15: counts a whole word, its top bit too', () => {

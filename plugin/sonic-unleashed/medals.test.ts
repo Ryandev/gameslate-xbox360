@@ -1,6 +1,6 @@
 import { isPinCollected, type GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
-import { SU_CHECKED_COUNTRY_SAVES, SU_MEDAL_PIN_RULES, SU_MEDAL_SET, SU_MEDAL_TOWNS } from './medals.js';
+import { recordCountry, SU_CHECKED_COUNTRY_SAVES, SU_COUNTRY_MEDALS, SU_MEDAL_PIN_RULES, SU_MEDAL_SET, SU_MEDAL_TOWNS } from './medals.js';
 
 const at = (locationId: string, medals: number[]): GameState => ({
     phase: 'in_stage',
@@ -78,6 +78,17 @@ describe('the town medal records (SU-14)', () => {
         for (const unchecked of ['mazuri', 'shamar', 'empire-city', 'adabat'])
             expect(isPinCollected(pin('moon-medal-0'), SU_MEDAL_PIN_RULES, at(unchecked, medals)), unchecked).toBe(false);
         expect(isPinCollected(pin('moon-medal-0'), SU_MEDAL_PIN_RULES, at('holoska', medals))).toBe(true);
+    });
+
+    it("SU-16: counts the medals of the checked countries alone, each by its number in the record ids", () => {
+        expect(SU_COUNTRY_MEDALS.map(c => `${c.place.id} ${c.number} ${c.sun} ${c.moon}`)).toEqual([
+            'apotos 6 sun-medals-apotos moon-medals-apotos',
+            'spagonia 5 sun-medals-spagonia moon-medals-spagonia',
+            'chun-nan 3 sun-medals-chun-nan moon-medals-chun-nan',
+            'holoska 9 sun-medals-holoska moon-medals-holoska',
+        ]);
+        expect(new Set(SU_COUNTRY_MEDALS.map(c => c.key))).toEqual(new Set(Object.keys(SU_CHECKED_COUNTRY_SAVES)));
+        expect([50010, 51010, 50040, 59999, 60000, 1000].map(recordCountry)).toEqual([5, 5, 5, 5, 6, 0]);
     });
 
     it('ticks a country only on evidence from two shared saves or more (the Xbox 360 route)', () => {

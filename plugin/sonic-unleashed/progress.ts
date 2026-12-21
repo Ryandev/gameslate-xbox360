@@ -42,15 +42,34 @@ function countryMissions({ place, stage, flags }: Country): CatalogueMission[] {
     ];
 }
 
-export const SU_MISSIONS: CatalogueMission[] = COUNTRIES.flatMap(countryMissions);
+const EGGMANLAND: SuPlace = { id: 'eggmanland', name: 'Eggmanland' };
+
+/* Eggmanland's Select stage list: its stage (cleared once both its clears are set: the saves
+ * that show it cleared hold both), its boss and the second Tornado Defense */
+function eggmanlandMissions(): CatalogueMission[] {
+    const f = SU_EGGMANLAND_FLAGS;
+    const mission = (part: string, title: string, done: Condition): CatalogueMission => ({
+        id: `clear-${EGGMANLAND.id}-${part}`,
+        title,
+        group: 'main',
+        section: EGGMANLAND.name,
+        done,
+        revealWhen: flag(f.open),
+    });
+    return [
+        mission('stage', 'Eggmanland', { all: [flag(f.day), flag(f.night)] }),
+        mission('boss', "Eggmanland's boss", flag(f.boss)),
+        mission('tornado', 'Tornado Defense, part 2', flag(f.tornado)),
+    ];
+}
+
+export const SU_MISSIONS: CatalogueMission[] = [...COUNTRIES.flatMap(countryMissions), ...eggmanlandMissions()];
 
 /* a country's heading, kept back with its stages until it opens */
-export const SU_MISSION_SECTIONS: MissionSection[] = COUNTRIES.map(c => ({
+export const SU_MISSION_SECTIONS: MissionSection[] = [...COUNTRIES, { place: EGGMANLAND, flags: SU_EGGMANLAND_FLAGS }].map(c => ({
     section: c.place.name,
     revealWhen: flag(c.flags.open),
 }));
-
-const EGGMANLAND: SuPlace = { id: 'eggmanland', name: 'Eggmanland' };
 
 export const SU_PROGRESS_SETS: CollectibleSet[] = [
     {

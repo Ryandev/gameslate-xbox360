@@ -21,7 +21,7 @@ import {
     SU_VISITED_FLAGS,
     SU_VISITED_WORLD_MAP_FLAG,
 } from './flags.js';
-import { SU_MEDAL_SET, SU_MEDAL_TOWNS, SU_MOON_MEDALS, SU_SUN_MEDALS, SU_TOWN_MEDAL_BITS } from './medals.js';
+import { recordCountry, SU_COUNTRY_MEDALS, SU_MEDAL_SET, SU_MEDAL_TOWNS, SU_MOON_MEDALS, SU_SUN_MEDALS, SU_TOWN_MEDAL_BITS } from './medals.js';
 import { findStage, SU_DAY_ROOM, SU_ELSEWHERE, SU_NIGHT_ROOM, SU_TITLE, SU_WORLD_MAP, type SuForm, type SuStageKind } from './places.js';
 
 export const SU_GAME_ID = 'sonic-unleashed';
@@ -60,6 +60,9 @@ export interface SuMedals {
     /** every Sun Medal and Moon Medal the records hold */
     readonly sun: number;
     readonly moon: number;
+    /** each checked country's Sun and Moon Medals, every record of its number, in
+     * SU_COUNTRY_MEDALS' order */
+    readonly countries: ReadonlyArray<{ readonly sun: number; readonly moon: number }>;
 }
 
 export interface SuPlayer {
@@ -271,6 +274,7 @@ function readMedals(memory: GameMemory): MedalsRead {
     const byId = new Map<number, { moon: number; sun: number }>();
     let sun = 0;
     let moon = 0;
+    const byCountry = new Map<number, { sun: number; moon: number }>();
     for (let i = 0; i < R.count; i++) {
         const at = i * R.bytes;
         const id = block.readUInt32BE(at + R.id);
@@ -280,12 +284,16 @@ function readMedals(memory: GameMemory): MedalsRead {
         byId.set(id, record);
         sun += bitsSet(record.sun);
         moon += bitsSet(record.moon);
+        const country = byCountry.get(recordCountry(id)) ?? { sun: 0, moon: 0 };
+        byCountry.set(recordCountry(id), { sun: country.sun + bitsSet(record.sun), moon: country.moon + bitsSet(record.moon) });
     }
     /* a bit past the byte is a medal no town places (the map build refuses one, town-maps.ts):
      * it has no pin to tick, and still counts above */
     const townMask = (1 << SU_TOWN_MEDAL_BITS) - 1;
     const towns = SU_MEDAL_TOWNS.map(town => (byId.get(town.recordId)?.[town.word] ?? 0) & townMask);
-    return { kind: 'medals', medals: { towns, sun, moon } };
+    /* a country with no record yet has none collected, as a town has */
+    const countries = SU_COUNTRY_MEDALS.map(c => byCountry.get(c.number) ?? { sun: 0, moon: 0 });
+    return { kind: 'medals', medals: { towns, sun, moon, countries } };
 }
 
 /* the medals with the flags: past the title with a save loaded and a stage or the World Map
@@ -444,9 +452,24 @@ function progressOf(
         counters: {
             'countries-open': countSet(SU_OPEN_FLAGS),
             'towns-visited': countSet(SU_VISITED_FLAGS),
-            ...(medals ? { [SU_SUN_MEDALS]: medals.sun, [SU_MOON_MEDALS]: medals.moon } : {}),
+            ...(medals ? { [SU_SUN_MEDALS]: medals.sun, [SU_MOON_MEDALS]: medals.moon, ...countryMedalCounters(medals) } : {}),
         },
     };
+}
+
+/* each checked country's counts as its two counters (SU-16) */
+function countryMedalCounters(medals: SuMedals): Record<string, number> {
+    return Object.fromEntries(
+        SU_COUNTRY_MEDALS.flatMap((c, i) => {
+            const counts = medals.countries[i];
+            /* readMedals makes one per checked country: a miss is a bug */
+            if (!counts) throw new Error(`sonic-unleashed: no medal counts for ${c.key}`);
+            return [
+                [c.sun, counts.sun],
+                [c.moon, counts.moon],
+            ];
+        }),
+    );
 }
 
 /* the town map's layer (by day, by night) is the position's room: tools/town-maps.ts */
