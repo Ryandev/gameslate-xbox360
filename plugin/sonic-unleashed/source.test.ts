@@ -24,8 +24,9 @@ const stateOf = (values: FakeSu, tracked: ReadonlySet<SuEvidenceGroup> = SU_ALL_
 
 describe('readSuRaw', () => {
     it('reads the stage name and the save data through their chains', () => {
-        const { flags, ...read } = raw({ stage: 'Town_EuropeanCity_Night', lives: 5, rings: 7778, rotation: [0.125, 0.5, -0.25, 0.75], position: [12, 0.25, -40] });
+        const { flags, medals, ...read } = raw({ stage: 'Town_EuropeanCity_Night', lives: 5, rings: 7778, rotation: [0.125, 0.5, -0.25, 0.75], position: [12, 0.25, -40] });
         expect(flags).toHaveLength(547);
+        expect(medals).toEqual({ towns: Array.from({ length: 16 }, () => 0), sun: 0, moon: 0 });
         expect(read).toEqual({
             stage: 'Town_EuropeanCity_Night',
             stageMade: true,
@@ -408,12 +409,12 @@ describe('the flags (SU-12, SU-13)', () => {
         expect(state).toMatchObject({ phase: 'menu', locationId: 'world-map' });
         expect(state.flagSets?.['flags']?.[163]).toBe(1);
         expect(state.flagSets?.['flags']?.[164]).toBe(0);
-        expect(state.counters).toEqual({ 'countries-open': 3, 'towns-visited': 1 });
+        expect(state.counters).toEqual({ 'countries-open': 3, 'towns-visited': 1, 'sun-medals': 0, 'moon-medals': 0 });
     });
 
     it('SU-12: adds them to what a town shows of the save', () => {
         const state = stateOf({ stage: 'Town_EuropeanCity', flags: SAVE_FLAGS, lives: 5, rings: 10 });
-        expect(state.counters).toEqual({ lives: 5, rings: 10, 'countries-open': 3, 'towns-visited': 1 });
+        expect(state.counters).toEqual({ lives: 5, rings: 10, 'countries-open': 3, 'towns-visited': 1, 'sun-medals': 0, 'moon-medals': 0 });
         expect(state.flagSets?.['flags']).toHaveLength(547);
     });
 
@@ -509,5 +510,129 @@ describe('the flags (SU-12, SU-13)', () => {
         expect(reads.length).toBeLessThan(40);
         const nearEnd = flagRecordAt(0) + 8;
         expect(reads.filter(([at, length]) => at < FLAG_RECORDS_FAR && at + length > nearEnd)).toEqual([]);
+    });
+});
+
+/* records in the order a save makes them, as the runs' saves hold them: Spagonia's day town
+ * (three of its Moon Medals: bits 0, 1, 3), an action stage with both kinds, Spagonia's night
+ * town (Sun Medal bits 0 and 2), and Holoska's night town written past the first slots */
+const SPAGONIA_DAY = 50010;
+const SPAGONIA_NIGHT = 51010;
+const HOLOSKA_NIGHT = 91010;
+const RECORDS = [
+    [60010, 0b1, 0],
+    [SPAGONIA_DAY, 0b1011, 0],
+    [60040, 0b1110110, 0b111],
+    [SPAGONIA_NIGHT, 0, 0b101],
+    [HOLOSKA_NIGHT, 0, 0b10],
+] as const;
+/* the medal set's bytes (medals.ts: each country's day town, then its night town, in places.ts'
+ * order: Apotos, Mazuri, Spagonia, Chun-nan, Holoska, Shamar, Empire City, Adabat) */
+const APOTOS_DAY = 0;
+const SPAGONIA_DAY_BYTE = 4;
+const SPAGONIA_NIGHT_BYTE = 5;
+const HOLOSKA_DAY_BYTE = 8;
+const HOLOSKA_NIGHT_BYTE = 9;
+
+describe('the medals (SU-14, SU-15)', () => {
+    it("SU-14: reads each town's medals by its record's id, wherever the save keeps the record", () => {
+        const medals = raw({ flags: SAVE_FLAGS, stageRecords: RECORDS }).medals;
+        expect(medals?.towns[APOTOS_DAY]).toBe(0b1);
+        expect(medals?.towns[SPAGONIA_DAY_BYTE]).toBe(0b1011);
+        expect(medals?.towns[SPAGONIA_NIGHT_BYTE]).toBe(0b101);
+        expect(medals?.towns[HOLOSKA_NIGHT_BYTE]).toBe(0b10);
+        /* no record yet: none collected there */
+        expect(medals?.towns[HOLOSKA_DAY_BYTE]).toBe(0);
+        expect(medals?.towns).toHaveLength(16);
+    });
+
+    it("SU-14: takes a town's medals from its form's word: by day the Moon Medals, by night the Sun Medals", () => {
+        /* the other form's word wide, so a read of it (or a check on it) shows */
+        const medals = raw({ flags: SAVE_FLAGS, stageRecords: [[SPAGONIA_DAY, 0b10, 0xffff0000], [SPAGONIA_NIGHT, 0x1ff, 0b1]] }).medals;
+        expect(medals?.towns[SPAGONIA_DAY_BYTE]).toBe(0b10);
+        expect(medals?.towns[SPAGONIA_NIGHT_BYTE]).toBe(0b1);
+    });
+
+    it('SU-15: counts every Sun Medal and Moon Medal the records hold, the stages too, on the World Map and in a town', () => {
+        const expected = { 'sun-medals': 3 + 2 + 1, 'moon-medals': 1 + 3 + 5 };
+        expect(stateOf({ stage: null, flags: SAVE_FLAGS, stageRecords: RECORDS }).counters).toMatchObject(expected);
+        const town = stateOf({ stage: 'Town_EuropeanCity', flags: SAVE_FLAGS, stageRecords: RECORDS });
+        expect(town.counters).toMatchObject(expected);
+        expect(town.flagSets?.['medals']?.[SPAGONIA_DAY_BYTE]).toBe(0b1011);
+    });
+
+    it('SU-14: finds records anywhere in the 512, the last slot too', () => {
+        const medals = raw({ flags: SAVE_FLAGS, stageRecords: [[60040, 0b11, 0b1, 300], [HOLOSKA_NIGHT, 0, 0b110, 511]] }).medals;
+        expect(medals).toEqual({ towns: expect.any(Array), sun: 3, moon: 2 });
+        expect(medals?.towns[HOLOSKA_NIGHT_BYTE]).toBe(0b110);
+    });
+
+    it("SU-14, SU-15: takes all of a town's byte; a bit past it ticks no pin but still counts", () => {
+        const full = raw({ flags: SAVE_FLAGS, stageRecords: [[SPAGONIA_NIGHT, 0, 0xff]] }).medals;
+        expect(full).toMatchObject({ sun: 8 });
+        expect(full?.towns[SPAGONIA_NIGHT_BYTE]).toBe(0xff);
+        const past = raw({ flags: SAVE_FLAGS, stageRecords: [[SPAGONIA_NIGHT, 0, 0x101]] }).medals;
+        expect(past).toMatchObject({ sun: 2 });
+        expect(past?.towns[SPAGONIA_NIGHT_BYTE]).toBe(0b1);
+    });
+
+    it('SU-15: counts a whole word, its top bit too', () => {
+        const medals = raw({ flags: SAVE_FLAGS, stageRecords: [[60040, 0xffffffff, 0x80000001]] }).medals;
+        expect(medals).toMatchObject({ moon: 32, sun: 2 });
+    });
+
+    it('SU-14: shows none while the save has not been to the World Map (a blank save: unknown, not none found)', () => {
+        const state = stateOf({ stage: null, flags: { ...SAVE_FLAGS, 0: 0 }, stageRecords: RECORDS });
+        expect(state).not.toHaveProperty('flagSets');
+        expect(state).not.toHaveProperty('counters');
+    });
+
+    it('SU-14: reads none while the medals are not tracked, and shows none', () => {
+        const ram = fakeSuRam({ flags: SAVE_FLAGS, stageRecords: RECORDS });
+        /* a read of the records would fail: none is made */
+        ram.delete(SAVE_DATA);
+        const tracked = new Set<SuEvidenceGroup>(['lives', 'rings', 'form', 'position', 'progress']);
+        const read = readSuRaw(fakeSuMemory(ram), tracked);
+        expect(read).not.toHaveProperty('medals');
+        /* nor without the progress flags they show with */
+        const noProgress = new Set<SuEvidenceGroup>(['lives', 'rings', 'form', 'position', 'medals']);
+        expect(readSuRaw(fakeSuMemory(ram), noProgress)).not.toHaveProperty('medals');
+        const state = suState(raw({ flags: SAVE_FLAGS, stageRecords: RECORDS }), 1, tracked);
+        expect(state.flagSets).not.toHaveProperty('medals');
+        expect(state.counters).not.toHaveProperty('sun-medals');
+    });
+
+    it('SU-14: reads none on the title, nor needs to', () => {
+        const ram = fakeSuRam({ stage: null, worldMapFlag: 0, flags: SAVE_FLAGS, stageRecords: RECORDS });
+        ram.delete(SAVE_DATA);
+        const read = readSuRaw(fakeSuMemory(ram));
+        expect(read).not.toBeNull();
+        expect(read).not.toHaveProperty('medals');
+    });
+
+    it.each([
+        ['two records with one id', [[SPAGONIA_DAY, 1, 0], [60010, 1, 0], [SPAGONIA_DAY, 2, 0]], /two stage records have the id 50010/],
+    ] as const)('SU-14: says %s, and loses only the medals: the place, counters and flags stay', (_, stageRecords, problem) => {
+        const logged: string[] = [];
+        const read = readSuRaw(fakeSuMemory(fakeSuRam({ flags: SAVE_FLAGS, stageRecords }), logged));
+        if (!read) throw new Error('no read');
+        expect(read.medals).toBeNull();
+        expect(logged).toHaveLength(1);
+        expect(logged[0]).toMatch(/^sonic-unleashed: no medals: /);
+        expect(logged[0]).toMatch(problem);
+        const state = suState(read, 1, SU_ALL_GROUPS);
+        expect(state).toMatchObject({ phase: 'in_stage', locationId: 'spagonia', variant: 'night' });
+        expect(state.counters).toEqual({ lives: 6, rings: 7919, 'countries-open': 3, 'towns-visited': 1 });
+        expect(state.flagSets?.['flags']).toHaveLength(547);
+        expect(state.flagSets).not.toHaveProperty('medals');
+    });
+
+    it.each([
+        ['the first record', SAVE_DATA],
+        ['the last record', SAVE_DATA + 511 * 0x40 + 0x3f],
+    ])('SU-14: is null while %s can not be read', (_, at) => {
+        const ram = fakeSuRam({ flags: SAVE_FLAGS, stageRecords: RECORDS });
+        ram.delete(at);
+        expect(readSuRaw(fakeSuMemory(ram))).toBeNull();
     });
 });

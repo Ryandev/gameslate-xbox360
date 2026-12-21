@@ -18,18 +18,22 @@ export const SU_EVIDENCE_GROUPS = [
     'position',
     /* the game's flags: stage clears, countries open, towns visited (Missions, Progress) */
     'progress',
+    /* the save data's stage records: the Sun and Moon Medals counted, a town's medal pins ticked */
+    'medals',
 ] as const;
 
 export type SuEvidenceGroup = (typeof SU_EVIDENCE_GROUPS)[number];
 
 /* the README's Verification: the shared-save runs of 2026-12-14, for the position r15 to r18
- * (2026-12-20), and for the flags su5 and su6 (2026-12-20; no change in play seen yet: Caveats) */
+ * (2026-12-20), for the flags su5 and su6 (2026-12-20) and su5-visit (2026-12-21), for the medals
+ * the five saves' files and su5-medal (2026-12-21) */
 export const SU_TRACKED: ReadonlySet<SuEvidenceGroup> = new Set<SuEvidenceGroup>([
     'lives',
     'rings',
     'form',
     'position',
     'progress',
+    'medals',
 ]);
 
 /** Every group on: for decoder tests, and for the evidence runs that will lift them. */

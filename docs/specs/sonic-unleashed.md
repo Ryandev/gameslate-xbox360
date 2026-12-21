@@ -41,7 +41,7 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
   up sonic", step 3)
 - **SU-10** A town's Map pins each Sun and Moon medal the town places, on the layer of the form
   that loads it (by night, the Sun medals; by day, the Moon medals), where the disc puts it.
-  (step 4, 2026-12-20; which are collected is not read yet)
+  (step 4, 2026-12-20; ticked once collected: SU-14)
 - **SU-11** Chat offers a chip only where it fits: the town chips in a town, the rank chip in an
   action stage by day, the Werehog's fighting chip there by night, "Where next?" on the World Map,
   and none on the title, an entrance, a boss or a stage not named yet. Known gap: until the
@@ -57,3 +57,13 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
 - **SU-13** Inventory's Progress shows how many countries are open and towns visited, counted
   from the same flags, each opening its list (the nine, Eggmanland's included), a name kept
   back until its country opens; the AI is told both counts. (step 4, 2026-12-21)
+- **SU-14** A town's medal pins tick once the save has collected them, in the towns whose record
+  a run tied to the screen (Spagonia, Holoska; the others' pins never tick), read live from the save
+  data's record for that town and form (by day its Moon Medals, by night its Sun Medals, a bit
+  per medal's index); a town with no record has none collected; a record that reads wrong costs
+  the medals alone, said in the log; before the save has been to the World Map, none shows as
+  found or not (unknown). (the lead's Goal 2, 2026-12-21, from the five saves' files and run
+  su5-medal)
+- **SU-15** Inventory's Medals shows the Sun Medals and Moon Medals collected, the counts the
+  World Map and a town's HUD show in brackets beside each "lv", counted from the same records;
+  the AI is told both. The "lv" itself isn't shown until it's found (SU-08). (2026-12-21)

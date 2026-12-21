@@ -5,6 +5,7 @@
  * player's disc is read.
  */
 import type { FloorplanDrawing, LocationMeta, MapLandmark, MapLayer } from '@gameslate/sdk';
+import { SU_TOWN_MEDAL_BITS } from '../medals.js';
 import { SU_DAY_ROOM, SU_NIGHT_ROOM, type SuPlace } from '../places.js';
 import { type SuDisc, readSplitArchive } from './disc.js';
 import { type NavMesh, type SetObject, findNavMeshName, parseNavMesh, readSetObjects, setFileNames } from './stage-xml.js';
@@ -125,7 +126,10 @@ function medalPins(objects: readonly SetObject[]): MapLandmark[] {
         if (!medal) throw new Error(`no medal type ${o.type}`);
         const n = (count.get(o.type) ?? 0) + 1;
         count.set(o.type, n);
-        const id = `${medal.slug}-${o.index ?? n - 1}`;
+        const index = o.index ?? n - 1;
+        /* the source reads a town's medals as a byte of bits: a ninth would never tick */
+        if (index >= SU_TOWN_MEDAL_BITS) throw new Error(`a ${medal.label} with the index ${index}, past the ${SU_TOWN_MEDAL_BITS} the medal pins tick`);
+        const id = `${medal.slug}-${index}`;
         if (ids.has(id)) throw new Error(`two ${medal.label}s with the id ${id}`);
         ids.add(id);
         return {

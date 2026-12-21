@@ -6,6 +6,7 @@ import {
     SU_GAME_DOCUMENT as G,
     SU_PLAYER as P,
     SU_SAVE as V,
+    SU_STAGE_RECORDS as R,
     SU_SYMBOLS as S,
 } from '../addresses.js';
 import { SU_BOOL_FLAG_COUNT } from '../flags.js';
@@ -69,6 +70,10 @@ export interface FakeSu {
     flagCount?: number;
     /** a record pointer to put in the flag vector at a position */
     flagRecords?: Readonly<Record<number, number>>;
+    /** the save data's stage records, from the first: id, Moon Medal bits, Sun Medal bits (the
+     * rest unused, 0) */
+    /** records in slots from 0, or at the slot a fourth number names */
+    stageRecords?: readonly (readonly [id: number, moon: number, sun: number, slot?: number])[];
     /** a pointer word to put in place of one the chain holds */
     pointers?: Partial<
         Record<
@@ -96,6 +101,17 @@ export function fakeSuRam(values: FakeSu = {}): Map<number, number> {
     word(APP_MEMBER + C.gameParameter, p.parameter ?? GAME_PARAMETER);
     word(GAME_PARAMETER + C.saveData, p.save ?? SAVE_DATA);
     for (let o = V.from; o < V.from + V.bytes; o++) ram.set(SAVE_DATA + o, 0);
+    /* the stage records before the lives: every byte mapped, unused records 0 */
+    for (let o = 0; o < R.count * R.bytes; o++) ram.set(SAVE_DATA + o, 0);
+    (values.stageRecords ?? []).forEach(([id, moon, sun, slot], n) => {
+        const i = slot ?? n;
+        word(SAVE_DATA + i * R.bytes + R.id, id);
+        word(SAVE_DATA + i * R.bytes + R.moonMedals, moon);
+        word(SAVE_DATA + i * R.bytes + R.sunMedals, sun);
+        /* the rest of a used record: what the game keeps there (a time, a rank), not medals */
+        word(SAVE_DATA + i * R.bytes + 0xc, 0xffffffff);
+        word(SAVE_DATA + i * R.bytes + 0x14, 5);
+    });
     word(SAVE_DATA + V.lives, values.lives ?? 6);
     word(SAVE_DATA + V.rings, values.rings ?? 7919);
     /* the word past the rings the pack once read as the Sun level: a value it must not show */

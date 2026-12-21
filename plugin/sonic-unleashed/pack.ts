@@ -1,6 +1,7 @@
 import { themeFromSeeds, type Catalogue, type GamePack, type GameState } from '@gameslate/sdk';
 import { SU_CHIPS } from './chips.js';
 import { SU_FLAG_SET } from './flags.js';
+import { SU_MEDAL_PIN_RULES, SU_MEDAL_SET, SU_MOON_MEDALS, SU_SUN_MEDALS } from './medals.js';
 import { SU_MISSION_SECTIONS, SU_MISSIONS, SU_PROGRESS_SETS } from './progress.js';
 import { SU_PLACES, type SuForm } from './places.js';
 import { SU_GAME_ID } from './source.js';
@@ -20,9 +21,12 @@ const catalogue: Catalogue = {
          * (README, Limitations), so these are the pack's */
         { id: 'countries-open', label: 'Countries open' },
         { id: 'towns-visited', label: 'Towns visited' },
+        /* the save's stage records' medals, as the World Map and a town's HUD count them */
+        { id: SU_SUN_MEDALS, label: 'Sun Medals' },
+        { id: SU_MOON_MEDALS, label: 'Moon Medals' },
     ],
     variants: FORMS.map(id => ({ id, label: FORM_NAMES[id] })),
-    flagSets: [SU_FLAG_SET],
+    flagSets: [SU_FLAG_SET, SU_MEDAL_SET],
     inventoryLayouts: [
         /* the save's values: shown in a town or stage, where a save is always loaded */
         {
@@ -40,13 +44,22 @@ const catalogue: Catalogue = {
             counters: ['countries-open', 'towns-visited'],
             hideMissing: true,
         },
+        /* the medals the save holds, shown with the progress */
+        {
+            kind: 'counters',
+            id: 'medals',
+            title: 'Medals',
+            counters: [SU_SUN_MEDALS, SU_MOON_MEDALS],
+            hideMissing: true,
+        },
     ],
     missions: SU_MISSIONS,
     missionSections: SU_MISSION_SECTIONS,
     collectibles: SU_PROGRESS_SETS,
     reference: [],
     chips: SU_CHIPS,
-    pinRules: [],
+    /* a town's medal pins tick from its record (medals.ts) */
+    pinRules: SU_MEDAL_PIN_RULES,
     /* the town maps' medal pins (tools/town-maps.ts) */
     pinCategories: [
         { id: 'sun-medals', label: 'Sun Medals', shownByDefault: true, icon: 'bonus' },
@@ -71,6 +84,8 @@ export function describeState(state: GameState): string[] {
         ...(c['rings'] !== undefined ? [`${c['rings']} rings held`] : []),
         ...(c['countries-open'] !== undefined ? [`${c['countries-open']} countries open`] : []),
         ...(c['towns-visited'] !== undefined ? [`${c['towns-visited']} towns visited`] : []),
+        ...(c[SU_SUN_MEDALS] !== undefined ? [`${c[SU_SUN_MEDALS]} Sun Medals collected`] : []),
+        ...(c[SU_MOON_MEDALS] !== undefined ? [`${c[SU_MOON_MEDALS]} Moon Medals collected`] : []),
     ];
 }
 

@@ -111,3 +111,20 @@ export const SU_FLAGS = {
     entryBytes: 8,
     valueOffset: 4,
 } as const;
+
+/**
+ * The save data's stage records: from the save data's start, 0x40 bytes each, 512 of them (the
+ * lives follow at 0x8000), one per stage or town the save has a record of, in no fixed order, a
+ * record's first word its id (0 for an unused one). Two words follow the id: the Moon Medals
+ * collected there, one bit each, then the Sun Medals. No source names them: found in the
+ * players' save files (SYS-DATA 0x994 on, the save data's copy), where every save's sums of the
+ * two words matched the World Map's medal counts, then seen in memory as the game set a town
+ * medal's bit when it was picked up (README, Verification, run su5-medal).
+ */
+export const SU_STAGE_RECORDS = {
+    count: 512,
+    bytes: 0x40,
+    id: 0x0,
+    moonMedals: 0x4,
+    sunMedals: 0x8,
+} as const;

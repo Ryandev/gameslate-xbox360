@@ -9,6 +9,7 @@ import {
     SU_GAME_DOCUMENT as G,
     SU_PLAYER as P,
     SU_SAVE as V,
+    SU_STAGE_RECORDS as R,
     SU_SYMBOLS as S,
 } from './addresses.js';
 import { SU_TRACKED, type SuEvidenceGroup } from './evidence.js';
@@ -20,6 +21,7 @@ import {
     SU_VISITED_FLAGS,
     SU_VISITED_WORLD_MAP_FLAG,
 } from './flags.js';
+import { SU_MEDAL_SET, SU_MEDAL_TOWNS, SU_MOON_MEDALS, SU_SUN_MEDALS, SU_TOWN_MEDAL_BITS } from './medals.js';
 import { findStage, SU_DAY_ROOM, SU_ELSEWHERE, SU_NIGHT_ROOM, SU_TITLE, SU_WORLD_MAP, type SuForm, type SuStageKind } from './places.js';
 
 export const SU_GAME_ID = 'sonic-unleashed';
@@ -47,6 +49,17 @@ export interface SuRaw {
      * or they read wrong (said in the plugin's log); read past the title with a save loaded
      * while the progress is tracked, undefined otherwise */
     readonly flags?: readonly number[] | null;
+    /** the medals the save data's stage records hold, or null while they read wrong (said in the
+     * plugin's log); read with the flags while the medals are tracked, undefined otherwise */
+    readonly medals?: SuMedals | null;
+}
+
+export interface SuMedals {
+    /** each town's collected medals for one form, a bit each, in SU_MEDAL_TOWNS' order */
+    readonly towns: readonly number[];
+    /** every Sun Medal and Moon Medal the records hold */
+    readonly sun: number;
+    readonly moon: number;
 }
 
 export interface SuPlayer {
@@ -109,13 +122,17 @@ function readStage(memory: GameMemory): Pick<SuRaw, 'stage' | 'stageMade'> | und
     return { stage: name, stageMade: true };
 }
 
-function readSave(memory: GameMemory): SuRaw['save'] | undefined {
-    const save = follow(memory, S.applicationDocument, [
+function saveDataAt(memory: GameMemory): number | null | undefined {
+    return follow(memory, S.applicationDocument, [
         [0, 'the application document'],
         [C.member, "the application document's member"],
         [C.gameParameter, 'the game parameter'],
         [C.saveData, 'the save data'],
     ]);
+}
+
+function readSave(memory: GameMemory): SuRaw['save'] | undefined {
+    const save = saveDataAt(memory);
     if (save === null || save === undefined) return save;
     const block = memory.read(BigInt(save + V.from), V.bytes);
     if (!block) return undefined;
@@ -229,6 +246,67 @@ function flagsPart(memory: GameMemory, raw: SuRaw, tracked: ReadonlySet<SuEviden
     }
 }
 
+type MedalsRead =
+    | { readonly kind: 'medals'; readonly medals: SuMedals }
+    | { readonly kind: 'wrong'; readonly problem: string }
+    | { readonly kind: 'unreadable' };
+
+const bitsSet = (word: number): number => {
+    let n = 0;
+    for (let w = word >>> 0; w !== 0; w >>>= 1) n += w & 1;
+    return n;
+};
+
+/* The save data's stage records (SU_STAGE_RECORDS): each town's medals by its record's id, and
+ * every record's medals counted. A town with no record yet has none collected: the game makes a
+ * record when it first writes one, and the World Map's counts are the records' sums (README,
+ * Verification). */
+function readMedals(memory: GameMemory): MedalsRead {
+    const save = saveDataAt(memory);
+    /* a 0 now, the save read a moment ago: it was unloaded between the two (back to the title),
+     * the race readSuRaw already drops a sample for */
+    if (save === undefined || save === null) return { kind: 'unreadable' };
+    const block = memory.read(BigInt(save), R.count * R.bytes);
+    if (!block) return { kind: 'unreadable' };
+    const byId = new Map<number, { moon: number; sun: number }>();
+    let sun = 0;
+    let moon = 0;
+    for (let i = 0; i < R.count; i++) {
+        const at = i * R.bytes;
+        const id = block.readUInt32BE(at + R.id);
+        if (id === 0) continue;
+        const record = { moon: block.readUInt32BE(at + R.moonMedals), sun: block.readUInt32BE(at + R.sunMedals) };
+        if (byId.has(id)) return { kind: 'wrong', problem: `two stage records have the id ${id}` };
+        byId.set(id, record);
+        sun += bitsSet(record.sun);
+        moon += bitsSet(record.moon);
+    }
+    /* a bit past the byte is a medal no town places (the map build refuses one, town-maps.ts):
+     * it has no pin to tick, and still counts above */
+    const townMask = (1 << SU_TOWN_MEDAL_BITS) - 1;
+    const towns = SU_MEDAL_TOWNS.map(town => (byId.get(town.recordId)?.[town.word] ?? 0) & townMask);
+    return { kind: 'medals', medals: { towns, sun, moon } };
+}
+
+/* the medals with the flags: past the title with a save loaded and a stage or the World Map
+ * running (the title's blank save holds none) */
+function medalsPart(memory: GameMemory, raw: SuRaw, tracked: ReadonlySet<SuEvidenceGroup>): Pick<SuRaw, 'medals'> | null {
+    /* shown only with the progress flags (progressOf): read only when they are */
+    if (!tracked.has('medals') || !tracked.has('progress') || !raw.pastTitle || raw.save === null || !raw.stageMade) return {};
+    const read = readMedals(memory);
+    switch (read.kind) {
+        case 'medals':
+            return { medals: read.medals };
+        case 'wrong':
+            /* costs the medals alone, never the place and counters (fail-loud.md's one-field
+             * rule), and the log says why */
+            memory.log?.(`sonic-unleashed: no medals: ${read.problem}`);
+            return { medals: null };
+        case 'unreadable':
+            return null;
+    }
+}
+
 /** Where the rotation turns the engine's forward (+z), as a yaw in degrees from +z towards +x,
  * 0 to 360: the map's heading (tools/town-maps.ts). */
 export function headingOf([x, y, z, w]: SuPlayer['rotation']): number {
@@ -255,8 +333,9 @@ export function readSuRaw(memory: GameMemory, tracked: ReadonlySet<SuEvidenceGro
     const raw: SuRaw = { ...stage, save, pastTitle: worldMapFlag(flag.readUInt8(0)) };
     const player = playerPart(memory, raw, tracked);
     const flags = flagsPart(memory, raw, tracked);
-    if (!player || !flags) return null;
-    return { ...raw, ...player, ...flags };
+    const medals = medalsPart(memory, raw, tracked);
+    if (!player || !flags || !medals) return null;
+    return { ...raw, ...player, ...flags, ...medals };
 }
 
 function playerPart(memory: GameMemory, raw: SuRaw, tracked: ReadonlySet<SuEvidenceGroup>): Pick<SuRaw, 'player'> | null {
@@ -347,9 +426,11 @@ export function suState(
     };
 }
 
-/* The flags as a flag set, and the countries open and towns visited they count: only once the
- * save has been to the World Map (SU_VISITED_WORLD_MAP_FLAG), which every save past the opening
- * has, so a blank save's flags never show as nothing cleared (unknown, not 0). */
+/* The flags as a flag set, and the countries open and towns visited they count, then the medals
+ * (each town's as a flag set, every medal counted): only once the save has been to the World Map
+ * (SU_VISITED_WORLD_MAP_FLAG), which every save past the opening has, so a blank save's flags and
+ * medals never show as nothing cleared or found (unknown, not 0). The medals need the flags for
+ * that, so they show only with them. */
 function progressOf(
     raw: SuRaw,
     tracked: ReadonlySet<SuEvidenceGroup>,
@@ -357,9 +438,14 @@ function progressOf(
     const flags = raw.flags;
     if (!tracked.has('progress') || !flags || flags[SU_VISITED_WORLD_MAP_FLAG] !== 1) return undefined;
     const countSet = (ids: readonly number[]) => ids.filter(id => flags[id] === 1).length;
+    const medals = tracked.has('medals') ? raw.medals : undefined;
     return {
-        flagSets: { [SU_FLAG_SET]: [...flags] },
-        counters: { 'countries-open': countSet(SU_OPEN_FLAGS), 'towns-visited': countSet(SU_VISITED_FLAGS) },
+        flagSets: { [SU_FLAG_SET]: [...flags], ...(medals ? { [SU_MEDAL_SET]: [...medals.towns] } : {}) },
+        counters: {
+            'countries-open': countSet(SU_OPEN_FLAGS),
+            'towns-visited': countSet(SU_VISITED_FLAGS),
+            ...(medals ? { [SU_SUN_MEDALS]: medals.sun, [SU_MOON_MEDALS]: medals.moon } : {}),
+        },
     };
 }
 

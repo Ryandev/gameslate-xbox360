@@ -29,6 +29,11 @@ describe('describeState', () => {
         ['the World Map', { phase: 'menu' as const, locationId: 'world-map' }, ['At World Map']],
         ['the title', { phase: 'menu' as const, locationId: 'title' }, ['At Title']],
         ['an unnamed stage', { locationId: 'elsewhere', counters: { rings: 0 } }, ['At A town or stage not named yet', '0 rings held']],
+        [
+            'the medals collected (SU-15)',
+            { phase: 'menu' as const, locationId: 'world-map', counters: { 'sun-medals': 34, 'moon-medals': 40 } },
+            ['At World Map', '34 Sun Medals collected', '40 Moon Medals collected'],
+        ],
     ])('tells the AI %s', (_, over, lines) => {
         expect(describeState(state(over))).toEqual(lines);
     });
@@ -42,14 +47,15 @@ describe('describeState', () => {
 });
 
 describe('suPack', () => {
-    it('SU-08: has no Sun medal level counter', () => {
-        expect(suPack.catalogue.counters.map(c => c.id)).toEqual(['lives', 'rings', 'countries-open', 'towns-visited']);
+    it('SU-08: has no Sun medal level counter (the medal counts are counts, SU-15)', () => {
+        expect(suPack.catalogue.counters.map(c => c.id)).toEqual(['lives', 'rings', 'countries-open', 'towns-visited', 'sun-medals', 'moon-medals']);
     });
 
     it("SU-02: shows the save's values together, only where they're read", () => {
         expect(suPack.catalogue.inventoryLayouts).toEqual([
             expect.objectContaining({ counters: ['lives', 'rings'], hideMissing: true }),
             expect.objectContaining({ counters: ['countries-open', 'towns-visited'], hideMissing: true }),
+            expect.objectContaining({ title: 'Medals', counters: ['sun-medals', 'moon-medals'], hideMissing: true }),
         ]);
     });
 });
@@ -77,7 +83,8 @@ describe('the README', () => {
         expect(item(/^\*\*The title's Continue menu/)).toMatch(/World Map/);
         expect(item(/^\*\*Back to the title from the World Map/)).toMatch(/\(untested\)/);
         /* SU-09, SU-10: the map's gaps */
-        expect(item(/^\*\*Medal pins don't tick/)).toMatch(/collected/);
+        /* SU-14: the pins tick in the two towns tied to the screen; the others' stay unticked */
+        expect(item(/^\*\*Medal pins tick in Spagonia and Holoska only/)).toMatch(/never tick/);
         expect(item(/^\*\*The other six towns' maps \(untested\)/)).toMatch(/Spagonia's and Holoska's/);
         /* SU-12, SU-13: the flags matched the screens on two saves, but no run saw one change */
         expect(item(/^\*\*Stage clears, countries and towns \(untested in play\)/)).toMatch(/two saves/);
