@@ -41,7 +41,7 @@ panels:
     main: true
     side: false
     collectibles: true
-  reference: [backstory, story_so_far, people, how_to_play, enemies]
+  reference: [backstory, story_so_far, people, how_to_play, enemies, bosses]
   timelines: false
   ai:
     stateFacts: true
@@ -153,14 +153,20 @@ to here?"; in an action stage, "A better rank here?" as Sonic and "Fighting as t
 night; on the World Map, "Where next?". None names a stage, boss or story turn, so none waits
 for a reveal.
 
-Ref reads like the game's manual (SU-18 to SU-21): Backstory (the opening, shown from the
+Ref reads like the game's manual (SU-18 to SU-22): Backstory (the opening, shown from the
 start), The Story So Far (one part per country in the story's order, then Eggmanland and the last
-battle), Characters, How to Play and Enemies. Each part of the story, and each person first met
+battle), Characters, How to Play, Enemies and Bosses. Each part of the story, and each person first met
 there, waits for the game's own flag: Apotos from the start, each other country once it opens on
 the globe, Eggmanland once it opens, the last battle once Eggmanland's boss is cleared. The
 enemies wait for the last battle (below spoiler level 3): the game keeps no record of meeting
-one, and only the Wii version's guides say where each first appears. No boss is named (Missions
-says "<country>'s boss"). How to Play gives the Xbox 360's buttons by
+one, and only the Wii version's guides say where each first appears. Bosses names each
+country's boss and Eggmanland's, with its country and whether Sonic (by day) or the Werehog (by
+night) fights it, once the game's clear flag for that boss is set (SU-22): no flag says a boss
+was reached, so below spoiler level 3 it is a "?" until it's beaten, which the Reveal button
+opens for a player stuck in the fight. Nothing else names a boss (Missions says "<country>'s
+boss"). The names, countries and forms are where the Sonic Wiki Zone's boss table (this
+release) and the Wii release's GameFAQs guides (angnix's boss tips, kylohk's stage lists, and
+Data_Hunter's walkthrough naming each) agree. How to Play gives the Xbox 360's buttons by
 day and by night: only a button that StrategyWiki's controls page and the Sonic Wiki Zone (the two
 sources that name the Xbox 360's buttons; the three GameFAQs walkthroughs cover the Wii and
 PS2 release) name alike, and that the PlayStation 3 manual puts on the button they pair
@@ -174,7 +180,7 @@ guides where the versions share it.
 |---|---|---|
 | Place | the location, all tabs | read live ("Title", "World Map", "Spagonia", "Rooftop Run (Spagonia)", "Cool Edge, night act 3 (Holoska)", "Apotos Entrance", "A boss"; a stage name the table lacks shows as "A town or stage not named yet"); Spagonia's town, Rooftop Run's first acts, Holoska's town by night, Apotos's by day, Chun-nan's by night and Shamar's by day and night seen on screen, the rest (untested) |
 | Day or night | the location's variant | read live where the stage name says (not a boss's or Eggmanland's) |
-| The manual | Ref: Backstory, The Story So Far, Characters, How to Play, Enemies | written text (SU-18 to SU-21); each country's part, people and enemies wait for the country's open flag (read live, as Missions' headings do), the last battle for Eggmanland's boss clear flag |
+| The manual | Ref: Backstory, The Story So Far, Characters, How to Play, Enemies, Bosses | written text (SU-18 to SU-22); each country's part and people wait for the country's open flag (read live, as Missions' headings do), the last battle and the enemies for Eggmanland's boss clear flag, each boss for its own clear flag (the flags Missions' "<country>'s boss" ticks by) |
 | Chat chips | Chat | offered by place and form (SU-11); the prompts ask the AI, nothing is read for them |
 | Lives, rings held | the Save counters, in a town | read live |
 | Lives | the Save counters, in an action stage | read live |
@@ -271,7 +277,10 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   Holoska against Chun-nan, so no part says which came before); what the medals open in this
   version (the sources disagree); a person's first meeting where fewer than three sources place
   it (Amy Rose's is drawn with Spagonia's, Tails' and Professor Pickle's too).
-- **Not shown:** the bosses in Ref (who is fought is a spoiler, as in Missions). A map outside the towns (entrances, labs, action stages, missions, bosses), and
+- **Not shown:** in Ref's Bosses, a boss's tip (the fights differ between this release and the
+  Wii's, whose guides alone give them), the Tornado Defense's machine (only the Sonic Wiki Zone
+  names it), the last battle's two forms (the story's last part tells the last battle), and
+  a boss before it's beaten, below spoiler level 3 (no flag says it was reached). A map outside the towns (entrances, labs, action stages, missions, bosses), and
   the player's place there: the chain to the player was only checked in a town, so it's read
   only in a town. The medals of each action stage, but in the counts (the
   whole game's and a checked country's; they have no map). Mazuri's, Shamar's, Empire City's and

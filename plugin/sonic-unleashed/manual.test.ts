@@ -10,9 +10,9 @@ import {
 import { describe, expect, it } from 'vitest';
 import { SU_BOOL_FLAG_COUNT, SU_COUNTRY_FLAGS, SU_EGGMANLAND_FLAGS, SU_VISITED_WORLD_MAP_FLAG } from './flags.js';
 import { SU_STORY_ORDER, SU_STORY_REACH, SU_STORY_SECTION_ID, storyEntryId } from './manual.js';
-import { SU_ENEMIES, SU_HOW_TO_PLAY, SU_PEOPLE, type SuStoryStage } from './manual-text.js';
+import { SU_BOSSES, SU_ENEMIES, SU_HOW_TO_PLAY, SU_PEOPLE, type SuStoryStage } from './manual-text.js';
 import { suPack } from './pack.js';
-import { SU_COUNTRIES } from './places.js';
+import { SU_COUNTRIES, SU_PLACES } from './places.js';
 
 const cat = suPack.catalogue;
 const section = (id: string) => {
@@ -64,22 +64,23 @@ const views = (e: ReferenceEntry, s: GameState) => {
 };
 
 /* every text the Ref draws: section titles and intros, entries' titles, lines and rows */
-const ALL_TEXT = cat.reference.flatMap(s => [
+const textOf = (sections: typeof cat.reference) => sections.flatMap(s => [
     s.title,
     s.intro ?? '',
     ...s.entries.flatMap(e => [e.title, e.summary ?? '', e.where ?? '', ...(e.notes ?? []), ...(e.rows ?? []).flatMap(r => [r.label, r.detail])]),
 ]);
+const ALL_TEXT = textOf(cat.reference);
 
 const flag = (index: number): Condition => ({ bit: { set: 'flags', index, mask: 1 } });
 
 describe("SU-18: Ref reads like the game's manual", () => {
-    it('SU-18: ends in a manual’s order: backstory, story so far, characters, how to play, enemies', () =>
-        expect(cat.reference.map(s => s.id)).toEqual(['backstory', 'story_so_far', 'people', 'how_to_play', 'enemies']));
+    it('SU-18: ends in a manual’s order: backstory, story so far, characters, how to play, enemies, bosses', () =>
+        expect(cat.reference.map(s => s.id)).toEqual(['backstory', 'story_so_far', 'people', 'how_to_play', 'enemies', 'bosses']));
 
     it('SU-18: leaves no TODO in any entry', () => expect(ALL_TEXT.filter(t => /TODO/.test(t))).toEqual([]));
 
-    it('SU-18: gives every person and enemy a Where line and a one-line summary', () => {
-        for (const e of [...section('people').entries, ...section('enemies').entries]) {
+    it('SU-18: gives every person, enemy and boss a Where line and a one-line summary', () => {
+        for (const e of [...section('people').entries, ...section('enemies').entries, ...section('bosses').entries]) {
             expect(e.where, e.id).toBeTruthy();
             expect(e.summary, e.id).toMatch(/^[^\n]{1,80}$/);
         }
@@ -130,7 +131,7 @@ describe('SU-19: the story so far opens country by country', () => {
             expect(reveal(e, title), e.id).toBe('unknown');
             expect(views(e, title).slice(0, 2), e.id).not.toContain('shown');
         }
-        for (const e of [...section('enemies').entries, ...section('people').entries.filter(p => p.revealWhen)])
+        for (const e of [...section('enemies').entries, ...section('bosses').entries, ...section('people').entries.filter(p => p.revealWhen)])
             expect(views(e, title).slice(0, 2), e.id).not.toContain('shown');
     });
 });
@@ -169,9 +170,18 @@ describe('SU-20: characters and enemies wait for the part they are first met in'
         for (const e of enemies) expect(views(e, before), e.id).toEqual(['withheld', 'masked', 'shown']);
     });
 
-    it('SU-20: names no boss, as Missions says only "<country>’s boss"', () => {
-        const BOSSES = /Egg Beetle|Dark Moray|Egg Devil Ray|Dark Gaia Phoenix|Dark Guardian|Egg Lancer|Egg Dragoon|Perfect Dark Gaia/i;
-        expect(ALL_TEXT.filter(t => BOSSES.test(t))).toEqual([]);
+    it('SU-20: names a boss nowhere but its own Bosses entry, as Missions says only "<country>’s boss"', () => {
+        const BOSSES = /Egg Beetle|Dark Moray|Egg Devil Ray|Dark Gaia Phoenix|Dark Guardian|Egg Lancer|Egg Dragoon|Perfect Dark Gaia|Egg Cauldron/i;
+        expect(textOf(cat.reference.filter(s => s.id !== 'bosses')).filter(t => BOSSES.test(t))).toEqual([]);
+        /* the section's own heading and intro are drawn at every level */
+        expect([section('bosses').title, section('bosses').intro ?? ''].filter(t => BOSSES.test(t))).toEqual([]);
+        expect(cat.missions.map(m => m.title).filter(t => BOSSES.test(t))).toEqual([]);
+        expect((cat.chips ?? []).flatMap(c => [c.label, c.prompt]).filter(t => BOSSES.test(t))).toEqual([]);
+        expect([...SU_PLACES.values()].map(p => p.name).filter(t => BOSSES.test(t))).toEqual([]);
+        for (const e of section('bosses').entries) {
+            const others = SU_BOSSES.filter(b => `boss_${b.id}` !== e.id).map(b => b.title);
+            expect(textOf([{ ...section('bosses'), title: '', intro: '', entries: [e] }]).filter(t => others.some(o => t.includes(o))), e.id).toEqual([]);
+        }
     });
 
     /* a twist may be told only in a part at or after the one it happens in: an entry's part is its
@@ -193,6 +203,8 @@ describe('SU-20: characters and enemies wait for the part they are first met in'
             ...SU_STORY_ORDER.map((stage, i) => ({ id: stage, stage, text: JSON.stringify(story[i]) })),
             ...SU_PEOPLE.map(p => ({ id: p.id, stage: p.metIn, text: JSON.stringify(p) })),
             ...SU_ENEMIES.map(x => ({ id: x.id, stage: 'last-battle' as const, text: JSON.stringify(x) })),
+            /* a boss's entry opens with its own clear, in its country's part */
+            ...SU_BOSSES.map(b => ({ id: b.id, stage: b.stage, text: JSON.stringify(b) })),
         ];
         expect(parts.filter(p => t.word.test(p.text) && at(p.stage) < at(t.from)).map(p => p.id)).toEqual([]);
     });
@@ -245,4 +257,59 @@ describe('SU-21: how to play names the Xbox 360’s buttons', () => {
     /* the buttons only the moves the sources don't agree on use (README, Limitations) */
     it('SU-21: names no button that only a left-out move uses', () =>
         expect(howText.filter(t => /\b(Y|LB|RB|LT|RT|Start)\b/.test(t))).toEqual([]));
+});
+
+describe('SU-22: the bosses are named once beaten', () => {
+    const bosses = section('bosses').entries;
+    /* each boss's country (or Eggmanland) and who fights it, as the Sonic Wiki Zone's table and the
+     * GameFAQs guides agree (manual-text.ts) */
+    it('SU-22: names each boss with its country and who fights it', () =>
+        expect(bosses.map(e => [e.title, e.where])).toEqual([
+            ['Egg Devil Ray', 'Spagonia, by day: Sonic fights it.'],
+            ['Egg Beetle', 'Mazuri, by day: Sonic fights it.'],
+            ['Dark Moray', 'Holoska, by night: the Werehog fights it.'],
+            ['Dark Gaia Phoenix', 'Chun-nan, by night: the Werehog fights it.'],
+            ['Dark Guardian', 'Shamar, by night: the Werehog fights it.'],
+            ['Egg Lancer', 'Adabat, by day: Sonic fights it.'],
+            ['Egg Dragoon', 'Eggmanland, by night: the Werehog fights it.'],
+        ]));
+
+    /* the game's flags have a boss clear for these countries alone (Apotos and Empire City none) */
+    it('SU-22: gives one boss to each country with a boss flag, and one to Eggmanland, in the story’s order', () => {
+        const withBoss = COUNTRY_IDS.filter(id => {
+            const key = SU_COUNTRIES.find(c => c.place.id === id)?.key;
+            return key !== undefined && SU_COUNTRY_FLAGS[key]?.boss !== undefined;
+        });
+        expect(SU_BOSSES.map(b => b.stage)).toEqual([...withBoss, 'eggmanland']);
+        expect([...SU_BOSSES.map(b => b.stage)].sort((a, b) => SU_STORY_ORDER.indexOf(a) - SU_STORY_ORDER.indexOf(b))).toEqual(
+            SU_BOSSES.map(b => b.stage),
+        );
+    });
+
+    /* written out, so the test doesn't share the code's lookup: Spagonia's, Mazuri's, Holoska's,
+     * Chun-nan's, Shamar's, Adabat's and Eggmanland's boss clears in flags.ts */
+    it('SU-22: holds each boss back until its own clear flag is set', () => {
+        expect([165, 106, 177, 118, 189, 141, 201]).toEqual([
+            ...['EU', 'Africa', 'Snow', 'China', 'Petra', 'Beach'].map(k => SU_COUNTRY_FLAGS[k]?.boss),
+            SU_EGGMANLAND_FLAGS.boss,
+        ]);
+        expect(bosses.map(e => e.revealWhen)).toEqual([165, 106, 177, 118, 189, 141, 201].map(flag));
+    });
+
+    it('SU-22: gives no boss a tip (the releases’ fights differ)', () => {
+        for (const e of bosses) expect([e.notes, e.rows], e.id).toEqual([undefined, undefined]);
+    });
+
+    it('SU-22: with every country and Eggmanland open and no boss beaten, draws each boss as "?" at level 2, at level 1 not at all', () => {
+        const open = save([SU_VISITED_WORLD_MAP_FLAG, ...COUNTRY_IDS.map(openOf), SU_EGGMANLAND_FLAGS.open]);
+        for (const e of bosses) expect(views(e, open), e.id).toEqual(['withheld', 'masked', 'shown']);
+    });
+
+    it.each(SU_BOSSES.map((b, i) => [b.id, i] as const))('SU-22: names %s once its fight is beaten, and no other boss', (_, i) => {
+        const e = bosses[i];
+        if (!e?.revealWhen || !('bit' in e.revealWhen)) throw new Error('no bit reveal');
+        const s = save([SU_VISITED_WORLD_MAP_FLAG, ...COUNTRY_IDS.map(openOf), SU_EGGMANLAND_FLAGS.open, e.revealWhen.bit.index]);
+        expect(bosses.map(x => reveal(x, s))).toEqual(bosses.map((_, k) => (k === i ? 'met' : 'unmet')));
+        expect(views(e, s)).toEqual(['shown', 'shown', 'shown']);
+    });
 });

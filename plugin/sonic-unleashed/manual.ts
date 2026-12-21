@@ -1,12 +1,12 @@
 import type { Condition, ReferenceEntry, ReferenceSection } from '@gameslate/sdk';
 import { SU_COUNTRY_FLAGS, SU_EGGMANLAND_FLAGS, SU_FLAG_SET } from './flags.js';
-import { SU_BACKSTORY, SU_ENEMIES, SU_HOW_TO_PLAY, SU_PEOPLE, SU_STORY, type SuStoryStage } from './manual-text.js';
+import { SU_BACKSTORY, SU_BOSSES, SU_ENEMIES, SU_HOW_TO_PLAY, SU_PEOPLE, SU_STORY, type SuBoss, type SuStoryStage } from './manual-text.js';
 import { SU_COUNTRIES } from './places.js';
 
 /*
  * The Ref page read like a game's manual (the maintainer, 2026-12-21: "think of [the Ref page] a
  * little like the manuals that used to come with some games"): the backstory, the story so far,
- * the characters, how to play and the enemies. The text is manual-text.ts; this file says when
+ * the characters, how to play, the enemies and the bosses. The text is manual-text.ts; this file says when
  * each entry is safe to show, from the game's own flags (flags.ts): a country's part of the story,
  * and the people and enemies first met there, once the country opens on the globe.
  */
@@ -70,6 +70,30 @@ const withReveal = (c: Condition | undefined) => (c ? { revealWhen: c } : {});
  */
 export const SU_ENEMIES_REACH: Condition | undefined = reachOf('last-battle');
 
+/*
+ * A boss is named once the game sets its clear flag: no flag says a boss was reached, and who is
+ * fought is the spoiler Missions keeps back ("<country>'s boss"). Below spoiler level 3 it is a
+ * "?" until then, which the Reveal button opens for a player stuck in the fight.
+ */
+function bossFlag(stage: SuBoss['stage']): number {
+    if (stage === 'eggmanland') return SU_EGGMANLAND_FLAGS.boss;
+    const country = SU_COUNTRIES.find(c => c.place.id === stage);
+    const boss = country ? SU_COUNTRY_FLAGS[country.key]?.boss : undefined;
+    /* SU_BOSSES names only countries with a boss flag (manual.test.ts): a miss is a typo */
+    if (boss === undefined) throw new Error(`sonic-unleashed: no boss flag for ${stage}`);
+    return boss;
+}
+
+function bossWhere({ stage, form }: SuBoss): string {
+    const place = stage === 'eggmanland' ? 'Eggmanland' : SU_COUNTRIES.find(c => c.place.id === stage)?.place.name;
+    /* bossFlag has already found the country */
+    if (place === undefined) throw new Error(`sonic-unleashed: no place ${stage}`);
+    return form === 'day' ? `${place}, by day: Sonic fights it.` : `${place}, by night: the Werehog fights it.`;
+}
+
+/** When each boss is named: its own clear flag. */
+export const bossReach = (b: SuBoss): Condition => flag(bossFlag(b.stage));
+
 export const SU_STORY_SECTION_ID = 'story_so_far';
 export const storyEntryId = (stage: SuStoryStage) => `story_${stage}`;
 
@@ -115,6 +139,12 @@ export function manualSections(): ReferenceSection[] {
             })),
         },
         { id: 'enemies', title: 'Enemies', intro: 'Named once you reach the last battle, as the game keeps no record of the enemies you meet.', entries: enemies },
+        {
+            id: 'bosses',
+            title: 'Bosses',
+            intro: 'Each is named once you have beaten it, as the game keeps no record of reaching one.',
+            entries: SU_BOSSES.map(b => ({ id: `boss_${b.id}`, title: b.title, summary: b.summary, where: bossWhere(b), revealWhen: bossReach(b) })),
+        },
     ];
 }
 

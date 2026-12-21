@@ -1,7 +1,7 @@
 /*
  * The Ref manual's text (manual.ts wires when each entry shows), in our own words from the
  * sources the commit names; `gameslate-plugin overlap` finds no run of 6 or more words shared with
- * them. Names of characters, places and enemies only; no game text.
+ * them. Names of characters, places, enemies and bosses only; no game text.
  *
  * The controls are the Xbox 360's, each row a button that two Xbox 360 sources (StrategyWiki's
  * controls page and the Sonic Wiki Zone's) name alike and the PlayStation 3 manual puts on the
@@ -44,6 +44,16 @@ export interface SuEnemy {
     readonly summary: string;
     readonly where: string;
     readonly notes?: readonly string[];
+}
+
+/** A boss: named once its clear flag is set (manual.ts). `stage` is the country (or Eggmanland)
+ * whose boss it is, `form` who fights it there: Sonic by day, the Werehog by night. */
+export interface SuBoss {
+    readonly id: string;
+    readonly title: string;
+    readonly stage: Extract<SuStoryStage, 'spagonia' | 'mazuri' | 'holoska' | 'chun-nan' | 'shamar' | 'adabat' | 'eggmanland'>;
+    readonly form: 'day' | 'night';
+    readonly summary: string;
 }
 
 export interface SuHowTo {
@@ -276,6 +286,64 @@ export const SU_ENEMIES: readonly SuEnemy[] = [
         title: 'Thunder Bat',
         summary: 'A green bat whose lightning leaves you dazed.',
         where: 'By night.',
+    },
+];
+
+/*
+ * Each country's boss, and Eggmanland's: the name, the country and who fights it, where the Sonic
+ * Wiki Zone's table (this release, on Xbox 360 and PS3) and the Wii release's GameFAQs
+ * guides (angnix's boss tips, kylohk's stage lists) agree. The fights themselves differ between
+ * the releases, so no tip is given (README, Limitations).
+ */
+export const SU_BOSSES: readonly SuBoss[] = [
+    {
+        id: 'egg-devil-ray',
+        title: 'Egg Devil Ray',
+        stage: 'spagonia',
+        form: 'day',
+        summary: 'An Eggman machine named after the great ray of the sea.',
+    },
+    {
+        id: 'egg-beetle',
+        title: 'Egg Beetle',
+        stage: 'mazuri',
+        form: 'day',
+        summary: 'An Eggman machine whose claws try to pinch Sonic.',
+    },
+    {
+        id: 'dark-moray',
+        title: 'Dark Moray',
+        stage: 'holoska',
+        form: 'night',
+        summary: 'A great eel-like beast.',
+    },
+    {
+        id: 'dark-gaia-phoenix',
+        title: 'Dark Gaia Phoenix',
+        stage: 'chun-nan',
+        form: 'night',
+        summary: 'A great bird wrapped in flames.',
+    },
+    {
+        id: 'dark-guardian',
+        title: 'Dark Guardian',
+        stage: 'shamar',
+        form: 'night',
+        summary: 'A hulking brute that swings a heavy weapon.',
+    },
+    {
+        id: 'egg-lancer',
+        title: 'Egg Lancer',
+        stage: 'adabat',
+        form: 'day',
+        summary: 'A tougher Eggman machine than the ones before it.',
+    },
+    {
+        id: 'egg-dragoon',
+        title: 'Egg Dragoon',
+        stage: 'eggmanland',
+        form: 'night',
+        summary: 'Eggman’s own war machine, waiting in his empire.',
     },
 ];
 
