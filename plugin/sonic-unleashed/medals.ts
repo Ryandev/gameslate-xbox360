@@ -48,7 +48,15 @@ const COUNTRY_NUMBERS: Readonly<Record<string, number>> = {
  * the day 10 / night 1010 pattern Spagonia showed both of. Shamar's day record changed on one save
  * only, so it waits. Only these towns' pins tick; the others' are drawn unticked until runs check
  * them */
-const CHECKED_COUNTRIES: ReadonlySet<string> = new Set(['EU', 'Snow', 'Mykonos', 'China']);
+/** each checked country's evidence: the shared saves (README, Verification) its runs tied it on;
+ * the Xbox 360 route asks for two at least (medals.test.ts holds it) */
+export const SU_CHECKED_COUNTRY_SAVES: Readonly<Record<string, readonly string[]>> = {
+    EU: ['2023-07-15a', '2023-07-18-ec', 'near-end'],
+    Snow: ['2023-07-19', 'finished'],
+    Mykonos: ['near-end', '2023-07-18-ec'],
+    China: ['near-end', '2023-07-18-ec'],
+};
+const CHECKED_COUNTRIES: ReadonlySet<string> = new Set(Object.keys(SU_CHECKED_COUNTRY_SAVES));
 const RECORD_ID_PER_COUNTRY = 10000;
 const DAY_TOWN_STAGE = 10;
 const NIGHT_TOWN_STAGE = 1010;

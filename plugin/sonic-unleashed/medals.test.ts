@@ -1,6 +1,6 @@
 import { isPinCollected, type GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
-import { SU_MEDAL_PIN_RULES, SU_MEDAL_SET, SU_MEDAL_TOWNS } from './medals.js';
+import { SU_CHECKED_COUNTRY_SAVES, SU_MEDAL_PIN_RULES, SU_MEDAL_SET, SU_MEDAL_TOWNS } from './medals.js';
 
 const at = (locationId: string, medals: number[]): GameState => ({
     phase: 'in_stage',
@@ -78,6 +78,11 @@ describe('the town medal records (SU-14)', () => {
         for (const unchecked of ['mazuri', 'shamar', 'empire-city', 'adabat'])
             expect(isPinCollected(pin('moon-medal-0'), SU_MEDAL_PIN_RULES, at(unchecked, medals)), unchecked).toBe(false);
         expect(isPinCollected(pin('moon-medal-0'), SU_MEDAL_PIN_RULES, at('holoska', medals))).toBe(true);
+    });
+
+    it('ticks a country only on evidence from two shared saves or more (the Xbox 360 route)', () => {
+        for (const [country, saves] of Object.entries(SU_CHECKED_COUNTRY_SAVES))
+            expect(new Set(saves).size, country).toBeGreaterThanOrEqual(2);
     });
 
     /* the runs' pickups on two saves each (README, Verification): the player's position written onto
