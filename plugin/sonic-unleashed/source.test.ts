@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { SU_PLAYER as P, SU_SAVE as V, SU_SYMBOLS as S } from './addresses.js';
+import { SU_FLAGS as F, SU_PLAYER as P, SU_SAVE as V, SU_SYMBOLS as S } from './addresses.js';
 import { SU_ALL_GROUPS, type SuEvidenceGroup } from './evidence.js';
-import { fakeSuMemory, fakeSuRam, SAVE_DATA, yawQuaternion, type FakeSu } from './fixtures/fake-ram.js';
+import {
+    FLAG_OBJECT_AT,
+    FLAG_RECORDS_FAR,
+    flagEntryAt,
+    flagRecordAt,
+    fakeSuMemory,
+    fakeSuRam,
+    SAVE_DATA,
+    yawQuaternion,
+    type FakeSu,
+} from './fixtures/fake-ram.js';
 import { headingOf, readSuRaw, suSource, suState } from './source.js';
 
 const raw = (values: FakeSu) => {
@@ -14,7 +24,8 @@ const stateOf = (values: FakeSu, tracked: ReadonlySet<SuEvidenceGroup> = SU_ALL_
 
 describe('readSuRaw', () => {
     it('reads the stage name and the save data through their chains', () => {
-        const read = raw({ stage: 'Town_EuropeanCity_Night', lives: 5, rings: 7778, rotation: [0.125, 0.5, -0.25, 0.75], position: [12, 0.25, -40] });
+        const { flags, ...read } = raw({ stage: 'Town_EuropeanCity_Night', lives: 5, rings: 7778, rotation: [0.125, 0.5, -0.25, 0.75], position: [12, 0.25, -40] });
+        expect(flags).toHaveLength(547);
         expect(read).toEqual({
             stage: 'Town_EuropeanCity_Night',
             stageMade: true,
@@ -320,9 +331,10 @@ describe('the player in a town (SU-09)', () => {
         const read = readSuRaw(fakeSuMemory(fakeSuRam({ stage: 'Town_EuropeanCity_Night', ...values }), logged));
         if (!read) throw new Error('no read');
         expect(read.player).toBeNull();
-        expect(logged).toHaveLength(1);
-        expect(logged[0]).toMatch(/^sonic-unleashed: no position: /);
-        expect(logged[0]).toMatch(problem);
+        const said = logged.filter(line => !line.includes('no progress shown'));
+        expect(said).toHaveLength(1);
+        expect(said[0]).toMatch(/^sonic-unleashed: no position: /);
+        expect(said[0]).toMatch(problem);
         const state = suState(read, 1, SU_ALL_GROUPS);
         expect(state).toMatchObject({ phase: 'in_stage', locationId: 'spagonia', position: null, variant: 'night' });
         expect(state.counters).toEqual({ lives: 6, rings: 7919 });
@@ -377,5 +389,125 @@ describe('suSource', () => {
         expect(session?.poll()).toMatchObject({ locationId: 'spagonia' });
         const empty = suSource.createSession(fakeSuMemory(new Map()));
         expect(empty?.poll()).toBeNull();
+    });
+});
+
+/* positions in the bool flags (flags.ts): the World Map visited, Apotos and Spagonia open,
+ * Spagonia visited, Spagonia's day stage cleared, Eggmanland open, and one near the end */
+const SAVE_FLAGS = { 0: 1, 61: 1, 63: 1, 241: 1, 163: 1, 67: 1, 546: 1 };
+
+describe('the flags (SU-12, SU-13)', () => {
+    it('SU-12: reads every bool flag by its position, through its record', () => {
+        const flags = raw({ flags: SAVE_FLAGS }).flags;
+        expect(flags).toHaveLength(547);
+        expect(flags?.flatMap((v, i) => (v === 1 ? [i] : []))).toEqual([0, 61, 63, 67, 163, 241, 546]);
+    });
+
+    it('SU-12, SU-13: streams them as a flag set and counts the countries open and towns visited, on the World Map', () => {
+        const state = stateOf({ stage: null, flags: SAVE_FLAGS });
+        expect(state).toMatchObject({ phase: 'menu', locationId: 'world-map' });
+        expect(state.flagSets?.['flags']?.[163]).toBe(1);
+        expect(state.flagSets?.['flags']?.[164]).toBe(0);
+        expect(state.counters).toEqual({ 'countries-open': 3, 'towns-visited': 1 });
+    });
+
+    it('SU-12: adds them to what a town shows of the save', () => {
+        const state = stateOf({ stage: 'Town_EuropeanCity', flags: SAVE_FLAGS, lives: 5, rings: 10 });
+        expect(state.counters).toEqual({ lives: 5, rings: 10, 'countries-open': 3, 'towns-visited': 1 });
+        expect(state.flagSets?.['flags']).toHaveLength(547);
+    });
+
+    it("SU-12: streams them in a stage the pack doesn't name too", () => {
+        const state = stateOf({ stage: 'ActD_Somewhere', flags: SAVE_FLAGS });
+        expect(state).toMatchObject({ locationId: 'elsewhere', counters: { 'countries-open': 3, 'towns-visited': 1 } });
+        expect(state.flagSets?.['flags']).toHaveLength(547);
+    });
+
+    it('SU-12: shows none while the save has not been to the World Map (a blank save: unknown, not nothing cleared)', () => {
+        const logged: string[] = [];
+        const read = readSuRaw(fakeSuMemory(fakeSuRam({ stage: null, flags: { ...SAVE_FLAGS, 0: 0 } }), logged));
+        if (!read) throw new Error('no read');
+        expect(read.flags).toHaveLength(547);
+        expect(logged).toEqual(['sonic-unleashed: no progress shown: the save has not been to the World Map']);
+        const state = suState(read, 1, SU_ALL_GROUPS);
+        expect(state).toMatchObject({ phase: 'menu', locationId: 'world-map' });
+        expect(state).not.toHaveProperty('flagSets');
+        expect(state).not.toHaveProperty('counters');
+    });
+
+    it.each([
+        ['on the title', { stage: null, worldMapFlag: 0 }],
+        ['while the save data is not made', { stage: null, pointers: { save: 0 } }],
+        ['while the stage name is not made', { pointers: { docMember: 0 } }],
+    ] as const)('SU-12: reads none %s, nor needs to', (_, values) => {
+        const ram = fakeSuRam({ ...values, flags: SAVE_FLAGS });
+        for (let i = 0; i < 4; i++) ram.delete(F.static + i);
+        const read = readSuRaw(fakeSuMemory(ram));
+        expect(read).not.toBeNull();
+        expect(read).not.toHaveProperty('flags');
+        expect(suState(read ?? raw({}), 1, SU_ALL_GROUPS)).not.toHaveProperty('flagSets');
+    });
+
+    it('SU-12: reads none while the progress is not tracked, and shows none', () => {
+        const ram = fakeSuRam({ flags: SAVE_FLAGS });
+        for (let i = 0; i < 4; i++) ram.delete(F.static + i);
+        const tracked = new Set<SuEvidenceGroup>(['lives', 'rings', 'form', 'position']);
+        const read = readSuRaw(fakeSuMemory(ram), tracked);
+        expect(read).not.toHaveProperty('flags');
+        expect(suState(raw({ flags: SAVE_FLAGS }), 1, tracked)).not.toHaveProperty('flagSets');
+        expect(suState(raw({ flags: SAVE_FLAGS }), 1, tracked).counters).toEqual({ lives: 6, rings: 7919 });
+    });
+
+    it.each([
+        ['a flag object off the heap', { pointers: { flags: 0x7f800000 } }, /the flag object 0x7f800000 isn't a guest heap address/],
+        ['no flag object (0)', { pointers: { flags: 0 } }, /the flag object 0x0 isn't a guest heap address/],
+        ['no vector (0)', { pointers: { flagBegin: 0 } }, /the bool flags at 0x0 to .* aren't the disc's 547/],
+        ['a vector off the heap', { pointers: { flagBegin: 0x1000 } }, /the bool flags at 0x1000 to .* aren't the disc's 547/],
+        ['a vector of another length', { flagCount: 546 }, /the bool flags at 0x4220a5e0 to 0x4220b6f0 aren't the disc's 547/],
+        ['a record off the heap', { flagRecords: { 300: 0x7f900000 } }, /flag 300's record 0x7f900000 isn't a guest heap address/],
+        ['a value that is no bool', { flags: { ...SAVE_FLAGS, 200: 2 } }, /flag 200 holds 2, not 0 or 1/],
+        ['a record in the first stretch that can not be read', { unmapped: [flagRecordAt(0) + 4] }, /the flag records at 0x[0-9a-f]+ \(\d+ bytes\) can't be read/],
+        ['a record in the far stretch that can not be read', { unmapped: [flagRecordAt(546) + 4] }, /the flag records at 0x[0-9a-f]+ \(\d+ bytes\) can't be read/],
+    ] as const)('SU-12: says %s, and loses only the flags: the place and counters stay', (_, values, problem) => {
+        const logged: string[] = [];
+        const { unmapped = [], ...rest } = values as FakeSu & { unmapped?: number[] };
+        const ram = fakeSuRam({ flags: SAVE_FLAGS, ...rest });
+        for (const at of unmapped) ram.delete(at);
+        const read = readSuRaw(fakeSuMemory(ram, logged));
+        if (!read) throw new Error('no read');
+        expect(read.flags).toBeNull();
+        expect(logged).toHaveLength(1);
+        expect(logged[0]).toMatch(/^sonic-unleashed: no flags: /);
+        expect(logged[0]).toMatch(problem);
+        const state = suState(read, 1, SU_ALL_GROUPS);
+        expect(state).toMatchObject({ phase: 'in_stage', locationId: 'spagonia', variant: 'night' });
+        expect(state.counters).toEqual({ lives: 6, rings: 7919 });
+        expect(state).not.toHaveProperty('flagSets');
+    });
+
+    it.each([
+        ['the flag object', F.static],
+        ["the vector's end", FLAG_OBJECT_AT + F.boolEnd],
+        ["a flag's entry in the vector", flagEntryAt(546) + 3],
+    ])('SU-12: is null while %s can not be read', (_, at) => {
+        const ram = fakeSuRam({ flags: SAVE_FLAGS });
+        ram.delete(at);
+        expect(readSuRaw(fakeSuMemory(ram))).toBeNull();
+    });
+
+    it('SU-12: reads the records a few at a time, never the memory between two stretches', () => {
+        const ram = fakeSuRam({ flags: SAVE_FLAGS });
+        const memory = fakeSuMemory(ram);
+        const reads: (readonly [number, number])[] = [];
+        const read = memory.read.bind(memory);
+        memory.read = (address, length) => {
+            reads.push([Number(address), length]);
+            return read(address, length);
+        };
+        expect(readSuRaw(memory)?.flags).toHaveLength(547);
+        /* the static, the vector's ends, the vector, then the records' values in spans */
+        expect(reads.length).toBeLessThan(40);
+        const nearEnd = flagRecordAt(0) + 8;
+        expect(reads.filter(([at, length]) => at < FLAG_RECORDS_FAR && at + length > nearEnd)).toEqual([]);
     });
 });

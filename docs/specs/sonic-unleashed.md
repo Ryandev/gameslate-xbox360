@@ -47,3 +47,13 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
   and none on the title, an entrance, a boss or a stage not named yet. Known gap: until the
   game's flag can tell them apart, the title's Continue menu and every load after the title read
   as the World Map and offer "Where next?". (step 5, 2026-12-20)
+- **SU-12** Missions lists each country's day stage, night stage and boss (where it has one,
+  and Spagonia's first Tornado Defense), by country, each cleared or not as the game's own flag
+  for it says, read live from the game's flags (by their place in the disc's flag list, the way
+  the game's code reads them); a country's stages stay back until it's open on the globe; with
+  no flags read, or before the save has been to the World Map, nothing shows as not cleared
+  (unknown). The globe panel's own counts aren't shown until they're understood. (the lead's
+  step 4, 2026-12-20/21, from runs su5 and su6)
+- **SU-13** Inventory's Progress shows how many countries are open and towns visited, counted
+  from the same flags, each opening its list (the nine, Eggmanland's included), a name kept
+  back until its country opens; the AI is told both counts. (step 4, 2026-12-21)

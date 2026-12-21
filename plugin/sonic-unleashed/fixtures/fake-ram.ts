@@ -2,11 +2,13 @@ import { Bytes } from '@gameslate/sdk';
 import type { GameMemory } from '@gameslate/sdk/plugin';
 import {
     SU_CHAIN as C,
+    SU_FLAGS as F,
     SU_GAME_DOCUMENT as G,
     SU_PLAYER as P,
     SU_SAVE as V,
     SU_SYMBOLS as S,
 } from '../addresses.js';
+import { SU_BOOL_FLAG_COUNT } from '../flags.js';
 import { SU_DISC_BUILD } from '../source.js';
 
 /* Hand-made guest memory for tests: the statics, the objects their chains reach and the fields
@@ -23,6 +25,24 @@ const STAGE_TEXT = 0x42290000;
 const PLAYER_FIRST = 0x40080000;
 const PLAYER_SECOND = 0x42300000;
 const PLAYER_NODE = 0x42528580;
+const FLAG_OBJECT = 0x40095bb0;
+const FLAG_VECTOR = 0x4220a5e0;
+/* the flags' records: most in one stretch of the heap, last first (so a read has to sort them),
+ * the rest in a second stretch far from it, with nothing mapped between the two */
+export const FLAG_RECORDS = 0x4012c000;
+export const FLAG_RECORDS_FAR = 0x40300000;
+const FLAG_RECORDS_NEAR_COUNT = 400;
+const FLAG_RECORD_STRIDE = 0x40;
+const FLAG_RECORD_FAR_STRIDE = 0x30;
+/** Where the hand-made memory keeps flag `index`'s record. */
+export const flagRecordAt = (index: number): number =>
+    index < FLAG_RECORDS_NEAR_COUNT
+        ? FLAG_RECORDS + (FLAG_RECORDS_NEAR_COUNT - 1 - index) * FLAG_RECORD_STRIDE
+        : FLAG_RECORDS_FAR + (index - FLAG_RECORDS_NEAR_COUNT) * FLAG_RECORD_FAR_STRIDE;
+/** The flag vector's entry for flag `index`. */
+export const flagEntryAt = (index: number): number => FLAG_VECTOR + index * F.entryBytes;
+export const FLAG_OBJECT_AT = FLAG_OBJECT;
+
 /* the save data's word the game's debug table names EvilLevelAttack */
 const SU_STRENGTH_LEVEL = 0x85bc;
 
@@ -42,9 +62,19 @@ export interface FakeSu {
     position?: readonly [number, number, number];
     /** the player node's first word (its vtable) */
     nodeVtable?: number;
+    /** the bool flags' values by position (the rest 0); none set by default, so the save hasn't
+     * been to the World Map and the pack shows no progress */
+    flags?: Readonly<Record<number, number>>;
+    /** how many records the flag vector holds (its end word) */
+    flagCount?: number;
+    /** a record pointer to put in the flag vector at a position */
+    flagRecords?: Readonly<Record<number, number>>;
     /** a pointer word to put in place of one the chain holds */
     pointers?: Partial<
-        Record<'app' | 'member' | 'parameter' | 'save' | 'doc' | 'docMember' | 'text' | 'player' | 'playerSecond' | 'node', number>
+        Record<
+            'app' | 'member' | 'parameter' | 'save' | 'doc' | 'docMember' | 'text' | 'player' | 'playerSecond' | 'node' | 'flags' | 'flagBegin',
+            number
+        >
     >;
 }
 
@@ -89,7 +119,26 @@ export function fakeSuRam(values: FakeSu = {}): Map<number, number> {
         f.setFloat32(0, v);
         word(PLAYER_NODE + P.transform + i * 4, f.getUint32(0));
     });
+    putFlags(ram, values, word);
     return ram;
+}
+
+/* the flag object, its vector of records and each record: the heap between a stretch's records
+ * is mapped (filler), as the game's is */
+function putFlags(ram: Map<number, number>, values: FakeSu, word: (address: number, value: number) => void) {
+    const p = values.pointers ?? {};
+    word(F.static, p.flags ?? FLAG_OBJECT);
+    const begin = p.flagBegin ?? FLAG_VECTOR;
+    word(FLAG_OBJECT + F.boolBegin, begin);
+    word(FLAG_OBJECT + F.boolEnd, begin + (values.flagCount ?? SU_BOOL_FLAG_COUNT) * F.entryBytes);
+    for (let a = FLAG_RECORDS; a < FLAG_RECORDS + FLAG_RECORDS_NEAR_COUNT * FLAG_RECORD_STRIDE; a++) ram.set(a, 0xcd);
+    for (let a = FLAG_RECORDS_FAR; a < flagRecordAt(SU_BOOL_FLAG_COUNT); a++) ram.set(a, 0xcd);
+    for (let i = 0; i < SU_BOOL_FLAG_COUNT; i++) {
+        word(flagEntryAt(i), values.flagRecords?.[i] ?? flagRecordAt(i));
+        word(flagEntryAt(i) + 4, 0x4012c9b0);
+        word(flagRecordAt(i), 2);
+        word(flagRecordAt(i) + 4, (values.flags?.[i] ?? 0) << 24);
+    }
 }
 
 /** A GameMemory over `ram`, as the core hands a plugin the Xbox 360's guest: a read of any byte

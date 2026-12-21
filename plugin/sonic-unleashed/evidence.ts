@@ -16,17 +16,20 @@ export const SU_EVIDENCE_GROUPS = [
     'form',
     /* the player's place and heading in a town, on its map */
     'position',
+    /* the game's flags: stage clears, countries open, towns visited (Missions, Progress) */
+    'progress',
 ] as const;
 
 export type SuEvidenceGroup = (typeof SU_EVIDENCE_GROUPS)[number];
 
-/* the README's Verification: the shared-save runs of 2026-12-14, and for the position r15 to
- * r18 (2026-12-20) */
+/* the README's Verification: the shared-save runs of 2026-12-14, for the position r15 to r18
+ * (2026-12-20), and for the flags su5 and su6 (2026-12-20; no change in play seen yet: Caveats) */
 export const SU_TRACKED: ReadonlySet<SuEvidenceGroup> = new Set<SuEvidenceGroup>([
     'lives',
     'rings',
     'form',
     'position',
+    'progress',
 ]);
 
 /** Every group on: for decoder tests, and for the evidence runs that will lift them. */

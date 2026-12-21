@@ -1,5 +1,7 @@
 import { themeFromSeeds, type Catalogue, type GamePack, type GameState } from '@gameslate/sdk';
 import { SU_CHIPS } from './chips.js';
+import { SU_FLAG_SET } from './flags.js';
+import { SU_MISSION_SECTIONS, SU_MISSIONS, SU_PROGRESS_SETS } from './progress.js';
 import { SU_PLACES, type SuForm } from './places.js';
 import { SU_GAME_ID } from './source.js';
 
@@ -14,9 +16,13 @@ const catalogue: Catalogue = {
     counters: [
         { id: 'lives', label: 'Lives' },
         { id: 'rings', label: 'Rings held' },
+        /* counted from the game's flags: the globe panel's own counts aren't understood yet
+         * (README, Limitations), so these are the pack's */
+        { id: 'countries-open', label: 'Countries open' },
+        { id: 'towns-visited', label: 'Towns visited' },
     ],
     variants: FORMS.map(id => ({ id, label: FORM_NAMES[id] })),
-    flagSets: [],
+    flagSets: [SU_FLAG_SET],
     inventoryLayouts: [
         /* the save's values: shown in a town or stage, where a save is always loaded */
         {
@@ -26,9 +32,18 @@ const catalogue: Catalogue = {
             counters: ['lives', 'rings'],
             hideMissing: true,
         },
+        /* the game's flags: shown once a save is loaded, each opening its checklist */
+        {
+            kind: 'counters',
+            id: 'progress',
+            title: 'Progress',
+            counters: ['countries-open', 'towns-visited'],
+            hideMissing: true,
+        },
     ],
-    missions: [],
-    collectibles: [],
+    missions: SU_MISSIONS,
+    missionSections: SU_MISSION_SECTIONS,
+    collectibles: SU_PROGRESS_SETS,
     reference: [],
     chips: SU_CHIPS,
     pinRules: [],
@@ -54,6 +69,8 @@ export function describeState(state: GameState): string[] {
         ...(form ? [`Playing as ${FORM_NAMES[form]}`] : []),
         ...(c['lives'] !== undefined ? [`${c['lives']} lives`] : []),
         ...(c['rings'] !== undefined ? [`${c['rings']} rings held`] : []),
+        ...(c['countries-open'] !== undefined ? [`${c['countries-open']} countries open`] : []),
+        ...(c['towns-visited'] !== undefined ? [`${c['towns-visited']} towns visited`] : []),
     ];
 }
 

@@ -5,12 +5,21 @@ import {
     STAGE_NAME_CHUNK_BYTES,
     STAGE_NAME_MAX_BYTES,
     SU_CHAIN as C,
+    SU_FLAGS as F,
     SU_GAME_DOCUMENT as G,
     SU_PLAYER as P,
     SU_SAVE as V,
     SU_SYMBOLS as S,
 } from './addresses.js';
 import { SU_TRACKED, type SuEvidenceGroup } from './evidence.js';
+import {
+    spansOf,
+    SU_BOOL_FLAG_COUNT,
+    SU_FLAG_SET,
+    SU_OPEN_FLAGS,
+    SU_VISITED_FLAGS,
+    SU_VISITED_WORLD_MAP_FLAG,
+} from './flags.js';
 import { findStage, SU_DAY_ROOM, SU_ELSEWHERE, SU_NIGHT_ROOM, SU_TITLE, SU_WORLD_MAP, type SuForm, type SuStageKind } from './places.js';
 
 export const SU_GAME_ID = 'sonic-unleashed';
@@ -34,6 +43,10 @@ export interface SuRaw {
      * it or the chain reads wrong (said in the plugin's log); read only in a town (the maps are
      * the towns') while the position is tracked, undefined elsewhere */
     readonly player?: SuPlayer | null;
+    /** every bool flag's value (0 or 1) by its position, or null while the game hasn't made them
+     * or they read wrong (said in the plugin's log); read past the title with a save loaded
+     * while the progress is tracked, undefined otherwise */
+    readonly flags?: readonly number[] | null;
 }
 
 export interface SuPlayer {
@@ -146,6 +159,76 @@ function readPlayer(memory: GameMemory): PlayerRead {
     return { kind: 'node', player };
 }
 
+type FlagsRead =
+    | { readonly kind: 'flags'; readonly flags: number[] }
+    | { readonly kind: 'wrong'; readonly problem: string }
+    | { readonly kind: 'unreadable' };
+
+/* records closer than this share a read (the runs saw them 16 to 112 bytes apart) */
+const FLAG_RECORD_GAP_BYTES = 0x200;
+const FLAG_READ_MAX_BYTES = 0x1000;
+
+/* The bool flags' values: the vector of records the flag object holds, then the byte each
+ * record holds (SU_FLAGS). */
+function readFlags(memory: GameMemory): FlagsRead {
+    const object = memory.read(BigInt(F.static), 4);
+    if (!object) return { kind: 'unreadable' };
+    const at = object.readUInt32BE(0);
+    /* no run saw either pointer 0 past the title with a save loaded: a 0 is a wrong read too */
+    if (!onGuestHeap(at)) return { kind: 'wrong', problem: `the flag object ${hex(at)} isn't a guest heap address` };
+    const ends = memory.read(BigInt(at + F.boolBegin), F.boolEnd + 4 - F.boolBegin);
+    if (!ends) return { kind: 'unreadable' };
+    const begin = ends.readUInt32BE(0);
+    const end = ends.readUInt32BE(F.boolEnd - F.boolBegin);
+    const count = (end - begin) / F.entryBytes;
+    if (!onGuestHeap(begin) || count !== SU_BOOL_FLAG_COUNT)
+        return { kind: 'wrong', problem: `the bool flags at ${hex(begin)} to ${hex(end)} aren't the disc's ${SU_BOOL_FLAG_COUNT}` };
+    const table = memory.read(BigInt(begin), count * F.entryBytes);
+    if (!table) return { kind: 'unreadable' };
+    const records = Array.from({ length: count }, (_, i) => table.readUInt32BE(i * F.entryBytes));
+    const offHeap = records.findIndex(r => !onGuestHeap(r));
+    if (offHeap >= 0) return { kind: 'wrong', problem: `flag ${offHeap}'s record ${hex(records[offHeap] ?? 0)} isn't a guest heap address` };
+    const values = new Map<number, number>();
+    const spans = spansOf(records.map(r => r + F.valueOffset), { bytes: 1, maxGap: FLAG_RECORD_GAP_BYTES, maxSpan: FLAG_READ_MAX_BYTES });
+    for (const span of spans) {
+        const bytes = memory.read(BigInt(span.start), span.length);
+        /* the vector read, so the game's memory is there: a span that isn't costs the flags alone */
+        if (!bytes) return { kind: 'wrong', problem: `the flag records at ${hex(span.start)} (${span.length} bytes) can't be read` };
+        for (let i = 0; i < span.length; i++) values.set(span.start + i, bytes.readUInt8(i));
+    }
+    const flags = records.map((r, i) => {
+        const value = values.get(r + F.valueOffset);
+        /* the spans cover every record: a miss is a bug in them */
+        if (value === undefined) throw new Error(`sonic-unleashed: flag ${i}'s value wasn't read`);
+        return value;
+    });
+    /* a C++ bool: anything but 0 or 1 is a wrong read */
+    const odd = flags.findIndex(v => v !== 0 && v !== 1);
+    if (odd >= 0) return { kind: 'wrong', problem: `flag ${odd} holds ${flags[odd]}, not 0 or 1` };
+    return { kind: 'flags', flags };
+}
+
+/* the flags hold a loaded save's only past the title with a save made and a stage or the World
+ * Map running (the title holds a blank save: SU-01) */
+function flagsPart(memory: GameMemory, raw: SuRaw, tracked: ReadonlySet<SuEvidenceGroup>): Pick<SuRaw, 'flags'> | null {
+    if (!tracked.has('progress') || !raw.pastTitle || raw.save === null || !raw.stageMade) return {};
+    const read = readFlags(memory);
+    switch (read.kind) {
+        case 'flags':
+            /* a blank save's flags are shown as unknown (progressOf): say why nothing shows */
+            if (read.flags[SU_VISITED_WORLD_MAP_FLAG] !== 1)
+                memory.log?.('sonic-unleashed: no progress shown: the save has not been to the World Map');
+            return { flags: read.flags };
+        case 'wrong':
+            /* costs the progress alone, never the place and counters (fail-loud.md's one-field
+             * rule), and the log says why */
+            memory.log?.(`sonic-unleashed: no flags: ${read.problem}`);
+            return { flags: null };
+        case 'unreadable':
+            return null;
+    }
+}
+
 /** Where the rotation turns the engine's forward (+z), as a yaw in degrees from +z towards +x,
  * 0 to 360: the map's heading (tools/town-maps.ts). */
 export function headingOf([x, y, z, w]: SuPlayer['rotation']): number {
@@ -169,19 +252,26 @@ export function readSuRaw(memory: GameMemory, tracked: ReadonlySet<SuEvidenceGro
     const save = readSave(memory);
     const flag = memory.read(BigInt(S.worldMapFlag), 1);
     if (stage === undefined || save === undefined || !flag) return null;
-    const raw = { ...stage, save, pastTitle: worldMapFlag(flag.readUInt8(0)) };
-    if (!tracked.has('position') || !stage.stage || findStage(stage.stage)?.kind !== 'town') return raw;
+    const raw: SuRaw = { ...stage, save, pastTitle: worldMapFlag(flag.readUInt8(0)) };
+    const player = playerPart(memory, raw, tracked);
+    const flags = flagsPart(memory, raw, tracked);
+    if (!player || !flags) return null;
+    return { ...raw, ...player, ...flags };
+}
+
+function playerPart(memory: GameMemory, raw: SuRaw, tracked: ReadonlySet<SuEvidenceGroup>): Pick<SuRaw, 'player'> | null {
+    if (!tracked.has('position') || !raw.stage || findStage(raw.stage)?.kind !== 'town') return {};
     const read = readPlayer(memory);
     switch (read.kind) {
         case 'node':
-            return { ...raw, player: read.player };
+            return { player: read.player };
         case 'none':
-            return { ...raw, player: null };
+            return { player: null };
         case 'wrong':
             /* the chain is checked in Spagonia only: a wrong read costs the position alone, never
              * the place and counters (fail-loud.md's one-field rule), and the log says why */
             memory.log?.(`sonic-unleashed: no position: ${read.problem}`);
-            return { ...raw, player: null };
+            return { player: null };
         case 'unreadable':
             return null;
     }
@@ -237,10 +327,14 @@ export function suState(
         throw new Error(`sonic-unleashed: stage ${raw.stage} runs with no save data`);
     if (raw.save === null || !raw.stageMade)
         return { ...base, phase: 'loading', locationId: offStage };
-    if (raw.stage === null) return { ...base, phase: 'menu', locationId: offStage };
+    const progress = progressOf(raw, tracked);
+    const flagSets = progress ? { flagSets: progress.flagSets } : {};
+    if (raw.stage === null)
+        return { ...base, phase: 'menu', locationId: offStage, ...flagSets, ...(progress ? { counters: progress.counters } : {}) };
     const stage = findStage(raw.stage);
-    if (!stage) return { ...base, phase: 'in_stage', locationId: SU_ELSEWHERE.id };
-    const counters = stageCounters(raw.save, stage.kind, tracked);
+    if (!stage)
+        return { ...base, phase: 'in_stage', locationId: SU_ELSEWHERE.id, ...flagSets, ...(progress ? { counters: progress.counters } : {}) };
+    const counters = { ...stageCounters(raw.save, stage.kind, tracked), ...progress?.counters };
     const position = tracked.has('position') && raw.player ? positionOf(raw.player, stage.form) : null;
     return {
         ...base,
@@ -249,6 +343,23 @@ export function suState(
         locationId: stage.place.id,
         ...(tracked.has('form') && stage.form ? { variant: stage.form } : {}),
         counters,
+        ...flagSets,
+    };
+}
+
+/* The flags as a flag set, and the countries open and towns visited they count: only once the
+ * save has been to the World Map (SU_VISITED_WORLD_MAP_FLAG), which every save past the opening
+ * has, so a blank save's flags never show as nothing cleared (unknown, not 0). */
+function progressOf(
+    raw: SuRaw,
+    tracked: ReadonlySet<SuEvidenceGroup>,
+): { flagSets: Record<string, number[]>; counters: Record<string, number> } | undefined {
+    const flags = raw.flags;
+    if (!tracked.has('progress') || !flags || flags[SU_VISITED_WORLD_MAP_FLAG] !== 1) return undefined;
+    const countSet = (ids: readonly number[]) => ids.filter(id => flags[id] === 1).length;
+    return {
+        flagSets: { [SU_FLAG_SET]: [...flags] },
+        counters: { 'countries-open': countSet(SU_OPEN_FLAGS), 'towns-visited': countSet(SU_VISITED_FLAGS) },
     };
 }
 

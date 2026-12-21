@@ -43,12 +43,13 @@ describe('describeState', () => {
 
 describe('suPack', () => {
     it('SU-08: has no Sun medal level counter', () => {
-        expect(suPack.catalogue.counters.map(c => c.id)).toEqual(['lives', 'rings']);
+        expect(suPack.catalogue.counters.map(c => c.id)).toEqual(['lives', 'rings', 'countries-open', 'towns-visited']);
     });
 
     it("SU-02: shows the save's values together, only where they're read", () => {
         expect(suPack.catalogue.inventoryLayouts).toEqual([
             expect.objectContaining({ counters: ['lives', 'rings'], hideMissing: true }),
+            expect.objectContaining({ counters: ['countries-open', 'towns-visited'], hideMissing: true }),
         ]);
     });
 });
@@ -71,14 +72,16 @@ describe('the README', () => {
         expect(item(/^\*\*Lives and rings are words/)).toMatch(/no\s+picture/);
         expect(item(/^\*\*No Sun or Moon medal level/)).toMatch(/Strength/);
         /* SU-06: the places no run has shown are "(untested)", the seen ones (SU_STAGES_SEEN) named */
-        expect([...SU_STAGES_SEEN]).toEqual(['Town_EuropeanCity', 'Town_EuropeanCity_Night', 'ActD_EU', 'ActN_EUEvil']);
-        expect(item(/^\*\*Places beyond Spagonia's town and Rooftop Run's first acts \(untested\)/)).toBeTruthy();
+        expect([...SU_STAGES_SEEN]).toEqual(['Town_EuropeanCity', 'Town_EuropeanCity_Night', 'ActD_EU', 'ActN_EUEvil', 'Town_Snow_Night']);
+        expect(item(/^\*\*Places beyond Spagonia's town, Rooftop Run's first acts and Holoska's town \(untested\)/)).toBeTruthy();
         expect(item(/^\*\*The title's Continue menu/)).toMatch(/World Map/);
         expect(item(/^\*\*Back to the title from the World Map/)).toMatch(/\(untested\)/);
         /* SU-09, SU-10: the map's gaps */
         expect(item(/^\*\*Medal pins don't tick/)).toMatch(/collected/);
-        expect(item(/^\*\*Other towns' maps \(untested\)/)).toMatch(/Spagonia/);
-        expect(items.filter(i => /\(untested\)/.test(i))).toHaveLength(3);
-        expect(items).toHaveLength(7);
+        expect(item(/^\*\*The other six towns' maps \(untested\)/)).toMatch(/Spagonia's and Holoska's/);
+        /* SU-12, SU-13: the flags matched the screens on two saves, but no run saw one change */
+        expect(item(/^\*\*Stage clears, countries and towns \(untested in play\)/)).toMatch(/two saves/);
+        expect(items.filter(i => /\(untested/.test(i))).toHaveLength(4);
+        expect(items).toHaveLength(8);
     });
 });

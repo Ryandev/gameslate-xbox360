@@ -62,6 +62,11 @@ const COUNTRIES: Readonly<Record<string, Country>> = {
     Beach: { town: 'SouthEastAsia', name: 'Adabat', stage: 'Jungle Joyride', id: 'adabat' },
 };
 
+/** The eight countries, by the keys flags.ts uses: the place (its town's id and name), the name
+ * of its action stage and its town's stage name part. */
+export const SU_COUNTRIES: ReadonlyArray<{ readonly key: string; readonly place: SuPlace; readonly stage: string; readonly town: string }> =
+    Object.entries(COUNTRIES).map(([key, c]) => ({ key, place: { id: c.id, name: c.name }, stage: c.stage, town: c.town }));
+
 /** The room a town's position names, which picks its map's layer: by day, by night (each places
  * its own medals; tools/town-maps.ts). */
 export const SU_DAY_ROOM = 0;
@@ -245,6 +250,7 @@ export const SU_STAGES_SEEN: ReadonlySet<string> = new Set([
     'Town_EuropeanCity_Night',
     'ActD_EU',
     'ActN_EUEvil',
+    'Town_Snow_Night',
 ]);
 
 /** Every stage name the pack names. */

@@ -38,9 +38,9 @@ panels:
     counters: true
     icons: none
   missions:
-    main: false
+    main: true
     side: false
-    collectibles: false
+    collectibles: true
   reference: []
   timelines: false
   ai:
@@ -102,7 +102,7 @@ where the set file places it ("Sun Medal 1"). A medal on a roof is off the floor
 framed to take it in. Which medals are collected isn't read yet (Limitations).
 
 In a town the player's place and heading are read live from the player's node and drawn on the
-layer of the form (the position's room: 0 by day, 1 by night). The engine's yaw 0 faces +z,
+layer of the form (seen on screen in Spagonia and Holoska) (the position's room: 0 by day, 1 by night). The engine's yaw 0 faces +z,
 which the map draws downward, and turns towards +x. Entrances, labs, action stages, missions
 and bosses have no map.
 
@@ -118,6 +118,16 @@ or a boss, none (no run has looked at their HUDs). Each is shown as the game hol
 play allows too (a hacked save's 100 lives; decided 2026-12-17), and signed, as the game reads
 them (#2). The AI is told the place, the form and those values.
 
+Missions lists each country's stages under its name: its day stage ("Rooftop Run by day"), its
+night stage, its boss where it has one ("Spagonia's boss": who is fought is a spoiler) and, in
+Spagonia, the first Tornado Defense, each cleared or not as the game's own flag for it says. A
+country's heading and stages stay back until it opens on the globe (below spoiler level 3).
+Inventory's Progress shows how many countries are open and how many towns visited (Eggmanland's
+among the nine), each opening its list. These are the pack's own counts from the flags: the
+globe panel's counters ("HOLOSKA 2/5") aren't understood yet, so they aren't shown. The AI is
+told both counts. The flags are read wherever a save is loaded (the World Map, a town or stage),
+once the save has been to the World Map.
+
 Chat chips, each offered only where it fits: in a town, "Medals in <town>?" and "Who to talk
 to here?"; in an action stage, "A better rank here?" as Sonic and "Fighting as the Werehog" at
 night; on the World Map, "Where next?". None names a stage, boss or story turn, so none waits
@@ -127,13 +137,15 @@ for a reveal. Ref is empty (Limitations).
 
 | Feature | Where | State |
 |---|---|---|
-| Place | the location, all tabs | read live ("Title", "World Map", "Spagonia", "Rooftop Run (Spagonia)", "Cool Edge, night act 3 (Holoska)", "Apotos Entrance", "A boss"; a stage name the table lacks shows as "A town or stage not named yet"); Spagonia's town and Rooftop Run's first acts seen on screen, the rest (untested) |
+| Place | the location, all tabs | read live ("Title", "World Map", "Spagonia", "Rooftop Run (Spagonia)", "Cool Edge, night act 3 (Holoska)", "Apotos Entrance", "A boss"; a stage name the table lacks shows as "A town or stage not named yet"); Spagonia's town, Rooftop Run's first acts and Holoska's town by night seen on screen, the rest (untested) |
 | Day or night | the location's variant | read live where the stage name says (not a boss's or Eggmanland's) |
 | Chat chips | Chat | offered by place and form (SU-11); the prompts ask the AI, nothing is read for them |
 | Lives, rings held | the Save counters, in a town | read live |
 | Lives | the Save counters, in an action stage | read live |
-| Town map | the Map, in a town, after the cog's "Map: Spagonia" (and the other towns) is built from the disc | built on the PC; Spagonia's checked against its own files and the screen, the other seven (untested) |
+| Town map | the Map, in a town, after the cog's "Map: Spagonia" (and the other towns) is built from the disc | built on the PC; Spagonia's checked against its own files and the screen, the player's place in Holoska seen on screen, the other six (untested) |
 | Player arrow | the Map, in a town: the arrow's place and the way it points, on "By day" or "By night" | read live |
+| Stage clears | Missions, under each country ("Spagonia": "Rooftop Run by day", "Rooftop Run by night", "Spagonia's boss", "Tornado Defense, part 1") | read live (SU-12); matched the Select stage lists on two saves (untested in play) |
+| Countries open, towns visited | Inventory, Progress: "Countries open", "Towns visited", each opening its list | read live (SU-13), counted from the flags; matched the globe on two saves (untested in play) |
 | Sun and Moon Medals | the Map's pins in a town, yellow "Sun Medal 1" by night, blue "Moon Medal 1" by day; each kind hides in Map Options ("Sun Medals", "Moon Medals") | where the disc places them; collected or not isn't read |
 
 ### Untracked
@@ -143,6 +155,9 @@ for a reveal. Ref is empty (Limitations).
 | Sun and Moon medal levels, medal counts | not stored as plain values in the save (below) | the code that works them out, or where it leaves them in memory |
 | The Werehog's levels (Combat, Strength, Life, Unleash, Shield) and EXP | words the save holds (0x85B4 to 0x85DC, named by the game's debug table) that no screen has shown yet | a run to the Werehog's level-up screen |
 | A stage's own rings, time and score | not found yet (below) | a run that collects rings and scores |
+| The globe panel's first counter ("3/12", "2/5") | not reproduced from the flags (run su5 and su6) | working out what it counts |
+| Medals collected | no record of them found by their set object ids (su5, su6) | a search after a medal is picked up |
+| Extra acts, Eggmanland's stages, Dark Gaia, the second Tornado Defense | the flags are there, but no screen tied an act to its flag | a run to a country's Select stage list showing them |
 
 What was ruled out (2026-12-15), so a next search starts past it:
 
@@ -170,17 +185,21 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 - **Medal pins don't tick:** a town's Sun and Moon Medal pins are drawn where the disc places
   them, but which ones the save has collected isn't read yet, so they show at every spoiler
   setting, "Only what I've found" too.
-- **Other towns' maps (untested):** all eight are built the same way, but only Spagonia's has
-  been walked in a run; the player's place is read in every town by the same chain.
+- **The other six towns' maps (untested):** all eight are built the same way, but only
+  Spagonia's and Holoska's have been walked in a run; the player's place is read in every town by
+  the same chain.
+- **Stage clears, countries and towns (untested in play):** the flags matched the game's own
+  Select stage lists and globe on two saves, but no run has seen one change as it's played (a
+  stage cleared, a town entered for the first time).
 - **Lives and rings are words:** the HUD's and World Map's pictures aren't drawn yet; no
   picture is built from the disc.
 - **No Sun or Moon medal level:** the World Map's "lv" for each isn't found in memory yet. Up to
   v0.2.3 the Save counters showed a "Sun medal level" that was really the Werehog's Strength
   level; it's gone.
-- **Places beyond Spagonia's town and Rooftop Run's first acts (untested):** they're named from
-  the game's stage names and the HedgeDocs id maps, and other towns show the save's values as
-  Spagonia does, but no run has reached them (the globe turns only with a long stick hold, found
-  in run r14; no run has entered another country yet).
+- **Places beyond Spagonia's town, Rooftop Run's first acts and Holoska's town (untested):**
+  they're named from the game's stage names and the HedgeDocs id maps, and other towns show the
+  save's values as Spagonia does, but no run has reached them (the globe turns only with a long
+  stick hold, found in run r14; Holoska's town is the one other country a run has entered, su6).
 - **The title's Continue menu** shows as "World Map" for its few seconds.
 - **Back to the title from the World Map (untested):** no run has gone that way, so the title
   could read as the World Map after it.
@@ -188,7 +207,9 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 ## Limitations
 
 - **Not tracked:** the Sun and Moon medal levels and the medal counts; the Werehog's levels; a
-  stage's own rings, time and score; the shops, the Gaia Gates and the missions.
+  stage's own rings, time and score; the shops, the Gaia Gates and the townsfolk's missions; the
+  extra acts, Eggmanland's stages, Dark Gaia and the second Tornado Defense (their flags are read
+  but not shown); the globe panel's counters.
 - **Not shown:** Ref, an enemy list included: no three sources that list the enemies could be
   read (the guide rule), and the disc's own lists would need a run on it. A map outside the towns (entrances, labs, action stages, missions, bosses), and
   the player's place there: the chain to the player was only checked in a town, so it's read
@@ -336,12 +357,32 @@ attached to xenia-canary/game-compatibility#130 (kept in the scratchpad, never c
   and its Sun Medal 1 pin sits where r17b's poke put the Werehog. `tools/*.test.ts` and
   `plugin/assets.sandbox.test.ts` (the built bundle in the core's asset sandbox) build hand-made
   discs.
+- **The game's flags (runs `pcrun-su5` 22:26 and `pcrun-su6` 22:31, 2026-12-20).** The
+  executable's code (run r11's image) looks a flag up by its name in FlagList.xml (0x82501478),
+  then reads it by id (0x824ffe00): the flag object's static 0x83357008, its vector of bool
+  records at +0x28 to +0x2C, 8 bytes an entry, the value a byte 4 into the entry's record, the id
+  the flag's place among the list's bool flags (its parse at 0x82506c0c makes one record per bool
+  flag, in order). FlagList.xml was read from the player's disc on the PC (scratchpad only): 547
+  bool flags, as many records as the vector held in every read. On the World Map and in a town on
+  two saves, every value was 0 or 1, and the clears, opens and visits matched the game's screens:
+  the 2023-07-19 save (su5) with seven countries open (all but Adabat and
+  Eggmanland) and their towns visited, Spagonia's Select stage list showing Rooftop Run, its boss
+  and Tornado Defense (day, night, boss and Tornado Defense flags set) and Holoska's showing its
+  stage and boss, with no extra acts on either list and no extra act's flag set; the finished save (su6) with all nine open and visited. The positions the pack reads (`flags.ts`) were checked
+  against the disc's list by `flags.disc.test.ts` (2026-12-21; it compares a digest, so the
+  names stay on the disc; run it with `SONIC_UNLEASHED_FLAGLIST` set whenever `flags.ts` changes). No run saw a flag change in play
+  (Caveats). The globe panel's first counter (3/12, 2/5) matched no count of the flags.
+- **Holoska (run `pcrun-su6`, 22:31):** the globe turned to Holoska (stick Left 4 s, Up 2 s;
+  panel "HOLOSKA 2/5" on both saves), A, A into the village by night on the finished save: the
+  stage name `Town_Snow_Night`, the save data read through its chain, and the player chain reaching a node of the matrix node's vtable that moved as the Werehog walked (the
+  stick up 2 s), the step's heading within a degree of the node's.
 - **The World Map's globe turns with a long stick hold (run `r14`, 14:57):** "Stick Left" held
   4 s spun the globe from Spagonia to Holoska, its panel reading "HOLOSKA". Short pushes (runs
   r7 to r13) did nothing, which is why no other country was reached before.
 - The pointers the runs saw: the application document 0x400745A0, the game parameter and the
   save data at 0x4225xxxx and 0x43Bxxxxx-0x441xxxxx, a named stage's text at 0x40xxxxxx, the
   empty name in the executable at 0x8212D22C.
-- Unit tests: `tools/*.test.ts` (the disc, LZX, archives, XML and maps), `source.test.ts` (the chains, each pointer's failure, each bound's edges),
+- Unit tests: `tools/*.test.ts` (the disc, LZX, archives, XML and maps), `source.test.ts` (the chains, each pointer's failure, each bound's edges, the flags' reads),
+  `flags.test.ts` and `progress.test.ts` (the flags' positions and what each ticks),
   `pack.test.ts` (the AI's facts, the Save layout), `places.test.ts` (the registry), and
   `plugin/live.test.ts` (the built plugin in the core's sandbox).

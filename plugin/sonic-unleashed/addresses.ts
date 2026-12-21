@@ -94,3 +94,20 @@ export const SU_PLAYER = {
     /* rotation x, y, z, w then position x, y, z: f32, big-endian */
     transformBytes: 0x1c,
 } as const;
+
+/**
+ * The game's flags (story, stage clears, countries open, towns visited). No source names them:
+ * the disc's executable looks a flag up by its name in FlagList.xml (0x82501478), then reads its
+ * value by its id (0x824ffe00, the bool getter): the flag object's static, its vector of bool
+ * records (begin and end, 8 bytes an entry, an entry's first word the record), and the value a
+ * byte 4 into the record. The id is the flag's position among the list's bool flags (flags.ts).
+ * Read on the World Map and in towns on two saves, each value 0 or 1 and matching the game's own
+ * screens (README, Verification).
+ */
+export const SU_FLAGS = {
+    static: 0x83357008,
+    boolBegin: 0x28,
+    boolEnd: 0x2c,
+    entryBytes: 8,
+    valueOffset: 4,
+} as const;
