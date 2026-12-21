@@ -83,3 +83,18 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
   its Select stage list shows. Each flag's role is its name in the disc's flag list; the stage
   needing both is the pack's choice (no save holds one without the other). (2026-12-21, runs
   sur1-lists-ne and sur1-lists-fin: the list matched the flags on two saves)
+- **SU-18** Ref reads like the game's manual, in its order: Backstory, The Story So Far,
+  Characters, How to Play and Enemies, in our own words from three sources or more, each person
+  and enemy with a Where line and a one-line summary. (2026-12-21, the maintainer's Ref trial)
+- **SU-19** The Story So Far tells one part per country in the story's order (the Missions'),
+  then Eggmanland and the last battle: Apotos from the start, each other country once it opens on
+  the globe, Eggmanland once it opens, the last battle once Eggmanland's boss is cleared, each
+  drawn as the spoiler level says (a "?" at level 2, nothing at level 1) until then, and held back
+  while the flags aren't read.
+- **SU-20** Characters names each person once the part they're first met in is reached, and
+  Enemies names the enemies once the last battle is (the game keeps no record of meeting one);
+  no boss is named (as Missions says "<country>'s boss"), and no story twist is told before its
+  part.
+- **SU-21** How to Play gives the Xbox 360's buttons by day (Sonic) and by night (the Werehog),
+  only those that two Xbox 360 sources name alike and the PlayStation 3 manual puts on the
+  matching button; the moves that fail that are left out and named in the README.

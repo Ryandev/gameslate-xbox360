@@ -2,6 +2,7 @@ import { themeFromSeeds, type Catalogue, type Condition, type GamePack, type Gam
 import { SU_CHIPS } from './chips.js';
 import { SU_COUNTRY_FLAGS, SU_FLAG_SET } from './flags.js';
 import { SU_COUNTRY_MEDALS, SU_MEDAL_PIN_RULES, SU_MEDAL_SET, SU_MOON_MEDALS, SU_SUN_MEDALS } from './medals.js';
+import { SU_MANUAL } from './manual.js';
 import { SU_MISSION_SECTIONS, SU_MISSIONS, SU_PROGRESS_SETS } from './progress.js';
 import { SU_PLACES, type SuForm } from './places.js';
 import { SU_GAME_ID } from './source.js';
@@ -81,7 +82,8 @@ const catalogue: Catalogue = {
     missions: SU_MISSIONS,
     missionSections: SU_MISSION_SECTIONS,
     collectibles: SU_PROGRESS_SETS,
-    reference: [],
+    /* the manual: backstory, story so far, characters, how to play, enemies (manual.ts) */
+    reference: SU_MANUAL,
     chips: SU_CHIPS,
     /* a town's medal pins tick from its record (medals.ts) */
     pinRules: SU_MEDAL_PIN_RULES,

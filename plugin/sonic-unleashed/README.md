@@ -41,7 +41,7 @@ panels:
     main: true
     side: false
     collectibles: true
-  reference: []
+  reference: [backstory, story_so_far, people, how_to_play, enemies]
   timelines: false
   ai:
     stateFacts: true
@@ -151,7 +151,22 @@ at most (Verification). The AI is told each open country's counts.
 Chat chips, each offered only where it fits: in a town, "Medals in <town>?" and "Who to talk
 to here?"; in an action stage, "A better rank here?" as Sonic and "Fighting as the Werehog" at
 night; on the World Map, "Where next?". None names a stage, boss or story turn, so none waits
-for a reveal. Ref is empty (Limitations).
+for a reveal.
+
+Ref reads like the game's manual (SU-18 to SU-21): Backstory (the opening, shown from the
+start), The Story So Far (one part per country in the story's order, then Eggmanland and the last
+battle), Characters, How to Play and Enemies. Each part of the story, and each person first met
+there, waits for the game's own flag: Apotos from the start, each other country once it opens on
+the globe, Eggmanland once it opens, the last battle once Eggmanland's boss is cleared. The
+enemies wait for the last battle (below spoiler level 3): the game keeps no record of meeting
+one, and only the Wii version's guides say where each first appears. No boss is named (Missions
+says "<country>'s boss"). How to Play gives the Xbox 360's buttons by
+day and by night: only a button that StrategyWiki's controls page and the Sonic Wiki Zone (the two
+sources that name the Xbox 360's buttons; the three GameFAQs walkthroughs cover the Wii and
+PS2 release) name alike, and that the PlayStation 3 manual puts on the button they pair
+with it, or that the pack's own runs pressed (A to choose in a menu). The rest are left out
+(Limitations). The text is ours, from those sources, Wikipedia, the LP Archive and the GameFAQs
+guides where the versions share it.
 
 ### Feature checks
 
@@ -159,6 +174,7 @@ for a reveal. Ref is empty (Limitations).
 |---|---|---|
 | Place | the location, all tabs | read live ("Title", "World Map", "Spagonia", "Rooftop Run (Spagonia)", "Cool Edge, night act 3 (Holoska)", "Apotos Entrance", "A boss"; a stage name the table lacks shows as "A town or stage not named yet"); Spagonia's town, Rooftop Run's first acts, Holoska's town by night, Apotos's by day, Chun-nan's by night and Shamar's by day and night seen on screen, the rest (untested) |
 | Day or night | the location's variant | read live where the stage name says (not a boss's or Eggmanland's) |
+| The manual | Ref: Backstory, The Story So Far, Characters, How to Play, Enemies | written text (SU-18 to SU-21); each country's part, people and enemies wait for the country's open flag (read live, as Missions' headings do), the last battle for Eggmanland's boss clear flag |
 | Chat chips | Chat | offered by place and form (SU-11); the prompts ask the AI, nothing is read for them |
 | Lives, rings held | the Save counters, in a town | read live |
 | Lives | the Save counters, in an action stage | read live |
@@ -242,8 +258,20 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 - **Not tracked:** the Sun and Moon medal levels; the Werehog's levels; a
   stage's own rings, time and score; the shops, the Gaia Gates and the townsfolk's missions; the
   extra acts and Dark Gaia (their flags are read but not shown); the globe panel's counters.
-- **Not shown:** Ref, an enemy list included: no three sources that list the enemies could be
-  read (the guide rule), and the disc's own lists would need a run on it. A map outside the towns (entrances, labs, action stages, missions, bosses), and
+- **Not shown:** in How to Play, the buttons the sources don't agree on three ways: Lightspeed
+  Dash (Y in both Xbox 360 sources, but the PlayStation 3 manual's scan gives it two different
+  buttons), Quick Step (LB and RB), the Werehog's dash (RT, or either trigger), straight attacks
+  (Y), guard (LB) and Unleashed Mode (RB), each named alike by the two Xbox 360 sources only (the
+  manual's scan can't be read there); Pass Time on the World Map (X in StrategyWiki alone); the
+  pause menu (Start in the two Xbox 360 sources alone). No picture in Ref: the disc's models and
+  textures aren't drawn by the asset build (below).
+- **Not shown:** in Ref, an enemy's tip and the country it first appears in (only the Wii version's
+  GameFAQs guides give them, and that version's stages differ); the order of the story's middle
+  countries beyond what the Missions show (the sources disagree on Mazuri against Spagonia and
+  Holoska against Chun-nan, so no part says which came before); what the medals open in this
+  version (the sources disagree); a person's first meeting where fewer than three sources place
+  it (Amy Rose's is drawn with Spagonia's, Tails' and Professor Pickle's too).
+- **Not shown:** the bosses in Ref (who is fought is a spoiler, as in Missions). A map outside the towns (entrances, labs, action stages, missions, bosses), and
   the player's place there: the chain to the player was only checked in a town, so it's read
   only in a town. The medals of each action stage, but in the counts (the
   whole game's and a checked country's; they have no map). Mazuri's, Shamar's, Empire City's and
@@ -320,7 +348,7 @@ attached to xenia-canary/game-compatibility#130 (kept in the scratchpad, never c
   Spagonia, its stage list, the first entry (Rooftop Run, by day): the stage name
   `ActD_EU` in five reads in each run, on the stage's own screen (Sonic in Spagonia's streets,
   the HUD's "06" lives matching the save data's 6). Run `r7b-finished` (03:04-03:11) entered it
-  twice more and left it from the pause menu each time, back to the World Map, where the stage
+  twice more and left it from the pause menu each time for the World Map, where the stage
   name is empty again (run `r7-finished`, 02:43-02:50, entered it once and its exits didn't
   take: the question was left on No).
 - **Run `r10-finished` (03:17-03:23), Pass Time on the World Map, then Spagonia's stage list at
