@@ -162,6 +162,11 @@ class FrameBits {
         return taken;
     }
 
+    /** every byte of the frame used, with no bits left buffered */
+    atEnd(): boolean {
+        return this.buffered === 0 && this.nextWord >= this.bytes.length;
+    }
+
     private bitsUsed(): number {
         return this.nextWord * 8 - this.buffered;
     }
@@ -301,7 +306,11 @@ function decodeTokens(st: Stream, bits: FrameBits, out: Uint8Array, at: number, 
 function copyStored(st: Stream, bits: FrameBits, out: Uint8Array, at: number, n: number): void {
     if (st.block.kind !== 'uncompressed') throw new Error('LZX: stored bytes read outside a stored block');
     out.set(bits.takeBytes(n, 'stored block'), at);
-    if (st.block.remaining === n && st.block.odd) bits.takeBytes(1, 'stored block padding');
+    /*
+     * 2.3.2.1's padding byte realigns the bitstream that follows; a block that ends with its
+     * frame's bytes has none following there (the next frame starts its own, 2.2.1), so no byte
+     */
+    if (st.block.remaining === n && st.block.odd && !bits.atEnd()) bits.takeBytes(1, 'stored block padding');
 }
 
 /** Decode one frame, `frameOut` bytes, into `out` at `at`. */

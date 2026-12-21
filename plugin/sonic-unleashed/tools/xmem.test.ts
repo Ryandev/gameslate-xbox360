@@ -365,6 +365,21 @@ describe('XMemCompress', () => {
         expect(() => xmemDecompress(padded)).toThrow(/not zero padding/);
     });
 
+    it('reads an odd stored block that ends with its frame with no padding byte, the next frame starting the bitstream afresh', () => {
+        const odd = storedFrame(ascii('abc'));
+        /* the second frame's block header comes with no E8 bit before it */
+        const w = new BitWriter();
+        w.write(3, 3);
+        w.write(0, 16);
+        w.write(2, 8);
+        const second = [...w.bytes(), 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, ...ascii('de')];
+        const file = xmemFile([
+            { data: odd.slice(0, odd.length - 1), out: 3 },
+            { data: second, out: 2 },
+        ]);
+        expect(new TextDecoder().decode(xmemDecompress(file))).toBe('abcde');
+    });
+
     it('refuses a frame cut short, and a stored block whose header runs past its frame', () => {
         const tokens = ascii('Stage.stg.xml');
         const b = { size: tokens.length, main: MAIN, lengthTree: LENGTH_TREE };
