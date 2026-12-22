@@ -1,11 +1,11 @@
 /*
  * What the cog's extraction job builds from the player's own Sonic Unleashed disc image: the World
  * Map panel's pictures (tools/hud-icons.ts), a map of each town (tools/town-maps.ts) and of each
- * day act the disc holds (tools/stage-maps.ts).
+ * act, by day and by night, the disc holds (tools/stage-maps.ts).
  */
 import type { AssetList, AssetOutput, InputFile } from '@gameslate/sdk';
 import type { AssetExtractor } from '@gameslate/sdk/plugin';
-import { SU_DAY_ACTS, SU_TOWNS, type SuPlace } from '../places.js';
+import { SU_DAY_ACTS, SU_NIGHT_ACTS, SU_TOWNS, type SuPlace } from '../places.js';
 import { SU_DISC_BUILD } from '../source.js';
 import { discBuildId, findSuDisc, type SuDisc } from './disc.js';
 import { buildHudIcons } from './hud-icons.js';
@@ -16,7 +16,7 @@ const MAP_PREFIX = 'map.';
 export const ICONS_ASSET = 'icons';
 const ICONS_LABEL = 'Pictures: Sonic, the Werehog, rings and medals';
 
-/** A map the disc can build: a town's, or a day act's whose archive it holds. */
+/** A map the disc can build: a town's, or an act's (by day or by night) whose archive it holds. */
 interface MapSource {
     readonly place: SuPlace;
     build(disc: SuDisc): ReturnType<typeof buildTownMap>;
@@ -25,7 +25,7 @@ interface MapSource {
 function mapSources(disc: SuDisc): MapSource[] {
     return [
         ...SU_TOWNS.map(town => ({ place: town.place, build: (d: SuDisc) => buildTownMap(d, town) })),
-        ...SU_DAY_ACTS.filter(act => hasActArchive(disc, act.stageName)).map(act => ({ place: act.place, build: (d: SuDisc) => buildActMap(d, act) })),
+        ...[...SU_DAY_ACTS, ...SU_NIGHT_ACTS].filter(act => hasActArchive(disc, act.stageName)).map(act => ({ place: act.place, build: (d: SuDisc) => buildActMap(d, act) })),
     ];
 }
 

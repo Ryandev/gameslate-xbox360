@@ -244,10 +244,17 @@ export function pathXml(
     return `<?xml version="1.0" ?>\n<SonicPath>\n<library type="GEOMETRY">\n${geometries}\n</library>\n<scene id="DefaultScene">\n${nodes}\n</scene>\n</SonicPath>\n`;
 }
 
-/** An action stage's Stage.stg.xml: Sonic's start, the path files it loads and its set files,
- * each on at the start or not (`active` absent: no <IsGameActive>). */
-export function actStageXml(o: { start?: Xyz; paths?: readonly string[]; sets: ReadonlyArray<{ file: string; active?: boolean }> }): string {
-    const start = o.start ? `<Sonic>\n<Position>\n<x>${o.start[0]}</x>\n<y>${o.start[1]}</y>\n<z>${o.start[2]}</z>\n</Position>\n<Yaw>90</Yaw>\n</Sonic>\n` : '';
+/** An action stage's Stage.stg.xml: its player's start (Sonic's, or the Werehog's: `Evil`), the
+ * path files it loads and its set files, each on at the start or not (`active` absent: no
+ * <IsGameActive>). */
+export function actStageXml(o: {
+    start?: Xyz;
+    player?: 'Sonic' | 'Evil';
+    paths?: readonly string[];
+    sets: ReadonlyArray<{ file: string; active?: boolean }>;
+}): string {
+    const tag = o.player ?? 'Sonic';
+    const start = o.start ? `<${tag}>\n<Position>\n<x>${o.start[0]}</x>\n<y>${o.start[1]}</y>\n<z>${o.start[2]}</z>\n</Position>\n<Yaw>90</Yaw>\n</${tag}>\n` : '';
     const paths = (o.paths ?? []).map(p => `<Path>\n<Container>${p}</Container>\n<IsAutoLoad>true</IsAutoLoad>\n</Path>\n`).join('');
     const layers = o.sets
         .map(s => `<Layer>\n<FileName>${s.file}</FileName>\n${s.active === undefined ? '' : `<IsGameActive>${s.active}</IsGameActive>\n`}</Layer>`)

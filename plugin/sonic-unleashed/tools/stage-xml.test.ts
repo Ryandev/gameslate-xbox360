@@ -8,6 +8,7 @@ import {
     pathFileNames,
     readSetLayers,
     readSetObjects,
+    readSetObjectsMatching,
     setFileNames,
 } from './stage-xml.js';
 
@@ -84,21 +85,66 @@ describe("an action stage's own files", () => {
     });
 
     it("reads Sonic's start, and none where the stage gives none", () => {
-        expect(findStartPosition(bytes(actStageXml({ start: [-12.5, 3.25, 7.75], sets: [] })))).toEqual([-12.5, 3.25, 7.75]);
-        expect(findStartPosition(bytes(actStageXml({ sets: [] })))).toBeUndefined();
-        expect(findStartPosition(bytes('<Stage><Sonic><Yaw>90</Yaw></Sonic></Stage>'))).toBeUndefined();
+        expect(findStartPosition(bytes(actStageXml({ start: [-12.5, 3.25, 7.75], sets: [] })), 'Sonic')).toEqual({ kind: 'read', at: [-12.5, 3.25, 7.75] });
+        expect(findStartPosition(bytes(actStageXml({ sets: [] })), 'Sonic')).toEqual({ kind: 'none' });
+        expect(findStartPosition(bytes('<Stage><Sonic><Yaw>90</Yaw></Sonic></Stage>'), 'Sonic')).toEqual({ kind: 'none' });
+    });
+
+    it("SU-27: reads the Werehog's start from <Evil>, never Sonic's for him or his for Sonic", () => {
+        const night = bytes(actStageXml({ start: [4, 0.5, -6], player: 'Evil', sets: [] }));
+        expect(findStartPosition(night, 'Evil')).toEqual({ kind: 'read', at: [4, 0.5, -6] });
+        expect(findStartPosition(night, 'Sonic')).toEqual({ kind: 'none' });
+        expect(findStartPosition(bytes(actStageXml({ start: [4, 0.5, -6], sets: [] })), 'Evil')).toEqual({ kind: 'none' });
+    });
+
+    it('SU-27: says a start written in numbers that are not plain ones is unreadable, not a number', () => {
+        for (const odd of ['2.5f', '1.2.0f', '', 'abc', '0x10', '1e3', 'Infinity']) {
+            const stage = actStageXml({ start: [1, 2, 3], player: 'Evil', sets: [] }).replace('<y>2</y>', `<y>${odd}</y>`);
+            expect(findStartPosition(bytes(stage), 'Evil'), odd).toEqual({ kind: 'unreadable' });
+        }
     });
 
     it("skips what a comment holds: an old start kept in the stage's <Position>, a medal in a set file", () => {
         const start = actStageXml({ start: [1, 2, 3], sets: [] }).replace('<x>1</x>', '<x>1</x><!-- old start <x>9</x> <y>9</y> <z>9</z> -->');
-        expect(findStartPosition(bytes(start))).toEqual([1, 2, 3]);
+        expect(findStartPosition(bytes(start), 'Sonic')).toEqual({ kind: 'read', at: [1, 2, 3] });
         const set = setXml([{ type: 'MedalSun', index: 0, at: [1, 0, 1] }]).replace('<SetObject>', '<SetObject><!-- <MedalSun><Position><x>5</x><y>5</y><z>5</z></Position></MedalSun> -->');
         expect(readSetObjects(bytes(set), new Set(['MedalSun']))).toHaveLength(1);
+        expect(readSetObjectsMatching(bytes(set), /^Medal/)).toHaveLength(1);
     });
 
     it('refuses a start with two of an axis', () => {
         const two = actStageXml({ start: [1, 2, 3], sets: [] }).replace('<x>1</x>', '<x>1</x><x>4</x>');
-        expect(() => findStartPosition(bytes(two))).toThrow(/a position with 2 x/);
+        expect(() => findStartPosition(bytes(two), 'Sonic')).toThrow(/a position with 2 x/);
+    });
+
+    it("SU-27: reads a set file's objects whose types match, in order, each element one object", () => {
+        const set = setXml([
+            { type: 'Ring', at: [1, 0, 2] },
+            { type: 'EvilFloorA', at: [3, 1, 4] },
+            { type: 'ObjCameraPan', at: [50, 50, 50] },
+            { type: 'Ring', at: [5, 0, 6] },
+        ]);
+        expect(readSetObjectsMatching(bytes(set), /^(Ring|Evil\w*)$/).map(o => [o.type, o.position])).toEqual([
+            ['Ring', [1, 0, 2]],
+            ['EvilFloorA', [3, 1, 4]],
+            ['Ring', [5, 0, 6]],
+        ]);
+        /* a line of rings: the object's own place (its fields after its copies, as the files order
+         * them), then each copy's; the copies never stand in for the object's own place */
+        const copies =
+            '<MultiSetParam><Element><Index>1</Index><Position><w>0</w><x>8</x><y>0</y><z>9</z></Position></Element>' +
+            '<Element><Index>2</Index><Position><w>0</w><x>11</x><y>0</y><z>12</z></Position></Element></MultiSetParam>';
+        const line = setXml([{ type: 'Ring', index: 0, at: [5, 0, 6] }, { type: 'MedalSun', index: 3, at: [1, 1, 1] }]).replace('<Ring>\n', `<Ring>\n${copies}`).replace('<MedalSun>\n', `<MedalSun>\n${copies}`);
+        expect(readSetObjectsMatching(bytes(line), /^Ring$/).map(o => [o.index, o.position])).toEqual([
+            [0, [5, 0, 6]],
+            [1, [8, 0, 9]],
+            [2, [11, 0, 12]],
+        ]);
+        expect(readSetObjects(bytes(line), new Set(['MedalSun'])).map(o => [o.index, o.position])).toEqual([[3, [1, 1, 1]]]);
+        /* an object holding a field of a drawn type's name is still one object, not two */
+        const nested = setXml([{ type: 'Spawner', at: [7, 0, 7] }]).replace('<Position>', '<Ring>0</Ring><Position>');
+        expect(readSetObjectsMatching(bytes(nested), /^(Ring|Spawner)$/).map(o => o.type)).toEqual(['Spawner']);
+        expect(() => readSetObjectsMatching(bytes(setXml([{ type: 'Ring', at: [1, 0, 1] }]).replace('<Position>', '<Where>').replace('</Position>', '</Where>')), /^Ring$/)).toThrow(/no <Position>/);
     });
 
     it('names the path files the stage loads, each once', () => {

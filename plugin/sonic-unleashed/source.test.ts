@@ -293,8 +293,8 @@ describe('the player in a town (SU-09)', () => {
         expect(stateOf({ stage: 'Town_EuropeanCity_Night' }).position?.roomId).toBe(1);
     });
 
-    it("SU-09, SU-23: reads no player outside a town (a day act's map has no arrow: no run has checked the chain there)", () => {
-        for (const stage of ['ActD_EU', 'Town_EuropeanCityETF', null]) {
+    it("SU-09, SU-23, SU-27: reads no player outside a town (an act's map has no arrow: no run has checked the chain there)", () => {
+        for (const stage of ['ActD_EU', 'ActN_EUEvil', 'Town_EuropeanCityETF', null]) {
             const read = raw({ stage });
             expect(read).not.toHaveProperty('player');
             expect(suState(read, 1, SU_ALL_GROUPS).position).toBeNull();

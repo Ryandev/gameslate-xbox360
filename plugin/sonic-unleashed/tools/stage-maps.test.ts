@@ -1,12 +1,12 @@
 import { FloorplanDrawingSchema, LocationMetaSchema, worldToMapPoint } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { actStageXml, arArchive, pathXml, setXml, xdvdfsImage, xmemStored } from '../fixtures/fake-disc.js';
-import { SU_DAY_ROOM } from '../places.js';
+import { SU_DAY_ROOM, SU_NIGHT_ROOM } from '../places.js';
 import { openSuDisc } from './disc.js';
 import { buildActMap, drawCourse, flattenSpline } from './stage-maps.js';
 import { frameOf } from './town-maps.js';
 
-const ACT = { stageName: 'ActD_EU', place: { id: 'rooftop-run', name: 'Rooftop Run (Spagonia)' } };
+const ACT = { stageName: 'ActD_EU', place: { id: 'rooftop-run', name: 'Rooftop Run (Spagonia)' }, form: 'day' } as const;
 
 interface ActOptions {
     /** the stage's own files, past the ones every test act holds */
@@ -96,12 +96,12 @@ describe('a course seen from above', () => {
 
     it('draws nothing for a spline of one knot, and refuses a course with nothing to draw', () => {
         expect(flattenSpline([{ point: [0, 0, 0], in: [0, 0, 0], out: [0, 0, 0] }], frame)).toBeUndefined();
-        expect(() => drawCourse({ guide: [], lanes: [{ name: 'a@GR', splines: [[]] }] }, frame)).toThrow(/no course to draw/);
+        expect(() => drawCourse({ guide: [], lanes: [{ name: 'a@GR', splines: [[]] }], objects: [] }, frame)).toThrow(/no course to draw/);
     });
 
     it('draws the lanes under the guide path, each its own stroke', () => {
         const line = [{ point: [0, 0, 0] as const, in: [0, 0, 0] as const, out: [0, 0, 0] as const }, { point: [100, 0, 0] as const, in: [100, 0, 0] as const, out: [100, 0, 0] as const }];
-        const drawing = drawCourse({ guide: [{ name: 'StageGuidePath', splines: [line] }], lanes: [{ name: 'b@SV', splines: [line, line] }] }, frame);
+        const drawing = drawCourse({ guide: [{ name: 'StageGuidePath', splines: [line] }], lanes: [{ name: 'b@SV', splines: [line, line] }], objects: [] }, frame);
         expect(FloorplanDrawingSchema.parse(drawing)).toBeTruthy();
         expect(drawing.layers.map(l => [l.strokeWidth, l.paths.length])).toEqual([
             [2, 2],
@@ -189,5 +189,135 @@ describe("a day act's map", () => {
     it('refuses two medals that would share a pin id', () => {
         const twice = actDisc({ files: { 'Medal.set.xml': setXml([{ type: 'MedalSun', index: 0, at: [1, 0, 1] }, { type: 'MedalSun', index: 0, at: [2, 0, 1] }]) } });
         expect(() => buildActMap(twice, ACT)).toThrow(/two Sun Medals with the id sun-medal-0/);
+    });
+});
+
+const NIGHT_ACT = { stageName: 'ActN_EUEvil', place: { id: 'rooftop-run-night', name: 'Rooftop Run by night (Spagonia)' }, form: 'night' } as const;
+
+/* a night act as the disc lays it out: the Werehog's start under <Evil>, its areas' set files
+ * (the first on at the start, the goal's later), its medal file listed twice, a hang path and a
+ * side-view path in its lane file, and a guide path; every value made up */
+function nightDisc(o: { start?: string; noGuide?: boolean; paths?: readonly string[]; files?: Record<string, string> } = {}) {
+    const stage = actStageXml({
+        start: [2, 0, -3],
+        player: 'Evil',
+        paths: o.paths ?? ['HangPath'],
+        sets: [
+            { file: 'system.set.xml', active: true },
+            { file: 'Medal.set.xml', active: true },
+            { file: 'Camera.set.xml', active: true },
+            { file: 'area01_gimmickset.set.xml', active: true },
+            { file: 'area02_gimmickset.set.xml', active: false },
+            { file: 'Medal.set.xml', active: true },
+            { file: 'Mission_Night.set.xml', active: false },
+            { file: 'area03_gimmickset.set.xml', active: false },
+        ],
+    });
+    const files: Record<string, string> = {
+        'Stage.stg.xml': o.start === undefined ? stage : stage.replace('<y>0</y>', `<y>${o.start}</y>`),
+        'system.set.xml': setXml([{ type: 'ObjCameraPan', at: [500, 90, 500] }]),
+        'Camera.set.xml': setXml([{ type: 'ObjCameraFix', at: [-400, 0, -400] }]),
+        'Medal.set.xml': setXml([{ type: 'MedalSun', index: 0, at: [30, 1, 8] }, { type: 'MedalMoon', index: 2, at: [70, 2, -9] }, { type: 'Ring', at: [-90, 0, 0] }]),
+        'area01_gimmickset.set.xml': setXml([
+            { type: 'Ring', at: [10, 0, 5] },
+            { type: 'SuperRing', at: [15, 0, 5] },
+            { type: 'EvilHandleA', at: [20, 4, 6] },
+            { type: 'EnemyObjEnemyHole', at: [40, 0, -12] },
+            { type: 'EvilNavigation', at: [45, 0, 45] },
+            { type: 'Evil_DummyBox', at: [50, 0, 50] },
+            { type: 'ChangeVolumeCamera', at: [300, 0, 300] },
+        ]),
+        'area02_gimmickset.set.xml': setXml([{ type: 'ObjectPhysics', at: [80, 0, 15] }, { type: 'GoalRing', at: [110, 3, 0] }, { type: 'EvilFloorB', at: [160, 0, 30] }]),
+        'Mission_Night.set.xml': setXml([{ type: 'Ring', at: [-200, 0, 0] }, { type: 'GoalRing', at: [-150, 0, 0] }]),
+        'HangPath.path.xml': pathXml([
+            { name: 'bar01@HG', splines: [[{ at: [45, 6, 0] }, { at: [55, 6, 0] }]] },
+            { name: 'ledge02@HG2', splines: [[{ at: [60, 3, 4] }, { at: [64, 3, 4] }]] },
+            { name: 'side01@SV', splines: [[{ at: [0, 0, 200] }, { at: [100, 0, 200] }]] },
+            { name: 'camHG01@CM', splines: [[{ at: [0, 0, 220] }, { at: [100, 0, 220] }]] },
+            { name: 'view02@HGcam', splines: [[{ at: [0, 0, 240] }, { at: [100, 0, 240] }]] },
+        ]),
+        ...(o.noGuide ? {} : { 'StageGuidePath.path.xml': pathXml([{ name: 'StageGuidePath', splines: [[{ at: [1, 0, -2] }, { at: [108, 3, 0] }]] }]) }),
+        ...o.files,
+    };
+    return openSuDisc(xdvdfsImage({ '#ActN_EUEvil.ar.00': xmemStored(arArchive(files)) }));
+}
+
+const dots = (map: ReturnType<typeof buildActMap>, a: { scale: number; tx: number; ty: number }) => {
+    const objects = map.floorplan.layers.find(l => l.strokeWidth === 5)?.paths.join('') ?? '';
+    return [...objects.matchAll(/M([\d.-]+) ([\d.-]+)H([\d.-]+)/g)].map(m => [
+        Math.round(((Number(m[1]) + Number(m[3])) / 2 - a.tx) / a.scale),
+        Math.round((Number(m[2]) - a.ty) / a.scale),
+    ]);
+};
+
+describe("a night act's map", () => {
+    it("SU-27: is the act's own place on one layer by night, pins the Werehog's start, the goal ring and each medal once", () => {
+        const map = buildActMap(nightDisc(), NIGHT_ACT);
+        const location = LocationMetaSchema.parse(map.location);
+        expect(location.name).toBe('Rooftop Run by night (Spagonia)');
+        expect(location.map?.layers.map(l => [l.id, l.name, l.rooms, l.svg])).toEqual([['rooftop-run-night-night', 'By night', [SU_NIGHT_ROOM], 'maps/rooftop-run-night.svg']]);
+        expect(pins(map)).toEqual([
+            ['start', 'Start', [2, 0, -3], 'start'],
+            ['goal', 'Goal ring', [110, 3, 0], 'goal'],
+            ['sun-medal-0', 'Sun Medal 1', [30, 1, 8], 'sun-medals'],
+            ['moon-medal-2', 'Moon Medal 1', [70, 2, -9], 'moon-medals'],
+        ]);
+        /* no player arrow: no layer names a position source beyond its room */
+        expect(map.location.map?.layers[0]?.landmarks.some(l => l.collectedBy !== undefined)).toBe(false);
+    });
+
+    it('SU-27: draws the hang paths and the guide path, not a day lane, and the objects of its areas as dots', () => {
+        const map = buildActMap(nightDisc(), NIGHT_ACT);
+        const drawing = FloorplanDrawingSchema.parse(map.floorplan);
+        /* the objects, the two hang paths, the guide */
+        expect(drawing.layers.map(l => [l.strokeWidth, l.paths.length])).toEqual([
+            [5, 1],
+            [2, 2],
+            [4, 1],
+        ]);
+        const layer = map.location.map?.layers[0];
+        if (!layer) throw new Error('no layer');
+        const [scale = 0, , tx = 0, , , ty = 0] = layer.affine ?? [];
+        /* a ring, a super ring, a night gimmick, an enemies' spawn point and a prop, in every area the
+         * stage lists, on at the start or not, past an area file the archive lacks (area03); not a
+         * camera or a trigger volume or blocker, a mission's ring, or anything in the medal file */
+        expect(dots(map, { scale, tx, ty })).toEqual([
+            [10, 5],
+            [15, 5],
+            [20, 6],
+            [40, -12],
+            [80, 15],
+            [160, 30],
+        ]);
+        /* the side-view path 200 away, the cameras' and the mission's objects are out of the frame too */
+        const vs = [...drawing.layers.flatMap(l => l.paths).join('').matchAll(/[MLH]([\d.-]+)(?: ([\d.-]+))?/g)].flatMap(m => (m[2] === undefined ? [] : [Number(m[2])]));
+        expect(Math.max(...vs)).toBeLessThan(800);
+        /* the frame takes in the objects: the farthest, past every pin and path, is in the view */
+        const us = [...drawing.layers.flatMap(l => l.paths).join('').matchAll(/[MH]([\d.-]+)/g)].map(m => Number(m[1]));
+        expect(Math.max(...us)).toBeLessThanOrEqual(1000);
+    });
+
+    it("SU-27: starts at the guide path's first point where the stage's start isn't plain numbers, and nowhere without a guide", () => {
+        for (const odd of ['0.5f', '-1.2.0f']) {
+            expect(pins(buildActMap(nightDisc({ start: odd }), NIGHT_ACT))[0], odd).toEqual(['start', 'Start', [1, 0, -2], 'start']);
+            expect(pins(buildActMap(nightDisc({ start: odd, noGuide: true }), NIGHT_ACT))[0]?.[0], odd).toBe('goal');
+        }
+    });
+
+    it('SU-27: needs no path at all while its areas place objects', () => {
+        const map = buildActMap(nightDisc({ noGuide: true, paths: [] }), NIGHT_ACT);
+        expect(map.floorplan.layers.map(l => l.strokeWidth)).toEqual([5]);
+        const empty = { 'area01_gimmickset.set.xml': setXml([]), 'area02_gimmickset.set.xml': setXml([{ type: 'GoalRing', at: [110, 3, 0] }]), 'HangPath.path.xml': pathXml([]) };
+        expect(() => buildActMap(nightDisc({ noGuide: true, paths: [], files: empty }), NIGHT_ACT)).toThrow(/no course to draw/);
+    });
+
+    it("SU-23: a day act draws no objects, and the night's hang paths and start aren't read by day", () => {
+        const day = buildActMap(nightDisc(), { ...NIGHT_ACT, form: 'day' });
+        expect(day.floorplan.layers.map(l => [l.strokeWidth, l.paths.length])).toEqual([
+            [2, 1],
+            [4, 1],
+        ]);
+        expect(pins(day)[0]?.[0]).toBe('goal');
+        expect(day.location.map?.layers[0]?.rooms).toEqual([SU_DAY_ROOM]);
     });
 });

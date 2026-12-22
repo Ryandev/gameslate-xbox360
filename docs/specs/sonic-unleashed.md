@@ -124,3 +124,13 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
 - **SU-26** Ref draws the same pictures beside the entries they belong to: Sonic's head by
   Sonic the Hedgehog in Characters and by How to Play's day moves, the Werehog's head by its night
   moves, and the Sun Medal by "Day, night and medals". (2026-12-22, with SU-25)
+- **SU-27** Each night act (the Werehog's) the player's disc holds gets a Map of its own, built on
+  the player's PC from their own disc ("Map: Rooftop Run by night (Spagonia)" and the rest;
+  nothing derived from the game is committed), under a place of its own apart from every day act:
+  the course seen from above, drawn from the stage's own paths (the guide path from the start to
+  the goal, and the bars and ledges the Werehog hangs from) and the objects its areas place (rings,
+  enemies' spawn points, props and the night's gimmicks, as dots), on one layer, "By night", with
+  pins for the Werehog's start (the guide path's first point where the stage writes its start in
+  numbers that aren't plain ones), the goal ring and each Sun and Moon Medal the stage's medal file
+  places, each once. As by day, the player's place isn't drawn there and the medal pins don't
+  tick. (the lead's brief, 2026-12-22: "give Sonic Unleashed's night acts maps")

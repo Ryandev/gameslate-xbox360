@@ -1,24 +1,27 @@
 /*
- * A day act's map (Sonic's action stages), built on the player's PC from their own disc: the
- * course seen from above, drawn from the stage's path files (its guide path from the start to
- * the goal, and the lanes Sonic runs on: side-view sections, grind rails, quick-step lanes, dash
- * paths), with its start, its goal ring and its Sun and Moon Medals as pins. The stage's ground
- * itself (its terrain models and Havok collision) isn't read. Nothing here is game data until
- * the player's disc is read.
+ * An act's map (an action stage's, by day or by night), built on the player's PC from their own
+ * disc: the course seen from above, drawn from the stage's path files (its guide path from the
+ * start to the goal, and the lanes its player runs on: by day the side-view sections, grind
+ * rails, quick-step lanes and dash paths; by night the bars and ledges the Werehog hangs from) and,
+ * by night, the set objects of its areas, with its start, its goal ring and its Sun and Moon
+ * Medals as pins. The stage's ground itself (its terrain models and Havok collision) isn't read.
+ * Nothing here is game data until the player's disc is read.
  */
 import type { FloorplanDrawing, LocationMeta, MapLandmark, MapLayer } from '@gameslate/sdk';
-import { SU_DAY_ROOM, type SuPlace } from '../places.js';
+import { SU_DAY_ROOM, SU_NIGHT_ROOM, type SuAct, type SuForm } from '../places.js';
 import { type SuDisc, readSplitArchive } from './disc.js';
 import {
     type Knot,
     type SetObject,
     type StagePath,
+    type StartTag,
     type Vec3,
     findStartPosition,
     parseStagePaths,
     pathFileNames,
     readSetLayers,
     readSetObjects,
+    readSetObjectsMatching,
 } from './stage-xml.js';
 import {
     type Affine,
@@ -37,9 +40,31 @@ const STAGE_FILE = 'Stage.stg.xml';
 /* the path from the start to the goal the game guides Sonic along; every act on the disc has one
  * or lists lanes (run 2026-12-22, README Verification) */
 const GUIDE_FILE = 'StageGuidePath.path.xml';
-/* the paths Sonic runs on, by their names' suffixes: side-view (SV), grind rails (GR), quick-step
- * lanes (QS), dash paths (DP); the others in the files are cameras' */
-const LANE = /@(SV|GR|QS|DP)$/;
+/* What differs by form: who the stage starts (its tag), the lanes its player runs on, by their
+ * paths' names' suffixes, the room and name of its layer, and which set objects are drawn. */
+interface FormRules {
+    readonly startTag: StartTag;
+    readonly lane: RegExp;
+    readonly room: number;
+    readonly layerName: string;
+    /** the set objects drawn, by type; none by day */
+    readonly objects: RegExp | undefined;
+}
+
+/* the objects the Werehog meets on his way, drawn as dots: rings (each of a line of rings), enemies'
+ * spawn points, the props and breakables (`ObjectPhysics`) and the night's own gimmicks (`Evil...`:
+ * bars, floors, doors). Cameras, sounds, effects and trigger volumes are left out: they sit off the
+ * course, and two `Evil` types are such (`EvilNavigation`, a trigger with a collision box, and
+ * `Evil_DummyBox`, an unseen blocker). */
+const NIGHT_OBJECTS = /^(?!EvilNavigation$|Evil_DummyBox$)(Ring|SuperRing|EnemyObjEnemyHole|ObjectPhysics|Evil[A-Za-z0-9_]*)$/;
+
+const FORMS: Readonly<Record<SuForm, FormRules>> = {
+    /* side-view (SV), grind rails (GR), quick-step lanes (QS), dash paths (DP); the others in the
+     * files are cameras' */
+    day: { startTag: 'Sonic', lane: /@(SV|GR|QS|DP)$/, room: SU_DAY_ROOM, layerName: 'By day', objects: undefined },
+    /* the bars and ledges the Werehog hangs from (HG, some numbered: @HG2) */
+    night: { startTag: 'Evil', lane: /@HG\d*$/, room: SU_NIGHT_ROOM, layerName: 'By night', objects: NIGHT_OBJECTS },
+};
 /* the set files the medals are placed in (`Medal.set.xml`; some acts' `Medal.set.set.xml`) */
 const isMedalSet = (name: string) => name.startsWith('Medal');
 /* a mission played in the stage loads its own set files, with its own goal and medal */
@@ -53,6 +78,10 @@ const GUIDE_STROKE = '#e4c020';
 const GUIDE_WIDTH = 4;
 const LANE_STROKE = '#9fb4c8';
 const LANE_WIDTH = 2;
+/* a set object: a dot (a short round-capped stroke), dim under the course */
+const OBJECT_STROKE = '#5a6878';
+const OBJECT_WIDTH = 5;
+const OBJECT_DOT_VIEW = 0.5;
 
 export interface ActMap {
     readonly floorplan: FloorplanDrawing;
@@ -62,6 +91,7 @@ export interface ActMap {
 interface ActStage {
     readonly guide: readonly StagePath[];
     readonly lanes: readonly StagePath[];
+    readonly objects: readonly Vec3[];
     readonly start: Vec3 | undefined;
     readonly goals: readonly Vec3[];
     readonly medals: readonly SetObject[];
@@ -115,16 +145,24 @@ export function flattenSpline(knots: readonly Knot[], a: Affine): string | undef
     return `M${points.join('L')}`;
 }
 
-/** The course: the lanes thin, the guide path over them. */
-export function drawCourse(stage: Pick<ActStage, 'guide' | 'lanes'>, a: Affine): FloorplanDrawing {
+/** A set object seen from above: a dot, drawn as a short stroke the round cap fills out. */
+const objectDot = (a: Affine, p: Vec3) => {
+    const [u, v] = project(a, p);
+    return `M${round1(u - OBJECT_DOT_VIEW)} ${round1(v)}H${round1(u + OBJECT_DOT_VIEW)}`;
+};
+
+/** The course: the set objects as dots, the lanes thin over them, the guide path over both. */
+export function drawCourse(stage: Pick<ActStage, 'guide' | 'lanes' | 'objects'>, a: Affine): FloorplanDrawing {
     const lines = (paths: readonly StagePath[]) => paths.flatMap(p => p.splines.flatMap(s => flattenSpline(s, a) ?? []));
     const lanes = lines(stage.lanes);
     const guide = lines(stage.guide);
-    if (!lanes.length && !guide.length) throw new Error('a stage with no course to draw');
+    const objects = stage.objects.map(o => objectDot(a, o));
+    if (!lanes.length && !guide.length && !objects.length) throw new Error('a stage with no course to draw');
     return {
         width: VIEW,
         height: VIEW,
         layers: [
+            ...(objects.length ? [{ stroke: OBJECT_STROKE, strokeWidth: OBJECT_WIDTH, lineCap: 'round' as const, paths: [objects.join('')] }] : []),
             ...(lanes.length ? [{ stroke: LANE_STROKE, strokeWidth: LANE_WIDTH, lineCap: 'round' as const, paths: lanes }] : []),
             ...(guide.length ? [{ stroke: GUIDE_STROKE, strokeWidth: GUIDE_WIDTH, lineCap: 'round' as const, paths: guide }] : []),
         ],
@@ -152,8 +190,36 @@ function goalRings(files: ReadonlyMap<string, Uint8Array>, layers: ReturnType<ty
     });
 }
 
-/** A day act's course, start, goal rings and medals, from its stage archive. */
-function readActStage(disc: SuDisc, stageName: string): ActStage {
+/** Where the stage starts its player: where it says; where it says in numbers that aren't plain
+ * ones, the guide path's first point (the path the game guides the player along from the start:
+ * in every act on the disc whose start reads, it begins by it); where it says nothing, nowhere. */
+function startOf(stage: Uint8Array, tag: StartTag, guide: readonly StagePath[]): Vec3 | undefined {
+    const start = findStartPosition(stage, tag);
+    switch (start.kind) {
+        case 'read':
+            return start.at;
+        case 'none':
+            return undefined;
+        case 'unreadable':
+            return guide[0]?.splines[0]?.[0]?.point;
+    }
+}
+
+/** The objects drawn of the set files the stage lists (a mission's aside, and the medal files,
+ * whose medals are pins), where the archive holds them. */
+function objectsOf(files: ReadonlyMap<string, Uint8Array>, layers: ReturnType<typeof readSetLayers>, types: RegExp | undefined): Vec3[] {
+    if (!types) return [];
+    return layers
+        .filter(l => !isMissionSet(l.fileName) && !isMedalSet(l.fileName))
+        .flatMap(l => {
+            const bytes = files.get(l.fileName);
+            /* a listed file the archive doesn't hold, as goalRings reads past */
+            return bytes ? readSetObjectsMatching(bytes, types).map(o => o.position) : [];
+        });
+}
+
+/** An act's course, start, goal rings and medals, from its stage archive. */
+function readActStage(disc: SuDisc, stageName: string, rules: FormRules): ActStage {
     const archive = `#${stageName}`;
     const needed = (stage: Uint8Array) => [...readSetLayers(stage).map(l => l.fileName), ...pathFileNames(stage)];
     const files = readSplitArchive(disc, archive, got => {
@@ -175,10 +241,12 @@ function readActStage(disc: SuDisc, stageName: string): ActStage {
         return parseStagePaths(bytes);
     };
     const guideBytes = files.get(GUIDE_FILE);
+    const guide = guideBytes ? parseStagePaths(guideBytes) : [];
     return {
-        guide: guideBytes ? parseStagePaths(guideBytes) : [],
-        lanes: pathFileNames(stage).flatMap(pathsOf).filter(p => LANE.test(p.name)),
-        start: findStartPosition(stage),
+        guide,
+        lanes: pathFileNames(stage).flatMap(pathsOf).filter(p => rules.lane.test(p.name)),
+        objects: objectsOf(files, layers, rules.objects),
+        start: startOf(stage, rules.startTag, guide),
         goals: goalRings(files, layers),
         medals,
     };
@@ -199,17 +267,19 @@ function coursePins(stage: ActStage): MapLandmark[] {
     return [...start, ...goals];
 }
 
-/** A day act's map from the player's disc: its course, start, goal and medals, on one layer. */
-export function buildActMap(disc: SuDisc, act: { stageName: string; place: SuPlace }): ActMap {
-    const stage = readActStage(disc, act.stageName);
+/** An act's map from the player's disc: its course, start, goal and medals, on one layer, its
+ * form's. */
+export function buildActMap(disc: SuDisc, act: SuAct): ActMap {
+    const rules = FORMS[act.form];
+    const stage = readActStage(disc, act.stageName, rules);
     const knots = [...stage.guide, ...stage.lanes].flatMap(p => p.splines.flat().flatMap(k => [k.point, k.in, k.out]));
     const pins = [...coursePins(stage), ...medalPins(stage.medals)];
-    const frame = frameOf([...knots, ...pins.map(p => p.world)]);
+    const frame = frameOf([...knots, ...stage.objects, ...pins.map(p => p.world)]);
     const layer: MapLayer = {
-        id: `${act.place.id}-day`,
-        name: 'By day',
+        id: `${act.place.id}-${act.form}`,
+        name: rules.layerName,
         priority: 1,
-        rooms: [SU_DAY_ROOM],
+        rooms: [rules.room],
         svg: `maps/${act.place.id}.svg`,
         affine: [frame.scale, 0, frame.tx, 0, frame.scale, frame.ty],
         headingOffsetDeg: HEADING_OFFSET_DEG,
@@ -222,5 +292,5 @@ export function buildActMap(disc: SuDisc, act: { stageName: string; place: SuPla
     };
 }
 
-/** Whether the disc holds a day act's stage archive (the acts the Adventure Packs add aren't on it). */
+/** Whether the disc holds an act's stage archive (the acts the Adventure Packs add aren't on it). */
 export const hasActArchive = (disc: SuDisc, stageName: string): boolean => disc.files.has(`#${stageName}.ar.00`);

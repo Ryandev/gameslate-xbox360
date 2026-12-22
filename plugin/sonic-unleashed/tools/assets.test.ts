@@ -7,8 +7,8 @@ import { ICONS_ASSET, suExtractor } from './assets.js';
 
 const SQUARE = navMeshXml([[0, 0, 0], [10, 0, 0], [10, 0, 10], [0, 0, 10]], [[0, 1, 2], [0, 2, 3]]);
 
-/* every town's archives, each with one medal, and two day acts' (the disc lacks the Adventure
- * Packs' acts, as the game's does), on a disc whose executable names `build` */
+/* every town's archives, each with one medal, two day acts' and a night act's (the disc lacks the
+ * Adventure Packs' acts, as the game's does), on a disc whose executable names `build` */
 function disc(title = 0x53450812, media = 0x77a0cf1b) {
     const files: Record<string, Uint8Array> = { 'default.xex': xexHeader(title, media) };
     for (const { stagePart } of SU_TOWNS) {
@@ -29,6 +29,11 @@ function disc(title = 0x53450812, media = 0x77a0cf1b) {
             'Medal.set.xml': setXml([{ type: 'MedalSun', index: 0, at: [5, 0, 1] }]),
             'StageGuidePath.path.xml': pathXml([{ name: 'StageGuidePath', splines: [[{ at: [0, 0, 0] }, { at: [10, 0, 0] }]] }]),
         });
+    files['#ActN_EUEvil.ar.00'] = arArchive({
+        'Stage.stg.xml': actStageXml({ start: [0, 0, 0], player: 'Evil', sets: [{ file: 'Medal.set.xml', active: true }, { file: 'area01.set.xml', active: true }] }),
+        'Medal.set.xml': setXml([{ type: 'MedalMoon', index: 0, at: [3, 0, 2] }]),
+        'area01.set.xml': setXml([{ type: 'Ring', at: [6, 0, 6] }]),
+    });
     /* the pictures' textures: one made-up square in each cell (tools/hud-icons.test.ts tells the cells apart) */
     const square = (x0: number, x1: number) => (x: number, y: number) => y >= 4 && y < 100 && ((x >= x0 && x < x1) || (x >= x0 + 128 && x < x1 + 128));
     files['SystemCommonCore.ar.00'] = arArchive({
@@ -48,8 +53,9 @@ describe('the extractor', () => {
             ...SU_TOWNS.map(t => `Map: ${t.place.name}`),
             'Map: Rooftop Run (Spagonia)',
             'Map: Rooftop Run, day act 2 (Spagonia)',
+            'Map: Rooftop Run by night (Spagonia)',
         ]);
-        expect(list.assets.slice(-2).map(a => a.id)).toEqual(['map.rooftop-run', 'map.rooftop-run-day-act-2']);
+        expect(list.assets.slice(-3).map(a => a.id)).toEqual(['map.rooftop-run', 'map.rooftop-run-day-act-2', 'map.rooftop-run-night']);
     });
 
     it("SU-23: builds a day act's floorplan and its location, under the act's place id, and no act the disc lacks", () => {
@@ -61,6 +67,18 @@ describe('the extractor', () => {
         for (const o of outputs) expect(AssetOutputSchema.safeParse(o).success).toBe(true);
         expect(SU_DAY_ACTS.some(a => a.place.id === 'rooftop-run-day-act-1-2')).toBe(true);
         expect(() => suExtractor().buildAsset('map.rooftop-run-day-act-1-2', [disc()])).toThrow(/no asset map.rooftop-run-day-act-1-2/);
+    });
+
+    it("SU-27: builds a night act's floorplan and its location by night, under the night act's own place id", () => {
+        const outputs = suExtractor().buildAsset('map.rooftop-run-night', [disc()]);
+        expect(outputs.map(o => [o.kind, o.id])).toEqual([
+            ['floorplan', 'rooftop-run-night'],
+            ['location', 'rooftop-run-night'],
+        ]);
+        for (const o of outputs) expect(AssetOutputSchema.safeParse(o).success).toBe(true);
+        const location = outputs.find(o => o.kind === 'location');
+        expect(location?.kind === 'location' && location.location.map?.layers.map(l => [l.id, l.name])).toEqual([['rooftop-run-night-night', 'By night']]);
+        expect(() => suExtractor().buildAsset('map.rooftop-run-night-act-2', [disc()])).toThrow(/no asset map.rooftop-run-night-act-2/);
     });
 
     it('SU-25, SU-26: builds every picture the pack names, as icons, from the one asset', () => {
@@ -102,7 +120,7 @@ describe('the extractor', () => {
     it('looks for the disc again when it is handed other files', () => {
         const extractor = suExtractor();
         expect(extractor.listAssets([disc(0x53450812, 0x12345678)], 'folder').assets).toEqual([]);
-        expect(extractor.listAssets([disc()], 'folder').assets).toHaveLength(1 + SU_TOWNS.length + 2);
+        expect(extractor.listAssets([disc()], 'folder').assets).toHaveLength(1 + SU_TOWNS.length + 3);
         expect(() => extractor.buildAsset('map.spagonia', [disc(0x53450812, 0x12345678)])).toThrow(/these files hold/);
     });
 });

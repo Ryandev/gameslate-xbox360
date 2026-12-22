@@ -198,8 +198,8 @@ function country(key: string): Country {
 }
 
 /* The first two places ever named keep their ids (registry, saved notes). A stage's first act by
- * night is a place of its own, as its later acts are: each act has its own map (the day acts'
- * from the disc, tools/stage-maps.ts), and the map is picked by the place alone (no position is
+ * night is a place of its own, as its later acts are: each act has its own map (built from the
+ * disc, tools/stage-maps.ts), and the map is picked by the place alone (no position is
  * read in a stage). Until v0.2.17 it shared the day act's id. */
 function actPlace(c: Country, form: SuForm, act: string): SuPlace {
     if (act !== '1') return { id: slug(`${c.stage} ${form} act ${act}`), name: `${c.stage}, ${form} act ${act} (${c.name})` };
@@ -247,10 +247,20 @@ function buildStages(): Map<string, SuStage> {
     return stages;
 }
 
-/** The day acts (Sonic's), by stage name: the archive their map is built from, and the place. */
-export const SU_DAY_ACTS: ReadonlyArray<{ readonly stageName: string; readonly place: SuPlace }> = ACTS.filter(([, , form]) => form === 'day').map(
-    ([stageName, key, form, act]) => ({ stageName, place: actPlace(country(key), form, act) }),
-);
+/** An act by stage name: the archive its map is built from, its place, and who plays it. */
+export interface SuAct {
+    readonly stageName: string;
+    readonly place: SuPlace;
+    readonly form: SuForm;
+}
+
+const actsOf = (wanted: SuForm): readonly SuAct[] =>
+    ACTS.filter(([, , form]) => form === wanted).map(([stageName, key, form, act]) => ({ stageName, place: actPlace(country(key), form, act), form }));
+
+/** The day acts (Sonic's). */
+export const SU_DAY_ACTS: readonly SuAct[] = actsOf('day');
+/** The night acts (the Werehog's). */
+export const SU_NIGHT_ACTS: readonly SuAct[] = actsOf('night');
 
 /* the game's stage name → the place, the form and the kind */
 const STAGES: ReadonlyMap<string, SuStage> = buildStages();

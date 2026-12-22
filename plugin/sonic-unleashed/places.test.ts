@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { findStage, SU_DAY_ACTS, SU_PLACES, SU_STAGE_NAMES, SU_STAGES_SEEN } from './places.js';
+import { findStage, SU_DAY_ACTS, SU_NIGHT_ACTS, SU_PLACES, SU_STAGE_NAMES, SU_STAGES_SEEN } from './places.js';
 
 const registry = z
     .object({
@@ -131,6 +131,21 @@ describe('places', () => {
             expect(findStage(act.stageName)?.place).toEqual(act.place);
             expect(placeStages.get(act.place.id), act.stageName).toEqual([act.stageName]);
         }
+    });
+
+    it("SU-27: a night act's place is that act's alone, apart from every day act's", () => {
+        const placeStages = new Map<string, string[]>();
+        for (const stage of SU_STAGE_NAMES) {
+            const id = findStage(stage)?.place.id ?? '';
+            placeStages.set(id, [...(placeStages.get(id) ?? []), stage]);
+        }
+        expect(SU_NIGHT_ACTS).toHaveLength(SU_STAGE_NAMES.filter(n => /^ActN_(?!Mission)/.test(n)).length);
+        for (const act of SU_NIGHT_ACTS) {
+            expect(act.form).toBe('night');
+            expect(findStage(act.stageName)?.place).toEqual(act.place);
+            expect(placeStages.get(act.place.id), act.stageName).toEqual([act.stageName]);
+        }
+        expect(SU_DAY_ACTS.every(a => a.form === 'day')).toBe(true);
     });
 
     it('SU-06: the stage names runs have shown are listed', () => {

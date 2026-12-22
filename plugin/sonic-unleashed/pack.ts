@@ -89,7 +89,7 @@ const catalogue: Catalogue = {
     chips: SU_CHIPS,
     /* a town's medal pins tick from its record (medals.ts) */
     pinRules: SU_MEDAL_PIN_RULES,
-    /* the maps' medal pins (tools/town-maps.ts), and a day act's start and goal (tools/stage-maps.ts) */
+    /* the maps' medal pins (tools/town-maps.ts), and an act's start and goal (tools/stage-maps.ts) */
     pinCategories: [
         { id: 'sun-medals', label: 'Sun Medals', shownByDefault: true, icon: 'bonus' },
         { id: 'moon-medals', label: 'Moon Medals', shownByDefault: true, icon: 'bonus' },

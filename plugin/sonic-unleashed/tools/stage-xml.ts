@@ -76,24 +76,46 @@ export function setFileNames(stageXml: Uint8Array): string[] {
     return [...decode(stageXml).matchAll(/<FileName>([^<]+\.set\.xml)<\/FileName>/g)].map(m => (m[1] ?? '').trim());
 }
 
+/* An object placed several times (a line of rings) lists its copies in `<MultiSetParam>`, each an
+ * `<Element>` with its own `<Index>` and `<Position>`; the set file's fields are in name order, so
+ * the copies come before the object's own position and index, and are cut out before reading them. */
+const MULTI_SET = /<MultiSetParam>[\s\S]*?<\/MultiSetParam>/;
+
+function placedAt(type: string, body: string): SetObject {
+    const position = section(body, 'Position');
+    const coord = (axis: string) => {
+        const v = values(position, axis);
+        if (v.length !== 1) throw new Error(`${type}: a position with ${v.length} ${axis}`);
+        return v[0] ?? 0;
+    };
+    const index = values(body, 'Index');
+    return { type, index: index[0], position: [coord('x'), coord('y'), coord('z')] };
+}
+
+/** An object's own placement, its copies aside. */
+const setObject = (type: string, body: string): SetObject => placedAt(type, body.replace(MULTI_SET, ''));
+
+/** An object's own placement, then each copy's. */
+function setObjectAndCopies(type: string, body: string): SetObject[] {
+    const copies = MULTI_SET.exec(body)?.[0] ?? '';
+    return [setObject(type, body), ...[...copies.matchAll(/<Element>([\s\S]*?)<\/Element>/g)].map(e => placedAt(type, e[1] ?? ''))];
+}
+
 /** The objects of the given types in a set file, with their positions. */
 export function readSetObjects(bytes: Uint8Array, types: ReadonlySet<string>): SetObject[] {
     const xml = decode(bytes);
-    const out: SetObject[] = [];
-    for (const type of types) {
-        for (const m of xml.matchAll(new RegExp(`<${type}>([\\s\\S]*?)</${type}>`, 'g'))) {
-            const body = m[1] ?? '';
-            const position = section(body, 'Position');
-            const coord = (axis: string) => {
-                const v = values(position, axis);
-                if (v.length !== 1) throw new Error(`${type}: a position with ${v.length} ${axis}`);
-                return v[0] ?? 0;
-            };
-            const index = values(body, 'Index');
-            out.push({ type, index: index[0], position: [coord('x'), coord('y'), coord('z')] });
-        }
-    }
-    return out;
+    return [...types].flatMap(type => [...xml.matchAll(new RegExp(`<${type}>([\\s\\S]*?)</${type}>`, 'g'))].map(m => setObject(type, m[1] ?? '')));
+}
+
+/** The objects whose types match, in the file's order, each with its copies: each element of the
+ * file's `<SetObject>` is one object, its tag its type (an object's own fields are inside it, so
+ * they never match). */
+export function readSetObjectsMatching(bytes: Uint8Array, types: RegExp): SetObject[] {
+    const xml = section(decode(bytes), 'SetObject');
+    return [...xml.matchAll(/<([A-Za-z_][\w]*)>([\s\S]*?)<\/\1>/g)].flatMap(m => {
+        const type = m[1] ?? '';
+        return types.test(type) ? setObjectAndCopies(type, m[2] ?? '') : [];
+    });
 }
 
 /** A set file a stage lists, and whether the stage turns its objects on as it starts
@@ -118,17 +140,30 @@ export function readSetLayers(stageXml: Uint8Array): SetLayer[] {
     return [...layers.values()];
 }
 
-/** Where a stage starts Sonic (`<Sonic><Position>`), if it says. */
-export function findStartPosition(stageXml: Uint8Array): readonly [number, number, number] | undefined {
-    const sonic = /<Sonic>([\s\S]*?)<\/Sonic>/.exec(decode(stageXml))?.[1];
-    if (sonic === undefined || !sonic.includes('<Position>')) return undefined;
-    const position = section(sonic, 'Position');
-    const coord = (axis: string) => {
-        const v = values(position, axis);
-        if (v.length !== 1) throw new Error(`the stage's start: a position with ${v.length} ${axis}`);
-        return v[0] ?? 0;
-    };
-    return [coord('x'), coord('y'), coord('z')];
+/** Who a stage starts, by its tag in the stage file: Sonic by day, the Werehog (`Evil`) by night. */
+export type StartTag = 'Sonic' | 'Evil';
+
+/** Where a stage starts its player: read; not given; or given in numbers that aren't plain ones
+ * (Skyscraper Scamper's night stage writes "-7.8.0f"), which the game reads its own way. */
+export type StartPosition = { readonly kind: 'read'; readonly at: Vec3 } | { readonly kind: 'none' } | { readonly kind: 'unreadable' };
+
+/* a decimal as the stage files write their starts: no exponent, no hex, no suffix */
+const PLAIN_NUMBER = /^-?\d+(\.\d+)?$/;
+
+/** Where a stage starts its player (`<Sonic><Position>`, `<Evil><Position>`), if it says. */
+export function findStartPosition(stageXml: Uint8Array, tag: StartTag): StartPosition {
+    const player = new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`).exec(decode(stageXml))?.[1];
+    if (player === undefined || !player.includes('<Position>')) return { kind: 'none' };
+    const position = section(player, 'Position');
+    const at: number[] = [];
+    for (const axis of ['x', 'y', 'z']) {
+        const found = [...position.matchAll(new RegExp(`<${axis}>([^<]*)</${axis}>`, 'g'))].map(m => m[1] ?? '');
+        if (found.length !== 1) throw new Error(`the stage's start: a position with ${found.length} ${axis}`);
+        const text = found[0] ?? '';
+        if (!PLAIN_NUMBER.test(text.trim())) return { kind: 'unreadable' };
+        at.push(Number(text.trim()));
+    }
+    return { kind: 'read', at: [at[0] ?? 0, at[1] ?? 0, at[2] ?? 0] };
 }
 
 /** The path files a stage loads (`<Path><Container>`), as file names, each once. */
