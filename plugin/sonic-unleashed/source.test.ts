@@ -281,7 +281,7 @@ describe('suState', () => {
     });
 });
 
-describe('the player in a town (SU-09)', () => {
+describe('the player in a town or an act (SU-09, SU-28)', () => {
     it('SU-09: places the player and their heading in a town, on the layer of the form', () => {
         expect(stateOf({ stage: 'Town_EuropeanCity', rotation: yawQuaternion(-35.5), position: [-40.25, 1.5, 60.75] }).position).toEqual({
             x: -40.25,
@@ -293,16 +293,59 @@ describe('the player in a town (SU-09)', () => {
         expect(stateOf({ stage: 'Town_EuropeanCity_Night' }).position?.roomId).toBe(1);
     });
 
-    it("SU-09, SU-23, SU-27: reads no player outside a town (an act's map has no arrow: no run has checked the chain there)", () => {
-        for (const stage of ['ActD_EU', 'ActN_EUEvil', 'Town_EuropeanCityETF', null]) {
+    it('SU-28: places the player and their heading in a day act, on its "By day" layer, and in a night act, on its "By night" layer', () => {
+        expect(stateOf({ stage: 'ActD_EU', rotation: yawQuaternion(71.5), position: [-312.5, 40.25, 88.75] }).position).toEqual({
+            x: -312.5,
+            y: 40.25,
+            z: 88.75,
+            headingDeg: expect.closeTo(71.5, 3),
+            roomId: 0,
+        });
+        expect(stateOf({ stage: 'ActN_EUEvil', rotation: yawQuaternion(-12), position: [7.5, -3.25, 19.5] }).position).toEqual({
+            x: 7.5,
+            y: -3.25,
+            z: 19.5,
+            headingDeg: expect.closeTo(348, 3),
+            roomId: 1,
+        });
+        /* a later act of another country reads the same chain */
+        expect(stateOf({ stage: 'ActN_SubChina_01', position: [55, 1, -6] }).position).toMatchObject({ x: 55, y: 1, z: -6, roomId: 1 });
+    });
+
+    it('SU-28: reads no player where no map draws one: Eggmanland, an entrance, a lab, a mission, a boss, Tornado Defense, an unnamed stage, the World Map', () => {
+        for (const stage of ['Act_EggmanLand', 'Town_EuropeanCityETF', 'Town_EULabo_Night', 'ActD_Mission_EU', 'BossEggLancer', 'ExStageTails1', 'ActD_Somewhere', null]) {
             const read = raw({ stage });
-            expect(read).not.toHaveProperty('player');
-            expect(suState(read, 1, SU_ALL_GROUPS).position).toBeNull();
+            expect(read, String(stage)).not.toHaveProperty('player');
+            expect(suState(read, 1, SU_ALL_GROUPS).position, String(stage)).toBeNull();
         }
-        /* nor needs it: a town's chain unreadable elsewhere costs nothing */
-        const ram = fakeSuRam({ stage: 'ActD_EU' });
+        /* nor needs it: the chain unreadable there costs nothing */
+        const ram = fakeSuRam({ stage: 'ExStageTails1' });
         for (let i = 0; i < 4; i++) ram.delete(P.static + i);
         expect(readSuRaw(fakeSuMemory(ram))).not.toBeNull();
+    });
+
+    it("SU-28: places no one while a night act loads (a word of the chain 0xFFFFFFFF), and says so; the place and lives stay", () => {
+        const logged: string[] = [];
+        const read = readSuRaw(fakeSuMemory(fakeSuRam({ stage: 'ActN_EUEvil', lives: 4, pointers: { playerSecond: 0xffffffff } }), logged));
+        if (!read) throw new Error('no read');
+        expect(read.player).toBeNull();
+        expect(logged.filter(line => line.startsWith('sonic-unleashed: no position: '))).toEqual([
+            "sonic-unleashed: no position: the player chain's second object 0xffffffff's fields run past the guest's memory",
+        ]);
+        expect(suState(read, 1, SU_ALL_GROUPS)).toMatchObject({
+            phase: 'in_stage',
+            locationId: 'rooftop-run-night',
+            variant: 'night',
+            position: null,
+            counters: { lives: 4 },
+        });
+    });
+
+    it('SU-28: draws no arrow while an act is loading (its name not made yet) or on the World Map', () => {
+        const loading = raw({ stage: 'ActD_EU', pointers: { docMember: 0 } });
+        expect(suState(loading, 1, SU_ALL_GROUPS)).toMatchObject({ phase: 'loading', position: null });
+        const menu = raw({ stage: null });
+        expect(suState(menu, 1, SU_ALL_GROUPS)).toMatchObject({ phase: 'menu', locationId: 'world-map', position: null });
     });
 
     it('SU-09: leaves the position out while it is not tracked', () => {
@@ -311,20 +354,52 @@ describe('the player in a town (SU-09)', () => {
         expect(state.position).toBeNull();
     });
 
-    it.each([
-        ['the chain\'s first object', 'player'],
-        ["the chain's second object", 'playerSecond'],
-        ["the player's node", 'node'],
-    ] as const)('places no one while %s is not made yet (0)', (_, key) => {
-        const read = raw({ pointers: { [key]: 0 } });
+    it.each(
+        (
+            [
+                ['Town_EuropeanCity', 'spagonia'],
+                ['ActD_EU', 'rooftop-run'],
+                ['ActN_EUEvil', 'rooftop-run-night'],
+            ] as const
+        ).flatMap(([stage, place]) =>
+            (
+                [
+                    ["the chain's first object", 'player'],
+                    ["the chain's second object", 'playerSecond'],
+                    ["the player's node", 'node'],
+                ] as const
+            ).map(([name, key]) => [stage, name, key, place] as const),
+        ),
+    )('places no one in %s while %s is not made yet (0) (SU-28: an act loading)', (stage, _, key, place) => {
+        expect(raw({ stage }).player).not.toBeNull();
+        const read = raw({ stage, pointers: { [key]: 0 } });
         expect(read.player).toBeNull();
-        expect(suState(read, 1, SU_ALL_GROUPS)).toMatchObject({ phase: 'in_stage', locationId: 'spagonia', position: null });
+        expect(suState(read, 1, SU_ALL_GROUPS)).toMatchObject({ phase: 'in_stage', locationId: place, position: null });
+    });
+
+    it("SU-28: reads a node whose last field is the guest's last byte, and refuses one a byte higher", () => {
+        const top = 0x1_0000_0000 - (P.transform + P.transformBytes);
+        const nodeAt = (at: number) => {
+            const ram = fakeSuRam({ stage: 'ActD_EU', position: [21.5, -4, 63.25], pointers: { node: at } });
+            for (let i = 0; i < P.transform + P.transformBytes; i++) {
+                const byte = ram.get(0x42528580 + i);
+                if (byte !== undefined && at + i < 0x1_0000_0000) ram.set(at + i, byte);
+            }
+            const logged: string[] = [];
+            return { read: readSuRaw(fakeSuMemory(ram, logged)), logged };
+        };
+        expect(nodeAt(top).read?.player?.position).toEqual([21.5, -4, 63.25]);
+        const over = nodeAt(top + 1);
+        expect(over.read?.player).toBeNull();
+        expect(over.logged.filter(l => l.includes('no position'))[0]).toMatch(/fields run past the guest's memory/);
     });
 
     it.each([
         ['a node that is no matrix node', { nodeVtable: 0x82000000 }, /isn't a matrix node \(0x82000000\)/],
         ['a pointer off the heap', { pointers: { node: 0x7f800000 } }, /the player's node 0x7f800000 isn't a guest heap address/],
         ["the chain's first object off the heap", { pointers: { player: 0x1000 } }, /first object 0x1000 isn't a guest heap address/],
+        ["the chain's first object so high its field is past 4 GiB", { pointers: { player: 0xfffffff8 } }, /first object 0xfffffff8's fields run past the guest's memory/],
+        ['a node so high its transform is past 4 GiB', { pointers: { node: 0xffffffe0 } }, /the player's node 0xffffffe0's fields run past the guest's memory/],
         ['a position that is no number', { position: [Number.NaN, 0, 0] }, /holds a value that is no number/],
         ['a rotation that is no number', { rotation: [0, Number.POSITIVE_INFINITY, 0, 1] }, /holds a value that is no number/],
     ] as const)('says %s, and loses only the position: the place and counters stay', (_, values, problem) => {
@@ -349,10 +424,11 @@ describe('the player in a town (SU-09)', () => {
         expect(read).not.toHaveProperty('player');
     });
 
-    it('is null in a town while any word of the chain or the node can not be read', () => {
+    it.each(['Town_EuropeanCity', 'ActD_EU', 'ActN_EUEvil'])('is null in %s while any word of the chain or the node can not be read (SU-28)', stage => {
         const words = [P.static, 0x40080000 + P.steps[0], 0x42300000 + P.steps[1], 0x42528580, 0x42528580 + P.transform + 0x18];
+        expect(readSuRaw(fakeSuMemory(fakeSuRam({ stage })))?.player).not.toBeNull();
         for (const at of words) {
-            const ram = fakeSuRam();
+            const ram = fakeSuRam({ stage });
             ram.delete(at);
             expect(readSuRaw(fakeSuMemory(ram)), `0x${at.toString(16)}`).toBeNull();
         }

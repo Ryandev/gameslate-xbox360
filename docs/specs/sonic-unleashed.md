@@ -108,9 +108,9 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
   from their own disc (the cog's "Map: Rooftop Run (Spagonia)" and the rest; nothing derived from
   the game is committed): the course seen from above, drawn from the stage's own paths (the guide
   path from the start to the goal, and the lanes Sonic runs on), with pins for the start, the goal
-  ring and each Sun and Moon Medal the stage's medal file places. The player's place isn't drawn
-  there until the position's chain is checked in a stage, and the stage's medal pins don't tick
-  until a stage's record is tied to its medals. (the lead's brief, 2026-12-22: "maps for the
+  ring and each Sun and Moon Medal the stage's medal file places. The player's place is drawn
+  there as SU-28 says, and the stage's medal pins don't tick until a stage's record is tied to its
+  medals. (the lead's brief, 2026-12-22: "maps for the
   action stages, starting with the daytime acts")
 - **SU-24** A stage's first act by night is a place of its own ("Rooftop Run by night
   (Spagonia)"), apart from its first act by day, so a day act's map never shows at night.
@@ -132,5 +132,12 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
   enemies' spawn points, props and the night's gimmicks, as dots), on one layer, "By night", with
   pins for the Werehog's start (the guide path's first point where the stage writes its start in
   numbers that aren't plain ones), the goal ring and each Sun and Moon Medal the stage's medal file
-  places, each once. As by day, the player's place isn't drawn there and the medal pins don't
-  tick. (the lead's brief, 2026-12-22: "give Sonic Unleashed's night acts maps")
+  places, each once. As by day, the player's place is drawn there as SU-28 says and the medal
+  pins don't tick. (the lead's brief, 2026-12-22: "give Sonic Unleashed's night acts maps")
+- **SU-28** In a day act and in a night act, the act's Map draws the player's place and heading
+  (Sonic's by day on "By day", the Werehog's by night on "By night"), read live in every day and
+  night act through the same chain as in a town, which runs saw read the act's start and move
+  along the drawn course as the screen showed the player move (in Rooftop Run's first acts). Nowhere else outside a town (Eggmanland, an entrance, a lab,
+  a mission, a boss, Tornado Defense) is it read, and while an act loads or the World Map shows,
+  no place is drawn. (the lead's brief, 2026-12-22: "give Sonic Unleashed's day and night act maps
+  a player arrow")

@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { actStageXml, arArchive, pathXml, setXml, xdvdfsImage, xmemStored } from '../fixtures/fake-disc.js';
 import { SU_DAY_ROOM, SU_NIGHT_ROOM } from '../places.js';
 import { openSuDisc } from './disc.js';
+import { fakeSuMemory, fakeSuRam, yawQuaternion } from '../fixtures/fake-ram.js';
+import { readSuRaw, suState } from '../source.js';
 import { buildActMap, drawCourse, flattenSpline } from './stage-maps.js';
-import { frameOf } from './town-maps.js';
+import { frameOf, HEADING_OFFSET_DEG, HEADING_SIGN } from './town-maps.js';
 
 const ACT = { stageName: 'ActD_EU', place: { id: 'rooftop-run', name: 'Rooftop Run (Spagonia)' }, form: 'day' } as const;
 
@@ -262,7 +264,7 @@ describe("a night act's map", () => {
             ['sun-medal-0', 'Sun Medal 1', [30, 1, 8], 'sun-medals'],
             ['moon-medal-2', 'Moon Medal 1', [70, 2, -9], 'moon-medals'],
         ]);
-        /* no player arrow: no layer names a position source beyond its room */
+        /* the medal pins don't tick: no stage record is tied to them */
         expect(map.location.map?.layers[0]?.landmarks.some(l => l.collectedBy !== undefined)).toBe(false);
     });
 
@@ -319,5 +321,22 @@ describe("a night act's map", () => {
         ]);
         expect(pins(day)[0]?.[0]).toBe('goal');
         expect(day.location.map?.layers[0]?.rooms).toEqual([SU_DAY_ROOM]);
+    });
+});
+
+describe("the player on an act's map (SU-28)", () => {
+    it.each([
+        ['a day act', () => buildActMap(actDisc(), ACT), 'ActD_EU'],
+        ['a night act', () => buildActMap(nightDisc(), NIGHT_ACT), 'ActN_EUEvil'],
+    ] as const)("SU-28: puts the place the source reads in %s on the act's one layer, turned as in a town", (_, build, stage) => {
+        const read = readSuRaw(fakeSuMemory(fakeSuRam({ stage, rotation: yawQuaternion(40), position: [12, 3, -7] })));
+        if (!read) throw new Error('no read');
+        const position = suState(read, 1).position;
+        if (!position) throw new Error('no position');
+        const [layer, ...others] = build().location.map?.layers ?? [];
+        expect(others).toEqual([]);
+        expect(layer?.rooms).toEqual([position.roomId]);
+        expect(layer?.landmarks.find(l => l.id === 'start')).toBeDefined();
+        expect([layer?.headingOffsetDeg, layer?.headingSign]).toEqual([HEADING_OFFSET_DEG, HEADING_SIGN]);
     });
 });

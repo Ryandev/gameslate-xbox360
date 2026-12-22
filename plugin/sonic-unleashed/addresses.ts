@@ -76,12 +76,13 @@ export const STAGE_NAME_MAX_BYTES = 48;
 export const STAGE_NAME_CHUNK_BYTES = 16;
 
 /**
- * The player's place in a town: a SWA::CMatrixNodeTransform (SWA System/MatrixNodeTransform.h:
+ * The player's place in a town or an act: a SWA::CMatrixNodeTransform (SWA System/MatrixNodeTransform.h:
  * its CTransform at +0x60; Hedgehog/MirageCore/Misc/hhTransform.h: the rotation quaternion x, y,
  * z, w first, then the position x, y, z). No source names the chain to it: runs found it by
  * following the pointers back from the node whose position was the stage's start (Spagonia's
  * Stage.stg.xml) and moved with the stick, and kept the one chain that reached it in two
- * sessions, by day and by night (README, Verification).
+ * sessions, by day and by night; in Rooftop Run's first acts, by day and by night, it read the
+ * act's start and moved along the course with the player (README, Verification).
  */
 export const SU_PLAYER = {
     static: 0x83352654,

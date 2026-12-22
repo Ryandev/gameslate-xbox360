@@ -135,8 +135,9 @@ grind rails, quick-step lanes and dash paths) in grey, with a pin at the start (
 goal ring ("Goal ring"; two in Savannah Citadel's first act, whose two set files on at the start
 each place one) and at each Sun and Moon Medal its medal file places ("Sun Medal 1", "Moon Medal
 1"). It shows the act's route, not its ground: the terrain and collision aren't read. The map is
-picked by the act alone (the place the stage name gives), on one layer, "By day". The player
-isn't drawn there: the chain to the player's node is only checked in a town (Caveats). A
+picked by the act alone (the place the stage name gives), on one layer, "By day". Sonic's place
+and heading are drawn there, read live through the towns' chain (SU-28: seen reading the act's
+start and following the course in Rooftop Run's first day act, on two saves; Caveats). A
 stage's first act by night is its own place since v0.2.17 ("Rooftop Run by night (Spagonia)",
 SU-24), so the day act's map doesn't show at night.
 
@@ -150,7 +151,8 @@ medal of its medal file. Windmill Isle's second night act has no paths, so its m
 pins. Where a stage writes its start in numbers that aren't plain ones (Dragon Road's and
 Skyscraper Scamper's first night acts), "Start" sits at the guide path's first point, which in
 every other night act lies by the start. Cool Edge's night act lists its medal file twice; each
-medal is pinned once. As by day, the player isn't drawn there and the medal pins don't tick.
+medal is pinned once. The Werehog's place and heading are drawn there as Sonic's are by day (seen
+in Rooftop Run's first night act, on two saves); as by day, the medal pins don't tick.
 Entrances, labs, missions and bosses have no map.
 
 ## Vitals, Inventory, Missions & Reference
@@ -228,8 +230,9 @@ guides where the versions share it.
 | Lives | the Save counters, in an action stage | read live |
 | Town map | the Map, in a town, after the cog's "Map: Spagonia" (and the other towns) is built from the disc | built on the PC; Spagonia's checked against its own files and the screen, the player's place in Holoska seen on screen, a medal pin each in Apotos, Chun-nan and Shamar where the game picked the medal up (su7), the other three (untested) |
 | Player arrow | the Map, in a town: the arrow's place and the way it points, on "By day" or "By night" | read live |
-| Night act map | the Map, in a night act, after the cog's "Map: Rooftop Run by night (Spagonia)" (and the other night acts) is built from the disc: the course in gold and grey, grey dots for the act's objects, the pins "Start", "Goal ring", "Sun Medal 1", "Moon Medal 1" on "By night"; Map Options hide each kind of pin (the dots stay) | built on the PC (SU-27): all 12 night acts on the disc built and their course, objects, start, goal and medals drawn (scratchpad only); no run has opened one on the Map (untested), and no player arrow there |
-| Day act map | the Map, in a day act, after the cog's "Map: Rooftop Run (Spagonia)" (and the other day acts) is built from the disc: the course in gold and grey, the pins "Start", "Goal ring", "Sun Medal 1", "Moon Medal 1"; Map Options hide each kind ("Start", "Goal ring") | built on the PC (SU-23): all 20 day acts on the disc built and their course, start, goal and medals drawn (scratchpad only); no run has opened one on the Map (untested), and no player arrow there |
+| Player arrow in an act | the Map, in a day act ("By day", Sonic) or a night act ("By night", the Werehog), once its map is built: the arrow at the act's start, then following the course as the player runs | read live (SU-28): the chain read each act's start and moved along its course in Rooftop Run's first acts (runs suarrow-r2 to r5); no run has looked at the arrow on the Map (untested) |
+| Night act map | the Map, in a night act, after the cog's "Map: Rooftop Run by night (Spagonia)" (and the other night acts) is built from the disc: the course in gold and grey, grey dots for the act's objects, the pins "Start", "Goal ring", "Sun Medal 1", "Moon Medal 1" on "By night"; Map Options hide each kind of pin (the dots stay) | built on the PC (SU-27): all 12 night acts on the disc built and their course, objects, start, goal and medals drawn (scratchpad only); no run has opened one on the Map (untested) |
+| Day act map | the Map, in a day act, after the cog's "Map: Rooftop Run (Spagonia)" (and the other day acts) is built from the disc: the course in gold and grey, the pins "Start", "Goal ring", "Sun Medal 1", "Moon Medal 1"; Map Options hide each kind ("Start", "Goal ring") | built on the PC (SU-23): all 20 day acts on the disc built and their course, start, goal and medals drawn (scratchpad only); no run has opened one on the Map (untested) |
 | Eggmanland's clears | Missions, under "Eggmanland": "Eggmanland", "Eggmanland's boss", "Tornado Defense, part 2" | read live (SU-17): the positions are the disc's flag list's clear flags for Eggmanland's day act, night act and boss and for the second Tornado Defense (`flags.disc.test.ts`); the saves only show all four set together (near-end, finished, the list showing all three cleared) or all unset (the three saves without Eggmanland), so which flag is which comes from the names, and the stage counting as cleared only with both its day and night flags is the pack's choice, no save having one without the other (untested in play) |
 | Stage clears | Missions, under each country ("Spagonia": "Rooftop Run by day", "Rooftop Run by night", "Spagonia's boss", "Tornado Defense, part 1") | read live (SU-12); matched the Select stage lists on two saves (untested in play) |
 | Countries open, towns visited | Inventory, Progress: "Countries open", "Towns visited", each opening its list | read live (SU-13), counted from the flags; matched the globe on two saves (untested in play) |
@@ -284,9 +287,9 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   Scamper's first night acts the "Start" pin is the guide path's first point (their stage files
   write the start in numbers that aren't plain ones).
 - **Day acts' maps (untested):** each day act's course, start, goal ring and medals are drawn
-  from the disc, but no run has looked at one on the Map, and the player's arrow isn't drawn
-  there (the position's chain is checked in towns only); its medal pins never tick (no stage's
-  record is tied to its medals yet).
+  from the disc, but no run has looked at one on the Map; the player's arrow is read in every
+  act by the towns' chain, checked against the screen in Rooftop Run's first day and night acts
+  only; its medal pins never tick (no stage's record is tied to its medals yet).
 - **The other three towns' maps (untested):** all eight are built the same way, but Mazuri's,
   Empire City's and Adabat's haven't been entered in a run; the player's place is read in every
   town by the same chain (walked in Spagonia and Holoska, moved onto a medal in Apotos, Chun-nan
@@ -335,8 +338,9 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   Wii's, whose guides alone give them), the Tornado Defense's machine (only the Sonic Wiki Zone
   names it), the last battle's two forms (the story's last part tells the last battle), and
   a boss before it's beaten, below spoiler level 3 (no flag says it was reached). A map of an entrance, a lab, a mission or a boss, and
-  the player's place outside a town (an act's map has no arrow): the chain to the player was only
-  checked in a town, so it's read only in a town. An act's map is its course (its paths, and by
+  the player's place there, in Tornado Defense and in Eggmanland: the chain to the player was
+  checked in towns and in day and night acts only, so it's read only there (in Tornado Defense it
+  reads no player at all). An act's map is its course (its paths, and by
   night its objects), not its ground (the terrain models and Havok collision aren't read; most night
   acts name a navigation mesh, which no night act's own archive holds, and no other archive was
   searched for it). An act's medals collected (its pins don't tick; only the whole game's and a
@@ -357,9 +361,9 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   Rooftop Run's first acts are named from the table with no run on them (Caveats). A town's
   floor is its navigation mesh, the ground its townsfolk walk: a rooftop or ledge the player
   reaches but no townsperson does is off the drawn floor (the medals there are still pinned).
-  While the player's place isn't read (the moments a town loads, or a chain that reads wrong in a
-  town no run has walked, which drops the place alone and keeps the town and counters), the Map
-  shows the "By day" layer, at night too. Notes and pins saved on a stage's first act by night
+  While the player's place isn't read (the moments a town or a night act loads, or a chain that
+  reads wrong in a town or act no run has walked, which drops the player's place alone and keeps the
+  town or act and its counters), a town's Map shows the "By day" layer, at night too. Notes and pins saved on a stage's first act by night
   before v0.2.17 show on its first act by day: the two shared a place until then (SU-24).
 - **Not supported:** a title update (the platform refuses it), other regions' discs, a folder
   of extracted files (Xenia's `.iso` only), the PlayStation 3 and Wii versions.
@@ -480,6 +484,24 @@ attached to xenia-canary/game-compatibility#130 (kept in the scratchpad, never c
   stick held up and another after it held right, the screen showing him walk and turn.
   `source.test.ts` (SU-09) holds the chain, each pointer's failure and the heading, on made-up
   values.
+- **The player's place in the acts (runs `suarrow-r2` to `r5`, 2026-12-22, Rooftop Run's first
+  acts).** The numbers are in the runs' logs, not here. Each run went from the World Map through
+  Spagonia's "Select stage" to its first entry (a save's list shows only the acts it has cleared:
+  `suarrow-r1`, on 2023-07-15a, listed Tornado Defense alone, where the chain's second word isn't
+  a pointer) and read the chain every 5 s from the moment it was picked. By day (`r2` on finished,
+  `r4` on 2023-07-19) the node was the matrix node and read Sonic's start from the act's own
+  `<Sonic>` start exactly, through the load and the start countdown; it then moved with his opening run and
+  with the stick held up twice, each read on the act's guide path as the map draws it, a stretch
+  of the course along it by the end, while the screen showed him run down the streets
+  and the HUD's timer and rings counted. By night (`r3` on finished, `r5` on 2023-07-19) it read
+  the Werehog's `<Evil>` start exactly, then moved as he walked down the street to the plaza and
+  turned (close to the guide path, which curves where he walked straight on). During a
+  night act's load the chain held 0 (`r5`) or 0xFFFFFFFF (`r3`) for its node or second object:
+  no place is drawn then, and the 0xFFFFFFFF is refused as a wrong read before anything past the
+  guest's 4 GiB is read (it would have lost the whole sample). The node's yaw pointed the way each
+  run moved (by night within 3 degrees; by day within about 20, the course curving between reads),
+  so the heading is the town's. `source.test.ts` (SU-28) and `tools/stage-maps.test.ts` hold it
+  on made-up values.
 - **The World Map panel's pictures (2026-12-22, the player's disc on the PC, scratchpad only):**
   `SystemCommonCore.ar`'s textures are the PC's DDS, DXT5, little-endian and untiled: decoded as
   stored, the HUD textures draw clean pictures, and decoded with the Xbox 360's 16-bit byte swap

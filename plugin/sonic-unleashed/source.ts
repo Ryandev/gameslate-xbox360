@@ -22,7 +22,7 @@ import {
     SU_VISITED_WORLD_MAP_FLAG,
 } from './flags.js';
 import { recordCountry, SU_COUNTRY_MEDALS, SU_MEDAL_SET, SU_MEDAL_TOWNS, SU_MOON_MEDALS, SU_SUN_MEDALS, SU_TOWN_MEDAL_BITS } from './medals.js';
-import { findStage, SU_DAY_ROOM, SU_ELSEWHERE, SU_NIGHT_ROOM, SU_TITLE, SU_WORLD_MAP, type SuForm, type SuStageKind } from './places.js';
+import { findStage, SU_DAY_ROOM, SU_ELSEWHERE, SU_NIGHT_ROOM, SU_TITLE, SU_WORLD_MAP, type SuForm, type SuStage, type SuStageKind } from './places.js';
 
 export const SU_GAME_ID = 'sonic-unleashed';
 /** The disc: its default.xex's title id and media id, as the core reads them. */
@@ -42,8 +42,9 @@ export interface SuRaw {
     /** false on the title's start screen and notices, true from its Continue menu on */
     readonly pastTitle: boolean;
     /** the player's node: rotation quaternion and position, or null while the game hasn't made
-     * it or the chain reads wrong (said in the plugin's log); read only in a town (the maps are
-     * the towns') while the position is tracked, undefined elsewhere */
+     * it or the chain reads wrong (said in the plugin's log); read only in a town and in an act
+     * by day or by night (where maps draw the player) while the position is tracked, undefined
+     * elsewhere */
     readonly player?: SuPlayer | null;
     /** every bool flag's value (0 or 1) by its position, or null while the game hasn't made them
      * or they read wrong (said in the plugin's log); read past the title with a save loaded
@@ -155,16 +156,21 @@ type PlayerRead =
 
 function readPlayer(memory: GameMemory): PlayerRead {
     let at: number = P.static;
-    for (const [offset, name] of [
-        [0, "the player chain's first object"],
-        [P.steps[0], "the player chain's second object"],
-        [P.steps[1], "the player's node"],
+    /* each pointer with the bytes read from it: a night act's load holds 0xFFFFFFFF in the chain,
+     * a heap address whose field lies past the guest's 4 GiB, so the read would fail and lose the
+     * whole sample, not the position alone */
+    for (const [offset, name, reach] of [
+        [0, "the player chain's first object", P.steps[0] + 4],
+        [P.steps[0], "the player chain's second object", P.steps[1] + 4],
+        [P.steps[1], "the player's node", P.transform + P.transformBytes],
     ] as const) {
         const bytes = memory.read(BigInt(at + offset), 4);
         if (!bytes) return { kind: 'unreadable' };
         const value = bytes.readUInt32BE(0);
         if (value === 0) return { kind: 'none' };
         if (!onGuestHeap(value)) return { kind: 'wrong', problem: `${name} ${hex(value)} isn't a guest heap address` };
+        if (!onGuestHeap(value + reach - 1))
+            return { kind: 'wrong', problem: `${name} ${hex(value)}'s fields run past the guest's memory` };
         at = value;
     }
     const head = memory.read(BigInt(at), 4);
@@ -346,8 +352,26 @@ export function readSuRaw(memory: GameMemory, tracked: ReadonlySet<SuEvidenceGro
     return { ...raw, ...player, ...flags, ...medals };
 }
 
+/* Where the player chain is read: where runs checked it against the screen and a map draws the
+ * player, the towns and the acts by day and by night (README Verification). Eggmanland's act
+ * has no form and no map; an entrance, a lab, a mission or a boss no run has read it in. The acts
+ * past Rooftop Run's first are read on the strength of the one chain. A word of it that can't be
+ * read loses the sample there as in a town (testing.md: failed reads abort); a word that reads
+ * wrong costs the position alone. */
+function readsPlayer(stage: SuStage | undefined): boolean {
+    if (!stage) return false;
+    switch (stage.kind) {
+        case 'town':
+            return true;
+        case 'action':
+            return stage.form !== undefined;
+        case 'other':
+            return false;
+    }
+}
+
 function playerPart(memory: GameMemory, raw: SuRaw, tracked: ReadonlySet<SuEvidenceGroup>): Pick<SuRaw, 'player'> | null {
-    if (!tracked.has('position') || !raw.stage || findStage(raw.stage)?.kind !== 'town') return {};
+    if (!tracked.has('position') || !raw.stage || !readsPlayer(findStage(raw.stage))) return {};
     const read = readPlayer(memory);
     switch (read.kind) {
         case 'node':
@@ -355,8 +379,9 @@ function playerPart(memory: GameMemory, raw: SuRaw, tracked: ReadonlySet<SuEvide
         case 'none':
             return { player: null };
         case 'wrong':
-            /* the chain is checked in Spagonia only: a wrong read costs the position alone, never
-             * the place and counters (fail-loud.md's one-field rule), and the log says why */
+            /* the chain is checked in a few towns and acts only (and a night act's load reads a
+             * word of it as 0xFFFFFFFF): a wrong read costs the position alone, never the place
+             * and counters (fail-loud.md's one-field rule), and the log says why */
             memory.log?.(`sonic-unleashed: no position: ${read.problem}`);
             return { player: null };
         case 'unreadable':

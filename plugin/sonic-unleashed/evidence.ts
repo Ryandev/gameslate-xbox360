@@ -14,7 +14,7 @@ export const SU_EVIDENCE_GROUPS = [
     'rings',
     /* the stage name's form: Sonic by day, the Werehog by night */
     'form',
-    /* the player's place and heading in a town, on its map */
+    /* the player's place and heading in a town and in an act by day or by night, on its map */
     'position',
     /* the game's flags: stage clears, countries open, towns visited (Missions, Progress) */
     'progress',
@@ -25,7 +25,7 @@ export const SU_EVIDENCE_GROUPS = [
 export type SuEvidenceGroup = (typeof SU_EVIDENCE_GROUPS)[number];
 
 /* the README's Verification: the shared-save runs of 2026-12-14, for the position r15 to r18
- * (2026-12-20), for the flags su5 and su6 (2026-12-20) and su5-visit (2026-12-21), for the medals
+ * (2026-12-20) and, in the acts, suarrow-r2 to r5 (2026-12-22), for the flags su5 and su6 (2026-12-20) and su5-visit (2026-12-21), for the medals
  * the five saves' files and su5-medal (2026-12-21) */
 export const SU_TRACKED: ReadonlySet<SuEvidenceGroup> = new Set<SuEvidenceGroup>([
     'lives',
