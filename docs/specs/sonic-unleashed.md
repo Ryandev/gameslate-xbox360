@@ -104,3 +104,14 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
   "<country>'s boss" by), drawn as the spoiler level says (a "?" at level 2, nothing at level 1)
   until then. The names, countries and forms are where three sources agree; no tip is given
   where only the Wii release's guides give one.
+- **SU-23** Each day act (Sonic's) the player's disc holds gets a Map, built on the player's PC
+  from their own disc (the cog's "Map: Rooftop Run (Spagonia)" and the rest; nothing derived from
+  the game is committed): the course seen from above, drawn from the stage's own paths (the guide
+  path from the start to the goal, and the lanes Sonic runs on), with pins for the start, the goal
+  ring and each Sun and Moon Medal the stage's medal file places. The player's place isn't drawn
+  there until the position's chain is checked in a stage, and the stage's medal pins don't tick
+  until a stage's record is tied to its medals. (the lead's brief, 2026-12-22: "maps for the
+  action stages, starting with the daytime acts")
+- **SU-24** A stage's first act by night is a place of its own ("Rooftop Run by night
+  (Spagonia)"), apart from its first act by day, so a day act's map never shows at night.
+  (2026-12-22, with SU-23)

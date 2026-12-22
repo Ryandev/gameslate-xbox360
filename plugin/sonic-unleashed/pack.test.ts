@@ -145,7 +145,9 @@ describe('the README', () => {
         expect(item(/^\*\*The other three towns' maps \(untested\)/)).toMatch(/moved onto a medal in Apotos, Chun-nan\s+and Shamar/);
         /* SU-12, SU-13: the flags matched the screens on two saves, but no run saw one change */
         expect(item(/^\*\*Stage clears, countries and towns \(untested in play\)/)).toMatch(/two saves/);
-        expect(items.filter(i => /\(untested/.test(i))).toHaveLength(4);
-        expect(items).toHaveLength(8);
+        /* SU-23: the day acts' maps are drawn from the disc, with no arrow, untested on the Map */
+        expect(item(/^\*\*Day acts' maps \(untested\)/)).toMatch(/arrow isn't drawn/);
+        expect(items.filter(i => /\(untested/.test(i))).toHaveLength(5);
+        expect(items).toHaveLength(9);
     });
 });

@@ -26,7 +26,7 @@ describe('SU-11: chips', () => {
         ['a town by day', { locationId: 'spagonia', variant: 'day' }, ['town-medals', 'town-people']],
         ['a town by night', { locationId: 'holoska', variant: 'night' }, ['town-medals', 'town-people']],
         ['an act 1 by day', { locationId: 'rooftop-run', variant: 'day' }, ['day-rank']],
-        ['the same act 1 by night', { locationId: 'rooftop-run', variant: 'night' }, ['night-fights']],
+        ['the act 1 by night', { locationId: 'rooftop-run-night', variant: 'night' }, ['night-fights']],
         ['a later night act', { locationId: 'cool-edge-night-act-3', variant: 'night' }, ['night-fights']],
         ['an act with no form read', { locationId: 'rooftop-run' }, []],
         ['the World Map', { phase: 'menu' as const, locationId: 'world-map' }, ['where-next']],

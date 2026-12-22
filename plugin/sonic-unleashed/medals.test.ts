@@ -80,6 +80,13 @@ describe('the town medal records (SU-14)', () => {
         expect(isPinCollected(pin('moon-medal-0'), SU_MEDAL_PIN_RULES, at('holoska', medals))).toBe(true);
     });
 
+    it("SU-23: a day act's medal pins never tick, though they share the towns' pin ids", () => {
+        const medals = Array.from({ length: 16 }, () => 0xff);
+        for (const act of ['rooftop-run', 'windmill-isle-day-act-2', 'cool-edge'])
+            for (const id of ['sun-medal-0', 'moon-medal-0', 'moon-medal-6'])
+                expect(isPinCollected(pin(id), SU_MEDAL_PIN_RULES, at(act, medals)), `${act} ${id}`).toBe(false);
+    });
+
     it("SU-16: counts the medals of the checked countries alone, each by its number in the record ids", () => {
         expect(SU_COUNTRY_MEDALS.map(c => `${c.place.id} ${c.number} ${c.sun} ${c.moon}`)).toEqual([
             'apotos 6 sun-medals-apotos moon-medals-apotos',

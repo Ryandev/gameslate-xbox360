@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { findStage, SU_PLACES, SU_STAGE_NAMES, SU_STAGES_SEEN } from './places.js';
+import { findStage, SU_DAY_ACTS, SU_PLACES, SU_STAGE_NAMES, SU_STAGES_SEEN } from './places.js';
 
 const registry = z
     .object({
@@ -40,7 +40,7 @@ describe('places', () => {
             kind: 'action',
         });
         expect(findStage('ActN_EUEvil')).toEqual({
-            place: { id: 'rooftop-run', name: 'Rooftop Run (Spagonia)' },
+            place: { id: 'rooftop-run-night', name: 'Rooftop Run by night (Spagonia)' },
             form: 'night',
             kind: 'action',
         });
@@ -54,7 +54,7 @@ describe('places', () => {
         ['Town_NYCityETF_Night', 'empire-city-entrance', 'Empire City Entrance', 'night', 'other'],
         ['Town_EULabo', 'spagonia-lab', 'Spagonia lab', 'day', 'other'],
         ['ActD_MykonosAct1', 'windmill-isle', 'Windmill Isle (Apotos)', 'day', 'action'],
-        ['ActN_MykonosEvil', 'windmill-isle', 'Windmill Isle (Apotos)', 'night', 'action'],
+        ['ActN_MykonosEvil', 'windmill-isle-night', 'Windmill Isle by night (Apotos)', 'night', 'action'],
         ['ActD_SubMykonos_01', 'windmill-isle-day-act-3', 'Windmill Isle, day act 3 (Apotos)', 'day', 'action'],
         ['ActN_SubSnow_02', 'cool-edge-night-act-3', 'Cool Edge, night act 3 (Holoska)', 'night', 'action'],
         ['ActD_SubEU_05', 'rooftop-run-day-act-1-2', 'Rooftop Run, day act 1-2 (Spagonia)', 'day', 'action'],
@@ -117,6 +117,19 @@ describe('places', () => {
             if (!place) throw new Error(stage);
             expect(names.get(place.id) ?? place.name, stage).toBe(place.name);
             names.set(place.id, place.name);
+        }
+    });
+
+    it("SU-24: a day act's place is that act's alone, so its map never shows at night or in another act", () => {
+        const placeStages = new Map<string, string[]>();
+        for (const stage of SU_STAGE_NAMES) {
+            const id = findStage(stage)?.place.id ?? '';
+            placeStages.set(id, [...(placeStages.get(id) ?? []), stage]);
+        }
+        expect(SU_DAY_ACTS).toHaveLength(SU_STAGE_NAMES.filter(n => /^ActD_(?!Mission)/.test(n)).length);
+        for (const act of SU_DAY_ACTS) {
+            expect(findStage(act.stageName)?.place).toEqual(act.place);
+            expect(placeStages.get(act.place.id), act.stageName).toEqual([act.stageName]);
         }
     });
 

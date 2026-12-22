@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { navMeshXml, setXml, stageXml } from '../fixtures/fake-disc.js';
-import { findNavMeshName, parseNavMesh, readSetObjects, setFileNames } from './stage-xml.js';
+import { actStageXml, navMeshXml, pathXml, setXml, stageXml } from '../fixtures/fake-disc.js';
+import {
+    findNavMeshName,
+    findStartPosition,
+    parseNavMesh,
+    parseStagePaths,
+    pathFileNames,
+    readSetLayers,
+    readSetObjects,
+    setFileNames,
+} from './stage-xml.js';
 
 const bytes = (text: string) => Uint8Array.from(text, c => c.charCodeAt(0));
 
@@ -51,5 +60,93 @@ describe('stages and their set files', () => {
         expect(() => readSetObjects(bytes(twoX), new Set(['MedalSun']))).toThrow(/a position with 2 x/);
         const noZ = '<MedalSun><Position><x>1</x><y>0</y></Position></MedalSun>';
         expect(() => readSetObjects(bytes(noZ), new Set(['MedalSun']))).toThrow(/a position with 0 z/);
+    });
+});
+
+describe("an action stage's own files", () => {
+    it('reads the set files once each, on at the start only where <IsGameActive> says true', () => {
+        const stage = actStageXml({
+            sets: [
+                { file: 'Base.set.xml', active: true },
+                { file: 'Hard.set.xml', active: false },
+                { file: 'Set.set.xml' },
+                /* a layer naming no set file loads nothing */
+                { file: 'Notes.txt', active: true },
+                /* a second <SetData> listing a file again, turning it on */
+                { file: 'Hard.set.xml', active: true },
+            ],
+        });
+        expect(readSetLayers(bytes(stage))).toEqual([
+            { fileName: 'Base.set.xml', active: true },
+            { fileName: 'Hard.set.xml', active: true },
+            { fileName: 'Set.set.xml', active: false },
+        ]);
+    });
+
+    it("reads Sonic's start, and none where the stage gives none", () => {
+        expect(findStartPosition(bytes(actStageXml({ start: [-12.5, 3.25, 7.75], sets: [] })))).toEqual([-12.5, 3.25, 7.75]);
+        expect(findStartPosition(bytes(actStageXml({ sets: [] })))).toBeUndefined();
+        expect(findStartPosition(bytes('<Stage><Sonic><Yaw>90</Yaw></Sonic></Stage>'))).toBeUndefined();
+    });
+
+    it("skips what a comment holds: an old start kept in the stage's <Position>, a medal in a set file", () => {
+        const start = actStageXml({ start: [1, 2, 3], sets: [] }).replace('<x>1</x>', '<x>1</x><!-- old start <x>9</x> <y>9</y> <z>9</z> -->');
+        expect(findStartPosition(bytes(start))).toEqual([1, 2, 3]);
+        const set = setXml([{ type: 'MedalSun', index: 0, at: [1, 0, 1] }]).replace('<SetObject>', '<SetObject><!-- <MedalSun><Position><x>5</x><y>5</y><z>5</z></Position></MedalSun> -->');
+        expect(readSetObjects(bytes(set), new Set(['MedalSun']))).toHaveLength(1);
+    });
+
+    it('refuses a start with two of an axis', () => {
+        const two = actStageXml({ start: [1, 2, 3], sets: [] }).replace('<x>1</x>', '<x>1</x><x>4</x>');
+        expect(() => findStartPosition(bytes(two))).toThrow(/a position with 2 x/);
+    });
+
+    it('names the path files the stage loads, each once', () => {
+        expect(pathFileNames(bytes(actStageXml({ paths: ['Path', 'cameraPath', 'Path'], sets: [] })))).toEqual(['Path.path.xml', 'cameraPath.path.xml']);
+    });
+});
+
+describe('path files', () => {
+    const knot = (at: readonly [number, number, number]) => ({ at });
+
+    it('places each knot and its handles by the node: scaled, then turned (x y z w), then moved', () => {
+        /* a quarter turn about y (x y z w = 0 sin45 0 cos45) takes +x to -z */
+        const s = Math.SQRT1_2;
+        const xml = pathXml([
+            {
+                name: 'Area1_path001@SV',
+                translate: [100, 10, -50],
+                scale: [2, 3, 5],
+                rotate: [0, s, 0, s],
+                splines: [[{ at: [1, 0, 0], in: [0, 1, 0], out: [0, 0, 1] }, knot([3, 0, 0])]],
+            },
+        ]);
+        const [path] = parseStagePaths(bytes(xml));
+        const round = (v: readonly number[]) => v.map(n => Math.round(n * 1000) / 1000);
+        expect(path?.name).toBe('Area1_path001@SV');
+        const [first, second] = path?.splines[0] ?? [];
+        /* scaled first: +x by 2 then turned to -z; turned first, it would be scaled by z's 5 */
+        expect(round(first?.point ?? [])).toEqual([100, 10, -52]);
+        expect(round(first?.in ?? [])).toEqual([100, 13, -50]);
+        expect(round(first?.out ?? [])).toEqual([105, 10, -50]);
+        expect(round(second?.point ?? [])).toEqual([100, 10, -56]);
+    });
+
+    it("reads a lane's two edges as two splines, and each node's own geometry", () => {
+        const xml = pathXml([
+            { name: 'a@GR', splines: [[knot([0, 0, 0]), knot([1, 0, 0])]] },
+            { name: 'b@SV', translate: [5, 0, 0], splines: [[knot([0, 0, 0]), knot([0, 0, 1])], [knot([1, 0, 0]), knot([1, 0, 1])]] },
+        ]);
+        const paths = parseStagePaths(bytes(xml));
+        expect(paths.map(p => [p.name, p.splines.length])).toEqual([['a@GR', 1], ['b@SV', 2]]);
+        expect(paths[1]?.splines[1]?.[1]?.point).toEqual([6, 0, 1]);
+    });
+
+    it('refuses a node with no geometry, a knot with two points, a vector short of three numbers and a rotation short of four', () => {
+        const ok = pathXml([{ name: 'a@GR', splines: [[knot([0, 0, 0]), knot([1, 0, 0])]] }]);
+        expect(() => parseStagePaths(bytes(ok.replace('url="#a@GR-geometry"', 'url="#b-geometry"')))).toThrow(/path a@GR: no geometry b-geometry/);
+        expect(() => parseStagePaths(bytes(ok.replace('<point>1 0 0</point>', '<point>1 0 0</point><point>2 0 0</point>')))).toThrow(/2 <point>/);
+        expect(() => parseStagePaths(bytes(ok.replace('<point>1 0 0</point>', '<point>1 0</point>')))).toThrow(/is not three numbers/);
+        expect(() => parseStagePaths(bytes(ok.replace('<rotate>0 0 0 1</rotate>', '<rotate>0 0 1</rotate>')))).toThrow(/not a quaternion's 4/);
     });
 });

@@ -1,15 +1,29 @@
 /*
  * What the cog's extraction job builds from the player's own Sonic Unleashed disc image: a map of
- * each town (tools/town-maps.ts).
+ * each town (tools/town-maps.ts) and of each day act the disc holds (tools/stage-maps.ts).
  */
 import type { AssetList, AssetOutput, InputFile } from '@gameslate/sdk';
 import type { AssetExtractor } from '@gameslate/sdk/plugin';
-import { SU_TOWNS } from '../places.js';
+import { SU_DAY_ACTS, SU_TOWNS, type SuPlace } from '../places.js';
 import { SU_DISC_BUILD } from '../source.js';
 import { discBuildId, findSuDisc, type SuDisc } from './disc.js';
+import { buildActMap, hasActArchive } from './stage-maps.js';
 import { buildTownMap } from './town-maps.js';
 
 const MAP_PREFIX = 'map.';
+
+/** A map the disc can build: a town's, or a day act's whose archive it holds. */
+interface MapSource {
+    readonly place: SuPlace;
+    build(disc: SuDisc): ReturnType<typeof buildTownMap>;
+}
+
+function mapSources(disc: SuDisc): MapSource[] {
+    return [
+        ...SU_TOWNS.map(town => ({ place: town.place, build: (d: SuDisc) => buildTownMap(d, town) })),
+        ...SU_DAY_ACTS.filter(act => hasActArchive(disc, act.stageName)).map(act => ({ place: act.place, build: (d: SuDisc) => buildActMap(d, act) })),
+    ];
+}
 
 /** The player's disc among the inputs: an Xbox 360 image whose executable is the pack's build. */
 function findDisc(inputs: readonly InputFile[]): { disc: SuDisc } | { problem: string } {
@@ -39,17 +53,17 @@ export function suExtractor(): AssetExtractor {
         listAssets(inputs: readonly InputFile[]): AssetList {
             const found = discOf(inputs);
             if ('problem' in found) return { assets: [], notes: [found.problem] };
-            return { assets: SU_TOWNS.map(t => ({ id: `${MAP_PREFIX}${t.place.id}`, label: `Map: ${t.place.name}` })), notes: [] };
+            return { assets: mapSources(found.disc).map(m => ({ id: `${MAP_PREFIX}${m.place.id}`, label: `Map: ${m.place.name}` })), notes: [] };
         },
         buildAsset(id: string, inputs: readonly InputFile[]): AssetOutput[] {
             const found = discOf(inputs);
             if ('problem' in found) throw new Error(found.problem);
-            const town = SU_TOWNS.find(t => `${MAP_PREFIX}${t.place.id}` === id);
-            if (!town) throw new Error(`no asset ${id}`);
-            const map = buildTownMap(found.disc, town);
+            const source = mapSources(found.disc).find(m => `${MAP_PREFIX}${m.place.id}` === id);
+            if (!source) throw new Error(`no asset ${id}`);
+            const map = source.build(found.disc);
             return [
-                { kind: 'floorplan', id: town.place.id, drawing: map.floorplan },
-                { kind: 'location', id: town.place.id, location: map.location },
+                { kind: 'floorplan', id: source.place.id, drawing: map.floorplan },
+                { kind: 'location', id: source.place.id, location: map.location },
             ];
         },
     };

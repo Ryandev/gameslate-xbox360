@@ -212,3 +212,45 @@ export function setXml(objects: ReadonlyArray<{ type: string; index?: number; at
         .join('\n');
     return `<?xml version="1.0" ?>\n<SetObject>\n${body}\n</SetObject>\n`;
 }
+
+type Xyz = readonly [number, number, number];
+
+/** A path's knot: the point, and its handles (the point itself when not given, a corner). */
+export interface FakeKnot {
+    readonly at: Xyz;
+    readonly in?: Xyz;
+    readonly out?: Xyz;
+}
+
+/** A path file (`<SonicPath>`): each path a scene node placing its geometry of splines. */
+export function pathXml(
+    paths: ReadonlyArray<{ name: string; translate?: Xyz; scale?: Xyz; rotate?: readonly [number, number, number, number]; splines: ReadonlyArray<readonly FakeKnot[]> }>,
+): string {
+    const v = (p: Xyz) => p.join(' ');
+    const geometries = paths
+        .map(p => {
+            const splines = p.splines
+                .map(s => `<spline3d count="${s.length}">\n${s.map(k => `<knot type="auto">\n<invec>${v(k.in ?? k.at)}</invec>\n<outvec>${v(k.out ?? k.at)}</outvec>\n<point>${v(k.at)}</point>\n</knot>`).join('\n')}\n</spline3d>`)
+                .join('\n');
+            return `<geometry id="${p.name}-geometry" name="${p.name}-geometry">\n<spline count="${p.splines.length}" width="0.2">\n${splines}\n</spline>\n</geometry>`;
+        })
+        .join('\n');
+    const nodes = paths
+        .map(
+            p =>
+                `<node id="${p.name}" name="${p.name}">\n<translate>${v(p.translate ?? [0, 0, 0])}</translate>\n<scale>${v(p.scale ?? [1, 1, 1])}</scale>\n<rotate>${(p.rotate ?? [0, 0, 0, 1]).join(' ')}</rotate>\n<instance url="#${p.name}-geometry"/>\n</node>`,
+        )
+        .join('\n');
+    return `<?xml version="1.0" ?>\n<SonicPath>\n<library type="GEOMETRY">\n${geometries}\n</library>\n<scene id="DefaultScene">\n${nodes}\n</scene>\n</SonicPath>\n`;
+}
+
+/** An action stage's Stage.stg.xml: Sonic's start, the path files it loads and its set files,
+ * each on at the start or not (`active` absent: no <IsGameActive>). */
+export function actStageXml(o: { start?: Xyz; paths?: readonly string[]; sets: ReadonlyArray<{ file: string; active?: boolean }> }): string {
+    const start = o.start ? `<Sonic>\n<Position>\n<x>${o.start[0]}</x>\n<y>${o.start[1]}</y>\n<z>${o.start[2]}</z>\n</Position>\n<Yaw>90</Yaw>\n</Sonic>\n` : '';
+    const paths = (o.paths ?? []).map(p => `<Path>\n<Container>${p}</Container>\n<IsAutoLoad>true</IsAutoLoad>\n</Path>\n`).join('');
+    const layers = o.sets
+        .map(s => `<Layer>\n<FileName>${s.file}</FileName>\n${s.active === undefined ? '' : `<IsGameActive>${s.active}</IsGameActive>\n`}</Layer>`)
+        .join('\n');
+    return `<?xml version="1.0" ?>\n<Stage>\n${start}${paths}<SetData>\n${layers}\n</SetData>\n</Stage>\n`;
+}

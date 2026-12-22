@@ -10,13 +10,13 @@ import { SU_DAY_ROOM, SU_NIGHT_ROOM, type SuPlace } from '../places.js';
 import { type SuDisc, readSplitArchive } from './disc.js';
 import { type NavMesh, type SetObject, findNavMeshName, parseNavMesh, readSetObjects, setFileNames } from './stage-xml.js';
 
-const VIEW = 1000;
+export const VIEW = 1000;
 /* room for a pin's tap circle at a frame-edge medal on a phone */
 const MARGIN = 70;
-const HYSTERESIS_MS = 500;
+export const HYSTERESIS_MS = 500;
 /* the engine's yaw 0 faces +z, which the map draws downward, and turns towards +x (right) */
-const HEADING_OFFSET_DEG = 180;
-const HEADING_SIGN = -1;
+export const HEADING_OFFSET_DEG = 180;
+export const HEADING_SIGN = -1;
 
 const FLOOR_FILL = '#3a4a5c';
 const EDGE_STROKE = '#9fb4c8';
@@ -24,14 +24,14 @@ const EDGE_WIDTH = 2;
 
 /* the medals' set object types: what a pin calls each, its category (pack.ts) and its colour,
  * so a Sun Medal reads apart from a Moon Medal before it's tapped */
-const MEDALS: ReadonlyMap<string, { label: string; slug: string; pin: Pick<MapLandmark, 'category' | 'tint'> }> = new Map([
+export const MEDALS: ReadonlyMap<string, { label: string; slug: string; pin: Pick<MapLandmark, 'category' | 'tint'> }> = new Map([
     ['MedalSun', { label: 'Sun Medal', slug: 'sun-medal', pin: { category: 'sun-medals', tint: 'yellow' } }],
     ['MedalMoon', { label: 'Moon Medal', slug: 'moon-medal', pin: { category: 'moon-medals', tint: 'blue' } }],
 ]);
 
 const STAGE_FILE = 'Stage.stg.xml';
 
-interface Affine {
+export interface Affine {
     readonly scale: number;
     readonly tx: number;
     readonly ty: number;
@@ -42,7 +42,7 @@ export interface TownMap {
     readonly location: LocationMeta;
 }
 
-const round1 = (n: number) => Math.round(n * 10) / 10;
+export const round1 = (n: number) => Math.round(n * 10) / 10;
 
 /** The scale and offsets that fit the points (the floor's, and the pins': a medal on a roof is
  * off the floor), seen from above (x right, z down), in the view. */
@@ -67,7 +67,7 @@ export function frameOf(points: ReadonlyArray<readonly [number, number, number]>
     };
 }
 
-const toView = (a: Affine, x: number, z: number) => `${round1(a.scale * x + a.tx)} ${round1(a.scale * z + a.ty)}`;
+export const toView = (a: Affine, x: number, z: number) => `${round1(a.scale * x + a.tx)} ${round1(a.scale * z + a.ty)}`;
 
 /* the face's turn on the ground (x right, z down, as drawn) */
 function clockwise(mesh: NavMesh, [p, q, r]: readonly [number, number, number]): boolean {
@@ -104,8 +104,8 @@ export function drawFloor(mesh: NavMesh, a: Affine): FloorplanDrawing {
     };
 }
 
-/* the core's calibration pins: three view points back in the world, never drawn */
-function calibration(a: Affine): MapLandmark[] {
+/** The core's calibration pins: three view points back in the world, never drawn. */
+export function calibration(a: Affine): MapLandmark[] {
     const at = (u: number, v: number, i: number): MapLandmark => ({
         id: `ref_${i}`,
         label: `Reference ${i + 1}`,
@@ -116,9 +116,10 @@ function calibration(a: Affine): MapLandmark[] {
     return [at(250, 250, 0), at(750, 250, 1), at(500, 700, 2)];
 }
 
-/* A pin's id is its medal's `<Index>`; two set files of one form numbering their medals apart
- * would give two pins one id, so that throws rather than draw one over the other. */
-function medalPins(objects: readonly SetObject[]): MapLandmark[] {
+/** A pin each medal: its id is the medal's `<Index>`; two set files of one form numbering their
+ * medals apart would give two pins one id, so that throws rather than draw one over the other.
+ * `indexes`, where pins tick by a record's bits, is how many bits the record has. */
+export function medalPins(objects: readonly SetObject[], indexes = Infinity): MapLandmark[] {
     const count = new Map<string, number>();
     const ids = new Set<string>();
     return objects.map(o => {
@@ -128,7 +129,7 @@ function medalPins(objects: readonly SetObject[]): MapLandmark[] {
         count.set(o.type, n);
         const index = o.index ?? n - 1;
         /* the source reads a town's medals as a byte of bits: a ninth would never tick */
-        if (index >= SU_TOWN_MEDAL_BITS) throw new Error(`a ${medal.label} with the index ${index}, past the ${SU_TOWN_MEDAL_BITS} the medal pins tick`);
+        if (index >= indexes) throw new Error(`a ${medal.label} with the index ${index}, past the ${indexes} the medal pins tick`);
         const id = `${medal.slug}-${index}`;
         if (ids.has(id)) throw new Error(`two ${medal.label}s with the id ${id}`);
         ids.add(id);
@@ -199,7 +200,7 @@ export function buildTownMap(disc: SuDisc, town: { stagePart: string; place: SuP
         affine: [frame.scale, 0, frame.tx, 0, frame.scale, frame.ty],
         headingOffsetDeg: HEADING_OFFSET_DEG,
         headingSign: HEADING_SIGN,
-        landmarks: [...calibration(frame), ...medalPins(medals)],
+        landmarks: [...calibration(frame), ...medalPins(medals, SU_TOWN_MEDAL_BITS)],
     });
     return {
         floorplan: drawFloor(mesh, frame),

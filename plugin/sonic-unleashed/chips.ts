@@ -20,7 +20,8 @@ const placesOf = (kind: SuStageKind): string[] => [
 const atAny = (ids: readonly string[]): Condition => ({ any: ids.map(at => ({ at })) });
 
 const IN_TOWN = atAny(placesOf('town'));
-/* an act's first stage is one place by day and by night: the form tells Sonic from the Werehog */
+/* every act by day and by night (a stage's first act is a place each way, SU-24): the form tells
+ * Sonic from the Werehog */
 const IN_ACTION = atAny(placesOf('action'));
 
 export const SU_CHIPS: CatalogueChip[] = [

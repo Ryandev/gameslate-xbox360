@@ -211,6 +211,9 @@
     "jungle-joyride-day-act-5": {
       "name": "Jungle Joyride, day act 5 (Adabat)"
     },
+    "windmill-isle-night": {
+      "name": "Windmill Isle by night (Apotos)"
+    },
     "windmill-isle-night-act-1-2": {
       "name": "Windmill Isle, night act 1-2 (Apotos)"
     },
@@ -219,6 +222,9 @@
     },
     "windmill-isle-night-act-2": {
       "name": "Windmill Isle, night act 2 (Apotos)"
+    },
+    "savannah-citadel-night": {
+      "name": "Savannah Citadel by night (Mazuri)"
     },
     "savannah-citadel-night-act-2": {
       "name": "Savannah Citadel, night act 2 (Mazuri)"
@@ -229,11 +235,17 @@
     "savannah-citadel-night-act-4": {
       "name": "Savannah Citadel, night act 4 (Mazuri)"
     },
+    "rooftop-run-night": {
+      "name": "Rooftop Run by night (Spagonia)"
+    },
     "rooftop-run-night-act-1-2": {
       "name": "Rooftop Run, night act 1-2 (Spagonia)"
     },
     "rooftop-run-night-act-2": {
       "name": "Rooftop Run, night act 2 (Spagonia)"
+    },
+    "dragon-road-night": {
+      "name": "Dragon Road by night (Chun-nan)"
     },
     "dragon-road-night-act-1-2": {
       "name": "Dragon Road, night act 1-2 (Chun-nan)"
@@ -244,11 +256,17 @@
     "dragon-road-night-act-3": {
       "name": "Dragon Road, night act 3 (Chun-nan)"
     },
+    "arid-sands-night": {
+      "name": "Arid Sands by night (Shamar)"
+    },
     "arid-sands-night-act-2": {
       "name": "Arid Sands, night act 2 (Shamar)"
     },
     "arid-sands-night-act-3": {
       "name": "Arid Sands, night act 3 (Shamar)"
+    },
+    "cool-edge-night": {
+      "name": "Cool Edge by night (Holoska)"
     },
     "cool-edge-night-act-2": {
       "name": "Cool Edge, night act 2 (Holoska)"
@@ -256,11 +274,17 @@
     "cool-edge-night-act-3": {
       "name": "Cool Edge, night act 3 (Holoska)"
     },
+    "skyscraper-scamper-night": {
+      "name": "Skyscraper Scamper by night (Empire City)"
+    },
     "skyscraper-scamper-night-act-2": {
       "name": "Skyscraper Scamper, night act 2 (Empire City)"
     },
     "skyscraper-scamper-night-act-3": {
       "name": "Skyscraper Scamper, night act 3 (Empire City)"
+    },
+    "jungle-joyride-night": {
+      "name": "Jungle Joyride by night (Adabat)"
     },
     "jungle-joyride-night-act-1-2": {
       "name": "Jungle Joyride, night act 1-2 (Adabat)"

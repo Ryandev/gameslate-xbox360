@@ -1,12 +1,13 @@
 import { AssetOutputSchema } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
-import { arArchive, navMeshXml, setXml, sparseFile, stageXml, xdvdfsImage, xexHeader } from '../fixtures/fake-disc.js';
-import { SU_TOWNS } from '../places.js';
+import { actStageXml, arArchive, navMeshXml, pathXml, setXml, sparseFile, stageXml, xdvdfsImage, xexHeader } from '../fixtures/fake-disc.js';
+import { SU_DAY_ACTS, SU_TOWNS } from '../places.js';
 import { suExtractor } from './assets.js';
 
 const SQUARE = navMeshXml([[0, 0, 0], [10, 0, 0], [10, 0, 10], [0, 0, 10]], [[0, 1, 2], [0, 2, 3]]);
 
-/* every town's archives, each with one medal, on a disc whose executable names `build` */
+/* every town's archives, each with one medal, and two day acts' (the disc lacks the Adventure
+ * Packs' acts, as the game's does), on a disc whose executable names `build` */
 function disc(title = 0x53450812, media = 0x77a0cf1b) {
     const files: Record<string, Uint8Array> = { 'default.xex': xexHeader(title, media) };
     for (const { stagePart } of SU_TOWNS) {
@@ -21,14 +22,36 @@ function disc(title = 0x53450812, media = 0x77a0cf1b) {
         });
         files[`CmnTown_${stagePart}.ar.00`] = arArchive({ [`${mesh}.NAVI.XML`]: SQUARE });
     }
+    for (const act of ['ActD_EU', 'ActD_SubEU_01'])
+        files[`#${act}.ar.00`] = arArchive({
+            'Stage.stg.xml': actStageXml({ start: [0, 0, 0], sets: [{ file: 'Medal.set.xml', active: true }] }),
+            'Medal.set.xml': setXml([{ type: 'MedalSun', index: 0, at: [5, 0, 1] }]),
+            'StageGuidePath.path.xml': pathXml([{ name: 'StageGuidePath', splines: [[{ at: [0, 0, 0] }, { at: [10, 0, 0] }]] }]),
+        });
     return xdvdfsImage(files);
 }
 
 describe('the extractor', () => {
-    it("SU-09: lists a map of each town from the pack's disc, past another file in the folder", () => {
+    it("SU-09, SU-23: lists a map of each town and each day act the pack's disc holds, past another file in the folder", () => {
         const list = suExtractor().listAssets([sparseFile('notes.txt', 100, []), disc()], 'folder');
         expect(list.notes).toEqual([]);
-        expect(list.assets.map(a => a.label)).toEqual(SU_TOWNS.map(t => `Map: ${t.place.name}`));
+        expect(list.assets.map(a => a.label)).toEqual([
+            ...SU_TOWNS.map(t => `Map: ${t.place.name}`),
+            'Map: Rooftop Run (Spagonia)',
+            'Map: Rooftop Run, day act 2 (Spagonia)',
+        ]);
+        expect(list.assets.slice(-2).map(a => a.id)).toEqual(['map.rooftop-run', 'map.rooftop-run-day-act-2']);
+    });
+
+    it("SU-23: builds a day act's floorplan and its location, under the act's place id, and no act the disc lacks", () => {
+        const outputs = suExtractor().buildAsset('map.rooftop-run', [disc()]);
+        expect(outputs.map(o => [o.kind, o.id])).toEqual([
+            ['floorplan', 'rooftop-run'],
+            ['location', 'rooftop-run'],
+        ]);
+        for (const o of outputs) expect(AssetOutputSchema.safeParse(o).success).toBe(true);
+        expect(SU_DAY_ACTS.some(a => a.place.id === 'rooftop-run-day-act-1-2')).toBe(true);
+        expect(() => suExtractor().buildAsset('map.rooftop-run-day-act-1-2', [disc()])).toThrow(/no asset map.rooftop-run-day-act-1-2/);
     });
 
     it("SU-09: builds a town's floorplan and its location, under the town's place id", () => {
@@ -64,7 +87,7 @@ describe('the extractor', () => {
     it('looks for the disc again when it is handed other files', () => {
         const extractor = suExtractor();
         expect(extractor.listAssets([disc(0x53450812, 0x12345678)], 'folder').assets).toEqual([]);
-        expect(extractor.listAssets([disc()], 'folder').assets).toHaveLength(SU_TOWNS.length);
+        expect(extractor.listAssets([disc()], 'folder').assets).toHaveLength(SU_TOWNS.length + 2);
         expect(() => extractor.buildAsset('map.spagonia', [disc(0x53450812, 0x12345678)])).toThrow(/these files hold/);
     });
 });

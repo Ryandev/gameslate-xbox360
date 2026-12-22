@@ -75,7 +75,12 @@ against the build), the Hedgehog engine's `.ar` archives, which the disc holds X
 files in them (`tools/stage-xml.ts`): each town stage's `Stage.stg.xml` (which navigation mesh
 and set files it loads), the navigation mesh (`<mesh>.NAVI.XML` in `CmnTown_<town>.ar`) and the
 object set files (`*OBJ.set.xml`) the medals are placed in. Run on the player's disc on the PC
-(2026-12-20), all eight towns built in about 0.1 s each.
+(2026-12-20), all eight towns built in about 0.1 s each. A day act's map reads its own stage
+archive (`#ActD_<stage>.ar`): its `Stage.stg.xml` (Sonic's start, its set files and which are on
+as it starts, the path files it loads), its path files (`*.path.xml`: splines placed by scene
+nodes, `tools/stage-xml.ts`) and its set files (`Medal.set.xml`, and the goal ring's). Run on the
+player's disc on the PC (2026-12-22), the 20 day acts it holds built in 5 to 150 ms each; the
+Adventure Packs' acts aren't on the disc and get no map.
 
 Decomp search (2026-12-14): no decompilation of Sonic Unleashed exists; hedge-dev/UnleashedRecomp
 is a static recompilation (GPL-3.0, for the title update's executable: no code is taken from it,
@@ -108,8 +113,20 @@ their records to them (Caveats).
 In a town the player's place and heading are read live from the player's node and drawn on the
 layer of the form (seen on screen in Spagonia and Holoska, and read and moved in Apotos, Chun-nan
 and Shamar) (the position's room: 0 by day, 1 by night). The engine's yaw 0 faces +z,
-which the map draws downward, and turns towards +x. Entrances, labs, action stages, missions
-and bosses have no map.
+which the map draws downward, and turns towards +x.
+
+Each day act (Sonic's) the disc holds has a map too, built from the disc the same way
+(`tools/stage-maps.ts`, SU-23): the course seen from above, drawn from the stage's own paths, the
+guide path from the start to the goal in gold over the lanes Sonic runs on (side-view sections,
+grind rails, quick-step lanes and dash paths) in grey, with a pin at the start ("Start"), at the
+goal ring ("Goal ring"; two in Savannah Citadel's first act, whose two set files on at the start
+each place one) and at each Sun and Moon Medal its medal file places ("Sun Medal 1", "Moon Medal
+1"). It shows the act's route, not its ground: the terrain and collision aren't read. The map is
+picked by the act alone (the place the stage name gives), on one layer, "By day". The player
+isn't drawn there: the chain to the player's node is only checked in a town (Caveats). A
+stage's first act by night is its own place since v0.2.17 ("Rooftop Run by night (Spagonia)",
+SU-24), so the day act's map doesn't show at night. Night acts, entrances, labs, missions and
+bosses have no map.
 
 ## Vitals, Inventory, Missions & Reference
 
@@ -186,6 +203,7 @@ guides where the versions share it.
 | Lives | the Save counters, in an action stage | read live |
 | Town map | the Map, in a town, after the cog's "Map: Spagonia" (and the other towns) is built from the disc | built on the PC; Spagonia's checked against its own files and the screen, the player's place in Holoska seen on screen, a medal pin each in Apotos, Chun-nan and Shamar where the game picked the medal up (su7), the other three (untested) |
 | Player arrow | the Map, in a town: the arrow's place and the way it points, on "By day" or "By night" | read live |
+| Day act map | the Map, in a day act, after the cog's "Map: Rooftop Run (Spagonia)" (and the other day acts) is built from the disc: the course in gold and grey, the pins "Start", "Goal ring", "Sun Medal 1", "Moon Medal 1"; Map Options hide each kind ("Start", "Goal ring") | built on the PC (SU-23): all 20 day acts on the disc built and their course, start, goal and medals drawn (scratchpad only); no run has opened one on the Map (untested), and no player arrow there |
 | Eggmanland's clears | Missions, under "Eggmanland": "Eggmanland", "Eggmanland's boss", "Tornado Defense, part 2" | read live (SU-17): the positions are the disc's flag list's clear flags for Eggmanland's day act, night act and boss and for the second Tornado Defense (`flags.disc.test.ts`); the saves only show all four set together (near-end, finished, the list showing all three cleared) or all unset (the three saves without Eggmanland), so which flag is which comes from the names, and the stage counting as cleared only with both its day and night flags is the pack's choice, no save having one without the other (untested in play) |
 | Stage clears | Missions, under each country ("Spagonia": "Rooftop Run by day", "Rooftop Run by night", "Spagonia's boss", "Tornado Defense, part 1") | read live (SU-12); matched the Select stage lists on two saves (untested in play) |
 | Countries open, towns visited | Inventory, Progress: "Countries open", "Towns visited", each opening its list | read live (SU-13), counted from the flags; matched the globe on two saves (untested in play) |
@@ -236,6 +254,10 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   are drawn where the disc places them and never tick (a wrong guess would tick another town's
   medals). Holoska's pins tick from its globe panel's counts, but
   none was seen picked up.
+- **Day acts' maps (untested):** each day act's course, start, goal ring and medals are drawn
+  from the disc, but no run has looked at one on the Map, and the player's arrow isn't drawn
+  there (the position's chain is checked in towns only); its medal pins never tick (no stage's
+  record is tied to its medals yet).
 - **The other three towns' maps (untested):** all eight are built the same way, but Mazuri's,
   Empire City's and Adabat's haven't been entered in a run; the player's place is read in every
   town by the same chain (walked in Spagonia and Holoska, moved onto a medal in Apotos, Chun-nan
@@ -280,10 +302,11 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 - **Not shown:** in Ref's Bosses, a boss's tip (the fights differ between this release and the
   Wii's, whose guides alone give them), the Tornado Defense's machine (only the Sonic Wiki Zone
   names it), the last battle's two forms (the story's last part tells the last battle), and
-  a boss before it's beaten, below spoiler level 3 (no flag says it was reached). A map outside the towns (entrances, labs, action stages, missions, bosses), and
-  the player's place there: the chain to the player was only checked in a town, so it's read
-  only in a town. The medals of each action stage, but in the counts (the
-  whole game's and a checked country's; they have no map). Mazuri's, Shamar's, Empire City's and
+  a boss before it's beaten, below spoiler level 3 (no flag says it was reached). A map of a night act, an entrance, a lab, a mission or a boss, and
+  the player's place outside a town (a day act's map has no arrow): the chain to the player was only
+  checked in a town, so it's read only in a town. A day act's map is its course (its paths), not
+  its ground (the terrain models and Havok collision aren't read). A day act's medals collected
+  (its pins don't tick; only the whole game's and a checked country's counts count them). Mazuri's, Shamar's, Empire City's and
   Adabat's medal counts. Townsfolk, shops and the Gaia Gates on the map. Pictures: the Save counters'
   lives and rings are words, where the HUD and the World Map draw Sonic's face and a ring. The
   disc is read now (for the maps), but the HUD's textures are another step: finding them in the
@@ -302,7 +325,8 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   reaches but no townsperson does is off the drawn floor (the medals there are still pinned).
   While the player's place isn't read (the moments a town loads, or a chain that reads wrong in a
   town no run has walked, which drops the place alone and keeps the town and counters), the Map
-  shows the "By day" layer, at night too.
+  shows the "By day" layer, at night too. Notes and pins saved on a stage's first act by night
+  before v0.2.17 show on its first act by day: the two shared a place until then (SU-24).
 - **Not supported:** a title update (the platform refuses it), other regions' discs, a folder
   of extracted files (Xenia's `.iso` only), the PlayStation 3 and Wii versions.
 
@@ -422,6 +446,19 @@ attached to xenia-canary/game-compatibility#130 (kept in the scratchpad, never c
   stick held up and another after it held right, the screen showing him walk and turn.
   `source.test.ts` (SU-09) holds the chain, each pointer's failure and the heading, on made-up
   values.
+- **The day acts' maps (2026-12-22, the player's disc on the PC, scratchpad only):** of the 46
+  day act stage names, 20 have their archive on the disc (the rest are the Adventure Packs'). In
+  every one, the path files' knots placed with their nodes' rotation read as x y z w lie nearer
+  the act's rings than read as w x y z. The guide path starts by Sonic's start where an act has
+  both, and ends by the goal ring in the first acts but Windmill Isle's and Savannah Citadel's
+  (the second of its two goal rings is the nearer). Every act's medals are in its medal file but
+  Windmill Isle's first, which places none. Dragon Road's stage keeps a mission's start in a
+  comment inside `<Position>`; comments are skipped (the town maps built the same with them
+  skipped). All 20 rendered in the scratchpad: each a course with its start, goal and medals on
+  or by it, but in a few short acts whose paths cover part of the course (Arid Sands' second act,
+  Dragon Road's third), where medals sit off the drawn line. The numbers are in the run's logs,
+  not here (data-licensing.md). `tools/stage-maps.test.ts` and `tools/stage-xml.test.ts` build
+  hand-made acts.
 - **The town maps (2026-12-20):** `tools/assets.ts` run under Node on the player's disc on the PC
   built all eight towns (scratchpad only); Spagonia's floor holds the start and the walks above,
   and its Sun Medal 1 pin sits where r17b's poke put the Werehog. `tools/*.test.ts` and

@@ -179,7 +179,7 @@ describe('suState', () => {
     it('SU-03: names the night act of a stage with the Werehog', () => {
         expect(stateOf({ stage: 'ActN_EUEvil', lives: 6 })).toMatchObject({
             phase: 'in_stage',
-            locationId: 'rooftop-run',
+            locationId: 'rooftop-run-night',
             variant: 'night',
             counters: { lives: 6 },
         });
@@ -293,7 +293,7 @@ describe('the player in a town (SU-09)', () => {
         expect(stateOf({ stage: 'Town_EuropeanCity_Night' }).position?.roomId).toBe(1);
     });
 
-    it('SU-09: reads no player outside a town (no map there, and no run has checked the chain)', () => {
+    it("SU-09, SU-23: reads no player outside a town (a day act's map has no arrow: no run has checked the chain there)", () => {
         for (const stage of ['ActD_EU', 'Town_EuropeanCityETF', null]) {
             const read = raw({ stage });
             expect(read).not.toHaveProperty('player');

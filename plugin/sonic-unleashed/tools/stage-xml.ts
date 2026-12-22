@@ -4,7 +4,11 @@
  * mesh and set files it loads) and its set files (`*.set.xml`: each object's type and position).
  * Only the few tags read here are parsed, each refusing a malformed number.
  */
-import { latin1 as decode } from './disc.js';
+import { latin1 } from './disc.js';
+
+/* The file's text without its comments: the game's files keep old values commented out (Dragon
+ * Road's stage keeps a mission's start in one, inside <Position>), which the game never reads. */
+const decode = (bytes: Uint8Array): string => latin1(bytes).replace(/<!--[\s\S]*?-->/g, '');
 
 export interface NavMesh {
     readonly vertices: ReadonlyArray<readonly [number, number, number]>;
@@ -90,4 +94,117 @@ export function readSetObjects(bytes: Uint8Array, types: ReadonlySet<string>): S
         }
     }
     return out;
+}
+
+/** A set file a stage lists, and whether the stage turns its objects on as it starts
+ * (`<IsGameActive>`; a layer without one, or `false`, is off until something turns it on). */
+export interface SetLayer {
+    readonly fileName: string;
+    readonly active: boolean;
+}
+
+/** The set files a stage lists, each once, in its order, with whether each starts on. */
+export function readSetLayers(stageXml: Uint8Array): SetLayer[] {
+    const layers = new Map<string, SetLayer>();
+    for (const m of decode(stageXml).matchAll(/<Layer>([\s\S]*?)<\/Layer>/g)) {
+        const body = m[1] ?? '';
+        const fileName = /<FileName>([^<]+\.set\.xml)<\/FileName>/.exec(body)?.[1]?.trim();
+        /* a layer naming no set file loads nothing */
+        if (!fileName) continue;
+        const active = /<IsGameActive>\s*true\s*<\/IsGameActive>/.test(body);
+        /* a file listed twice (a second <SetData>) is one file: on if either listing turns it on */
+        layers.set(fileName, { fileName, active: active || (layers.get(fileName)?.active ?? false) });
+    }
+    return [...layers.values()];
+}
+
+/** Where a stage starts Sonic (`<Sonic><Position>`), if it says. */
+export function findStartPosition(stageXml: Uint8Array): readonly [number, number, number] | undefined {
+    const sonic = /<Sonic>([\s\S]*?)<\/Sonic>/.exec(decode(stageXml))?.[1];
+    if (sonic === undefined || !sonic.includes('<Position>')) return undefined;
+    const position = section(sonic, 'Position');
+    const coord = (axis: string) => {
+        const v = values(position, axis);
+        if (v.length !== 1) throw new Error(`the stage's start: a position with ${v.length} ${axis}`);
+        return v[0] ?? 0;
+    };
+    return [coord('x'), coord('y'), coord('z')];
+}
+
+/** The path files a stage loads (`<Path><Container>`), as file names, each once. */
+export function pathFileNames(stageXml: Uint8Array): string[] {
+    const names = [...decode(stageXml).matchAll(/<Path>([\s\S]*?)<\/Path>/g)].flatMap(m =>
+        [...(m[1] ?? '').matchAll(/<Container>([^<]+)<\/Container>/g)].map(c => `${(c[1] ?? '').trim()}.path.xml`),
+    );
+    return [...new Set(names)];
+}
+
+export type Vec3 = readonly [number, number, number];
+
+/** A spline's knot in the world: the point and its Bézier handles either side. */
+export interface Knot {
+    readonly point: Vec3;
+    readonly in: Vec3;
+    readonly out: Vec3;
+}
+
+/** A path of a stage's path file: its name and its splines (two for a lane's two edges), in the
+ * world. */
+export interface StagePath {
+    readonly name: string;
+    readonly splines: ReadonlyArray<readonly Knot[]>;
+}
+
+function vector(text: string, what: string): Vec3 {
+    const parts = text.trim().split(/\s+/);
+    if (parts.length !== 3) throw new Error(`${what}: "${text.slice(0, 40)}" is not three numbers`);
+    const [x, y, z] = parts.map(p => number(p, what));
+    return [x ?? 0, y ?? 0, z ?? 0];
+}
+
+/** One tag's text in an element, which it must hold exactly once. */
+function only(xml: string, tag: string, what: string): string {
+    const found = [...xml.matchAll(new RegExp(`<${tag}>([^<]*)</${tag}>`, 'g'))];
+    if (found.length !== 1) throw new Error(`${what}: ${found.length} <${tag}>`);
+    return found[0]?.[1] ?? '';
+}
+
+/** A node's placement: scale, then the rotation (a quaternion written x y z w), then the move. */
+function placement(node: string, what: string): (v: Vec3) => Vec3 {
+    const [tx, ty, tz] = vector(only(node, 'translate', what), `${what} translate`);
+    const [sx, sy, sz] = vector(only(node, 'scale', what), `${what} scale`);
+    const q = only(node, 'rotate', what).trim().split(/\s+/).map(p => number(p, `${what} rotate`));
+    if (q.length !== 4) throw new Error(`${what} rotate: ${q.length} numbers, not a quaternion's 4`);
+    const [x, y, z, w] = [q[0] ?? 0, q[1] ?? 0, q[2] ?? 0, q[3] ?? 1];
+    return ([px, py, pz]) => {
+        const [vx, vy, vz] = [px * sx, py * sy, pz * sz];
+        /* v + 2w(q×v) + 2q×(q×v), for a unit quaternion */
+        const [cx, cy, cz] = [2 * (y * vz - z * vy), 2 * (z * vx - x * vz), 2 * (x * vy - y * vx)];
+        return [vx + w * cx + (y * cz - z * cy) + tx, vy + w * cy + (z * cx - x * cz) + ty, vz + w * cz + (x * cy - y * cx) + tz];
+    };
+}
+
+/** A path file's paths (`<SonicPath>`: geometries of splines, each placed in the world by the scene
+ * node that instances it), in the world. */
+export function parseStagePaths(bytes: Uint8Array): StagePath[] {
+    const xml = decode(bytes);
+    const geometries = new Map<string, string>();
+    for (const g of xml.matchAll(/<geometry id="([^"]+)"[^>]*>([\s\S]*?)<\/geometry>/g)) geometries.set(g[1] ?? '', g[2] ?? '');
+    return [...xml.matchAll(/<node id="([^"]+)"[^>]*>([\s\S]*?)<\/node>/g)].map(n => {
+        const name = n[1] ?? '';
+        const body = n[2] ?? '';
+        const url = /<instance url="#([^"]+)"/.exec(body)?.[1];
+        if (!url) throw new Error(`path ${name}: no instance`);
+        const geometry = geometries.get(url);
+        if (geometry === undefined) throw new Error(`path ${name}: no geometry ${url}`);
+        const place = placement(body, `path ${name}`);
+        const splines = [...geometry.matchAll(/<spline3d[^>]*>([\s\S]*?)<\/spline3d>/g)].map(s =>
+            [...(s[1] ?? '').matchAll(/<knot[^>]*>([\s\S]*?)<\/knot>/g)].map(k => {
+                const knot = k[1] ?? '';
+                const at = (tag: string) => place(vector(only(knot, tag, `path ${name} knot`), `path ${name} ${tag}`));
+                return { point: at('point'), in: at('invec'), out: at('outvec') };
+            }),
+        );
+        return { name, splines };
+    });
 }
