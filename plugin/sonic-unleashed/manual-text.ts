@@ -67,20 +67,20 @@ export interface SuHowTo {
 export const SU_BACKSTORY: ReadonlyArray<{ readonly id: string } & SuManualText> = [
     {
         id: 'opening',
-        title: 'A trap in space',
-        summary: 'Eggman’s trap breaks the world and turns Sonic into a Werehog by night.',
+        title: 'Why Sonic changes at night',
+        summary: 'The Werehog, the broken planet and the dead Emeralds all come from one trap.',
         notes: [
-            'Sonic chases Doctor Eggman through a fleet of warships and draws on all seven Chaos Emeralds to turn Super Sonic. It is a trap. A machine robs him of the Super form and drains the Emeralds dry.',
-            'Eggman then fires a huge beam at the planet. It splits the world into pieces and wakes Dark Gaia, a monster that had slept deep inside. The same dark energy changes Sonic: when night falls he becomes the Werehog.',
+            'After dark Sonic turns into the Werehog: slow, but far stronger, with long stretchy arms. It is the energy of Dark Gaia, a monster that slept inside the planet, still clinging to him.',
+            'Eggman set it all up: a trap in space stripped Sonic’s Super form and the seven Chaos Emeralds’ power, and the doctor used that power to crack the planet open and free Dark Gaia.',
         ],
     },
     {
         id: 'landing',
         title: 'A fall to earth',
-        summary: 'Sonic falls to the planet and meets a little creature who has forgotten everything.',
+        summary: 'How Sonic picks up a travelling companion with no memory.',
         notes: [
-            'Eggman throws Sonic and the lifeless Emeralds into space, and Sonic falls to Apotos. A friendly little creature is there who cannot remember who he is. Sonic suspects his own fall caused it.',
-            'He promises to help find the creature’s past. Over a chocolate chip sundae he gives him the name Chip, and Chip comes along. Sonic’s goal is to put the shattered world back together.',
+            'Chip is Sonic’s companion and guide for the whole trip. They meet in Apotos, where Sonic crash-lands, and Chip has no idea who he is.',
+            'Sonic names him after the chocolate chip sundae he has just tasted, and the two set out to mend the broken world and learn where Chip comes from.',
         ],
     },
 ];
@@ -95,16 +95,16 @@ export const SU_STORY: Readonly<Record<SuStoryStage, SuManualText>> = {
     },
     spagonia: {
         title: 'The professor’s lab',
-        summary: 'Tails flies Sonic and Chip to a city of rooftops to find Professor Pickle.',
+        summary: 'A city of old rooftops, home of the man who might know what is going on.',
         notes: [
-            'Tails suggests that Professor Pickle, an expert on the old Gaia Manuscripts, can explain what is happening to the world, and flies the pair to Spagonia to find him.',
+            'Tails has a name for them: Professor Pickle, who studies the ancient Gaia Manuscripts. He flies the pair to Spagonia to ask him what is happening to the world.',
             'The lab turns out to be empty, because Eggman has taken the professor.',
         ],
     },
     mazuri: {
         title: 'Savanna',
         summary: 'Sonic reaches a dry savanna land in search of its temple.',
-        notes: ['Mazuri is a dry savanna land of villages and open plains. Sonic and Chip come looking for its Gaia temple.'],
+        notes: ['Mazuri is all villages and open grassland under a hot sun. Its Gaia temple is the reason for the trip.'],
     },
     holoska: {
         title: 'Snow and ice',
@@ -116,37 +116,37 @@ export const SU_STORY: Readonly<Record<SuStoryStage, SuManualText>> = {
     'chun-nan': {
         title: 'The road east',
         summary: 'The hunt for temples reaches a land in the style of imperial China.',
-        notes: ['Sonic and Chip come to Chun-nan, still looking for the Gaia temples that can bring the Chaos Emeralds back to life.'],
+        notes: ['Chun-nan is a land of mountains, temples and pagodas, and one of its temples is a Gaia temple.'],
     },
     shamar: {
         title: 'Desert city',
         summary: 'Sonic arrives in a sun-baked city in search of another temple.',
-        notes: ['Shamar is a hot desert city built in the style of the Middle East. Sonic and Chip come looking for its temple.'],
+        notes: ['Shamar is a hot desert city built in the style of the Middle East, and another Gaia temple hides there.'],
     },
     'empire-city': {
         title: 'Concrete jungle',
         summary: 'A skyscraper city, in the style of New York, is the next stop.',
-        notes: ['Empire City is a big modern city of skyscrapers. Sonic arrives still hunting for the Gaia temples that can bring the Chaos Emeralds back to life.'],
+        notes: ['Empire City is all skyscrapers and busy streets. Even here, a Gaia temple waits for an Emerald.'],
     },
     adabat: {
         title: 'Island village',
         summary: 'The search goes on to a tropical island in Southeast Asian style.',
-        notes: ['Adabat is a land of jungle, rivers and cliffs. Sonic and Chip come looking for its Gaia temple.'],
+        notes: ['Adabat is a land of jungle, rivers and cliffs, and the last country Sonic and Chip visit before the final temple.'],
     },
     eggmanland: {
         title: 'Eggman’s empire',
         summary: 'The last temple lies beneath Eggman’s own empire.',
         notes: [
-            'In the temple on Adabat, Chip’s memory came back. He is Light Gaia, the opposite of Dark Gaia: it breaks the planet, and his job is to put it back together. Eggman woke them both too early, which is why Chip forgot.',
-            'Eggman has built his empire on the last loose piece of the world, over the final Gaia temple. Sonic and Chip have to get through it.',
+            'One temple is left, and Eggman has built his whole empire, Eggmanland, over it, on the last piece of the world still adrift. Sonic and Chip have to fight their way through.',
+            'Chip knows now what he is: Light Gaia, who rebuilds whatever Dark Gaia breaks. It came back to him in Adabat’s temple.',
         ],
     },
     'last-battle': {
         title: 'Light against dark',
-        summary: 'Dark Gaia rises whole, and Chip calls the temples together.',
+        summary: 'The monster rises at the core, and Chip brings out a giant of his own.',
         notes: [
-            'After the fight in Eggmanland, Dark Gaia appears in full. It shrugs Eggman aside and takes back the dark power that made Sonic the Werehog, leaving him himself again.',
-            'Chip calls the Gaia temples to him, and they join into the stone giant called the Gaia Colossus.',
+            'Sonic is himself again for the final fight. Down at the planet’s core Dark Gaia rises and pulls its dark power back out of him. Eggman hoped to command it; it flicks him away instead.',
+            'Chip answers by summoning every Gaia temple. They lock together into a stone giant, the Gaia Colossus, for him to fight with.',
         ],
     },
 };
