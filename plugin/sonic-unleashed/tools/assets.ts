@@ -1,16 +1,20 @@
 /*
- * What the cog's extraction job builds from the player's own Sonic Unleashed disc image: a map of
- * each town (tools/town-maps.ts) and of each day act the disc holds (tools/stage-maps.ts).
+ * What the cog's extraction job builds from the player's own Sonic Unleashed disc image: the World
+ * Map panel's pictures (tools/hud-icons.ts), a map of each town (tools/town-maps.ts) and of each
+ * day act the disc holds (tools/stage-maps.ts).
  */
 import type { AssetList, AssetOutput, InputFile } from '@gameslate/sdk';
 import type { AssetExtractor } from '@gameslate/sdk/plugin';
 import { SU_DAY_ACTS, SU_TOWNS, type SuPlace } from '../places.js';
 import { SU_DISC_BUILD } from '../source.js';
 import { discBuildId, findSuDisc, type SuDisc } from './disc.js';
+import { buildHudIcons } from './hud-icons.js';
 import { buildActMap, hasActArchive } from './stage-maps.js';
 import { buildTownMap } from './town-maps.js';
 
 const MAP_PREFIX = 'map.';
+export const ICONS_ASSET = 'icons';
+const ICONS_LABEL = 'Pictures: Sonic, the Werehog, rings and medals';
 
 /** A map the disc can build: a town's, or a day act's whose archive it holds. */
 interface MapSource {
@@ -53,11 +57,18 @@ export function suExtractor(): AssetExtractor {
         listAssets(inputs: readonly InputFile[]): AssetList {
             const found = discOf(inputs);
             if ('problem' in found) return { assets: [], notes: [found.problem] };
-            return { assets: mapSources(found.disc).map(m => ({ id: `${MAP_PREFIX}${m.place.id}`, label: `Map: ${m.place.name}` })), notes: [] };
+            return {
+                assets: [
+                    { id: ICONS_ASSET, label: ICONS_LABEL },
+                    ...mapSources(found.disc).map(m => ({ id: `${MAP_PREFIX}${m.place.id}`, label: `Map: ${m.place.name}` })),
+                ],
+                notes: [],
+            };
         },
         buildAsset(id: string, inputs: readonly InputFile[]): AssetOutput[] {
             const found = discOf(inputs);
             if ('problem' in found) throw new Error(found.problem);
+            if (id === ICONS_ASSET) return buildHudIcons(found.disc);
             const source = mapSources(found.disc).find(m => `${MAP_PREFIX}${m.place.id}` === id);
             if (!source) throw new Error(`no asset ${id}`);
             const map = source.build(found.disc);

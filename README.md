@@ -26,7 +26,7 @@ date; `yarn gameslate-plugin support plugin --built dist/xbox360 --write` rewrit
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Sonic Unleashed](plugin/sonic-unleashed/README.md) | `53450812.77A0CF1B` (shared saves) | 2D surfaces · per-mode | pan/zoom, 2D rotate | player (heading+room) | items | counters; missions (main+collectibles) | ref (6), chips |
+| [Sonic Unleashed](plugin/sonic-unleashed/README.md) | `53450812.77A0CF1B` (shared saves) | 2D surfaces · per-mode | pan/zoom, 2D rotate | player (heading+room) | items | counters+game icons; missions (main+collectibles) | ref (6), chips |
 
 <!-- gameslate:support-table:end -->
 

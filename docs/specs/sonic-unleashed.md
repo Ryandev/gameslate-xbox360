@@ -115,3 +115,12 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
 - **SU-24** A stage's first act by night is a place of its own ("Rooftop Run by night
   (Spagonia)"), apart from its first act by day, so a day act's map never shows at night.
   (2026-12-22, with SU-23)
+- **SU-25** The Items tab draws the pictures the World Map's panel draws beside its counts,
+  built on the player's PC from their own disc by the cog's "Pictures: Sonic, the Werehog, rings
+  and medals" (nothing derived from the game is committed): Sonic's head by Lives, a ring by
+  Rings held, a Sun Medal by every Sun Medals count and a Moon Medal by every Moon Medals count;
+  the tab bar shows the ring on Items, the Sun Medal on Missions and Sonic's head on Ref. (the
+  lead's brief, 2026-12-22: "its HUD pictures")
+- **SU-26** Ref draws the same pictures beside the entries they belong to: Sonic's head by
+  Sonic the Hedgehog in Characters and by How to Play's day moves, the Werehog's head by its night
+  moves, and the Sun Medal by "Day, night and medals". (2026-12-22, with SU-25)

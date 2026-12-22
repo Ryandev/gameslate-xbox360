@@ -1,6 +1,7 @@
 import type { Condition, ReferenceEntry, ReferenceSection } from '@gameslate/sdk';
 import { SU_COUNTRY_FLAGS, SU_EGGMANLAND_FLAGS, SU_FLAG_SET } from './flags.js';
 import { SU_BACKSTORY, SU_BOSSES, SU_ENEMIES, SU_HOW_TO_PLAY, SU_PEOPLE, SU_STORY, type SuBoss, type SuStoryStage } from './manual-text.js';
+import { SU_ICONS } from './icons.js';
 import { SU_COUNTRIES } from './places.js';
 
 /*
@@ -94,6 +95,22 @@ function bossWhere({ stage, form }: SuBoss): string {
 /** When each boss is named: its own clear flag. */
 export const bossReach = (b: SuBoss): Condition => flag(bossFlag(b.stage));
 
+/* the disc's pictures (icons.ts) beside the entries they show: Sonic's and the Werehog's heads,
+ * as the World Map's panel draws them by day and by night, and a medal by the entry that tells
+ * of them */
+const PERSON_PICTURES: ReadonlyMap<string, string> = new Map([['sonic', SU_ICONS.sonic]]);
+const HOW_TO_PICTURES: ReadonlyMap<string, string> = new Map([
+    ['sonic', SU_ICONS.sonic],
+    ['werehog', SU_ICONS.werehog],
+    ['day-and-night', SU_ICONS.sunMedal],
+]);
+
+function pictureOf(pictures: ReadonlyMap<string, string>, id: string): { icon?: string } {
+    const icon = pictures.get(id);
+    /* most entries have no picture of their own on the disc's HUD */
+    return icon === undefined ? {} : { icon };
+}
+
 export const SU_STORY_SECTION_ID = 'story_so_far';
 export const storyEntryId = (stage: SuStoryStage) => `story_${stage}`;
 
@@ -106,6 +123,7 @@ export function manualSections(): ReferenceSection[] {
     const people: ReferenceEntry[] = SU_PEOPLE.map(p => ({
         id: `person_${p.id}`,
         title: p.title,
+        ...pictureOf(PERSON_PICTURES, p.id),
         summary: p.summary,
         where: p.where,
         ...(p.notes ? { notes: [...p.notes] } : {}),
@@ -133,6 +151,7 @@ export function manualSections(): ReferenceSection[] {
             entries: SU_HOW_TO_PLAY.map(h => ({
                 id: `how_${h.id}`,
                 title: h.title,
+                ...pictureOf(HOW_TO_PICTURES, h.id),
                 ...(h.summary ? { summary: h.summary } : {}),
                 ...(h.rows ? { rows: h.rows.map(r => ({ ...r })) } : {}),
                 ...(h.notes ? { notes: [...h.notes] } : {}),

@@ -36,7 +36,7 @@ panels:
     items: none
     equipment: false
     counters: true
-    icons: none
+    icons: rom
   missions:
     main: true
     side: false
@@ -81,6 +81,16 @@ as it starts, the path files it loads), its path files (`*.path.xml`: splines pl
 nodes, `tools/stage-xml.ts`) and its set files (`Medal.set.xml`, and the goal ring's). Run on the
 player's disc on the PC (2026-12-22), the 20 day acts it holds built in 5 to 150 ms each; the
 Adventure Packs' acts aren't on the disc and get no map.
+
+The cog's "Pictures: Sonic, the Werehog, rings and medals" cuts the World Map panel's pictures
+from `SystemCommonCore.ar` (`tools/hud-icons.ts`): DDS textures, DXT5 blocks in plain row order
+(`tools/dds.ts`, written from the formats' published descriptions; the Xbox 360 files aren't
+tiled). Sonic's head and the Werehog's are the two halves of `mat_comon_001.dds` and the ring is
+the first turn of `mat_comon_002.dds`, at the cells the playscreen's and World Map's layouts
+(`ui_playscreen.yncp`, `ui_worldmap.yncp`) cut; the Sun and Moon Medals are the two halves of
+`mat_comon_006.dds`. Each is cut to what it draws, and a cell that draws nothing or draws on its
+own edge (a picture running past it) fails the build. Run on the player's disc on the PC
+(2026-12-22) in about 60 ms (SU-25, SU-26).
 
 Decomp search (2026-12-14): no decompilation of Sonic Unleashed exists; hedge-dev/UnleashedRecomp
 is a static recompilation (GPL-3.0, for the title update's executable: no code is taken from it,
@@ -267,8 +277,10 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   stage cleared, a town entered for the first time): no shared save has a country open and its
   town unvisited (runs su5-survey-*), and a run that wrote a visit flag to 0 first (su5-visit)
   is exploration, not evidence.
-- **Lives and rings are words:** the HUD's and World Map's pictures aren't drawn yet; no
-  picture is built from the disc.
+- **Pictures need the cog's build (untested in the app):** Items' counters, the tab bar and Ref
+  draw the World Map panel's pictures once the cog's "Pictures: Sonic, the Werehog, rings and
+  medals" is built from the disc, and words until then. They were cut from the player's disc and
+  matched the World Map's screen, but no one has looked at them in the app on the PC yet.
 - **No Sun or Moon medal level:** the World Map's "lv" for each isn't found in memory yet. Up to
   v0.2.3 the Save counters showed a "Sun medal level" that was really the Werehog's Strength
   level; it's gone.
@@ -291,8 +303,9 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   buttons), Quick Step (LB and RB), the Werehog's dash (RT, or either trigger), straight attacks
   (Y), guard (LB) and Unleashed Mode (RB), each named alike by the two Xbox 360 sources only (the
   manual's scan can't be read there); Pass Time on the World Map (X in StrategyWiki alone); the
-  pause menu (Start in the two Xbox 360 sources alone). No picture in Ref: the disc's models and
-  textures aren't drawn by the asset build (below).
+  pause menu (Start in the two Xbox 360 sources alone). Ref's pictures are only the World Map
+  panel's: Sonic's and the Werehog's heads and the Sun Medal, by Sonic and How to Play; no other
+  person, enemy or boss has one (the disc's models aren't drawn by the asset build).
 - **Not shown:** in Ref, an enemy's tip and the country it first appears in (only the Wii version's
   GameFAQs guides give them, and that version's stages differ); the order of the story's middle
   countries beyond what the Missions show (the sources disagree on Mazuri against Spagonia and
@@ -307,11 +320,10 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   checked in a town, so it's read only in a town. A day act's map is its course (its paths), not
   its ground (the terrain models and Havok collision aren't read). A day act's medals collected
   (its pins don't tick; only the whole game's and a checked country's counts count them). Mazuri's, Shamar's, Empire City's and
-  Adabat's medal counts. Townsfolk, shops and the Gaia Gates on the map. Pictures: the Save counters'
-  lives and rings are words, where the HUD and the World Map draw Sonic's face and a ring. The
-  disc is read now (for the maps), but the HUD's textures are another step: finding them in the
-  `.ar` archives (DDS, which ones no run has checked), untiling them from the Xbox 360's GPU
-  layout and decoding them to PNG, each checked against the screen.
+  Adabat's medal counts. Townsfolk, shops and the Gaia Gates on the map. Pictures: the counters
+  and Ref draw only the World Map panel's five (Builds & Asset Extraction); Progress's countries
+  and towns have none, and the lives show Sonic's head by night too, where the World Map's
+  panel draws the Werehog's (a counter takes one picture).
 - **Can be wrong:** the title's Continue menu (the few seconds before the World Map) shows as
   "World Map": the flag that tells the title from the World Map turns on with that menu. "Where next?" is offered there, and while any stage loads after the title (a town's load into an act too). The
   flag was seen going from 0 to 1 only on the way in from the title; going back to the title
@@ -446,6 +458,15 @@ attached to xenia-canary/game-compatibility#130 (kept in the scratchpad, never c
   stick held up and another after it held right, the screen showing him walk and turn.
   `source.test.ts` (SU-09) holds the chain, each pointer's failure and the heading, on made-up
   values.
+- **The World Map panel's pictures (2026-12-22, the player's disc on the PC, scratchpad only):**
+  `SystemCommonCore.ar`'s textures are the PC's DDS, DXT5, little-endian and untiled: decoded as
+  stored, the HUD textures draw clean pictures, and decoded with the Xbox 360's 16-bit byte swap
+  they're noise. The layouts' sprite cells, read as fractions of their textures from
+  `ui_playscreen.yncp` and `ui_worldmap.yncp`, put Sonic's head and the Werehog's at the halves of
+  `mat_comon_001.dds` and the ring's turns 60 pixels apart in `mat_comon_002.dds`. The five cut
+  pictures matched the World Map's panel in runs su7-shamar-day (by day: Sonic's head, the ring,
+  the Sun and Moon Medals) and su5-night (by night: the Werehog's head); every cell drew clear of
+  its edges. `tools/dds.test.ts` and `tools/hud-icons.test.ts` use hand-made textures.
 - **The day acts' maps (2026-12-22, the player's disc on the PC, scratchpad only):** of the 46
   day act stage names, 20 have their archive on the disc (the rest are the Adventure Packs'). In
   every one, the path files' knots placed with their nodes' rotation read as x y z w lie nearer

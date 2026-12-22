@@ -4,7 +4,8 @@ import path from 'node:path';
 import { buildPlugin } from '@gameslate/sdk/build';
 import { AssetSandbox, InputSet, loadQuickJs, readPluginManifest } from '@gameslate/sdk/host';
 import { expect, it } from 'vitest';
-import { arArchive, navMeshXml, setXml, stageXml, xdvdfsImage, xexHeader } from './sonic-unleashed/fixtures/fake-disc.js';
+import { arArchive, dxt5Picture, navMeshXml, setXml, stageXml, xdvdfsImage, xexHeader } from './sonic-unleashed/fixtures/fake-disc.js';
+import { SU_ICONS } from './sonic-unleashed/icons.js';
 import { SU_TOWNS } from './sonic-unleashed/places.js';
 
 /* A clock that never moves: this test isn't about the sandbox's time budgets (the core holds each
@@ -30,6 +31,13 @@ function writeImage(file: string): void {
         });
         files[`CmnTown_${stagePart}.ar.00`] = arArchive({ 'm.NAVI.XML': mesh });
     }
+    /* one made-up square in each picture's cell */
+    const halves = (x: number, y: number) => y >= 4 && y < 100 && ((x >= 4 && x < 100) || (x >= 132 && x < 228));
+    files['SystemCommonCore.ar.00'] = arArchive({
+        'mat_comon_001.dds': dxt5Picture(256, 128, halves),
+        'mat_comon_002.dds': dxt5Picture(1024, 128, (x, y) => x >= 4 && x < 40 && y >= 4 && y < 40),
+        'mat_comon_006.dds': dxt5Picture(256, 128, halves),
+    });
     const image = xdvdfsImage(files);
     fs.writeFileSync(file, image.read(0, image.size));
 }
@@ -37,7 +45,7 @@ function writeImage(file: string): void {
 /* The extractor as the core runs it: bundled, in the asset sandbox (no TextDecoder, bounded
  * spreads), reading a hand-made disc image by range. No game data. */
 it(
-    'SU-09: lists and builds the town maps in the sandbox from a disc image on disk',
+    'SU-09, SU-25: lists and builds the town maps and the pictures in the sandbox from a disc image on disk',
     async () => {
         const out = fs.mkdtempSync(path.join(os.tmpdir(), 'xbox360-assets-'));
         await buildPlugin({ srcDir: path.resolve(__dirname), outDir: out, testedWith: ['test'] });
@@ -58,9 +66,11 @@ it(
         });
         try {
             expect(sandbox.games()).toEqual(['sonic-unleashed']);
-            expect(sandbox.list('sonic-unleashed', 'folder').assets.map(a => a.id)).toEqual(SU_TOWNS.map(t => `map.${t.place.id}`));
+            expect(sandbox.list('sonic-unleashed', 'folder').assets.map(a => a.id)).toEqual(['icons', ...SU_TOWNS.map(t => `map.${t.place.id}`)]);
             const { outputs } = sandbox.build('sonic-unleashed', 'map.spagonia');
             expect(outputs.map(o => `${o.kind}:${o.id}`)).toEqual(['floorplan:spagonia', 'location:spagonia']);
+            const pictures = sandbox.build('sonic-unleashed', 'icons').outputs;
+            expect(pictures.map(o => `${o.kind}:${o.id}`)).toEqual(Object.values(SU_ICONS).map(id => `image:${id}`));
         } finally {
             sandbox.dispose();
             inputs.close();

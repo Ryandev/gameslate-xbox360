@@ -2,6 +2,7 @@ import { themeFromSeeds, type Catalogue, type Condition, type GamePack, type Gam
 import { SU_CHIPS } from './chips.js';
 import { SU_COUNTRY_FLAGS, SU_FLAG_SET } from './flags.js';
 import { SU_COUNTRY_MEDALS, SU_MEDAL_PIN_RULES, SU_MEDAL_SET, SU_MOON_MEDALS, SU_SUN_MEDALS } from './medals.js';
+import { SU_ICONS } from './icons.js';
 import { SU_MANUAL } from './manual.js';
 import { SU_MISSION_SECTIONS, SU_MISSIONS, SU_PROGRESS_SETS } from './progress.js';
 import { SU_PLACES, type SuForm } from './places.js';
@@ -24,22 +25,23 @@ function countryOpenFlag(key: string): number {
 const countryOpen = (key: string): Condition => ({ bit: { set: SU_FLAG_SET, index: countryOpenFlag(key), mask: 1 } });
 
 const COUNTRY_MEDAL_COUNTERS: Catalogue['counters'] = SU_COUNTRY_MEDALS.flatMap(c => [
-    { id: c.sun, label: `${c.place.name}: Sun Medals`, revealWhen: countryOpen(c.key) },
-    { id: c.moon, label: `${c.place.name}: Moon Medals`, revealWhen: countryOpen(c.key) },
+    { id: c.sun, label: `${c.place.name}: Sun Medals`, icon: SU_ICONS.sunMedal, revealWhen: countryOpen(c.key) },
+    { id: c.moon, label: `${c.place.name}: Moon Medals`, icon: SU_ICONS.moonMedal, revealWhen: countryOpen(c.key) },
 ]);
 
 const catalogue: Catalogue = {
     items: [],
     counters: [
-        { id: 'lives', label: 'Lives' },
-        { id: 'rings', label: 'Rings held' },
+        /* the pictures the World Map's panel draws beside each count, built from the disc (icons.ts) */
+        { id: 'lives', label: 'Lives', icon: SU_ICONS.sonic },
+        { id: 'rings', label: 'Rings held', icon: SU_ICONS.ring },
         /* counted from the game's flags: the globe panel's own counts aren't understood yet
          * (README, Limitations), so these are the pack's */
         { id: 'countries-open', label: 'Countries open' },
         { id: 'towns-visited', label: 'Towns visited' },
         /* the save's stage records' medals, as the World Map and a town's HUD count them */
-        { id: SU_SUN_MEDALS, label: 'Sun Medals' },
-        { id: SU_MOON_MEDALS, label: 'Moon Medals' },
+        { id: SU_SUN_MEDALS, label: 'Sun Medals', icon: SU_ICONS.sunMedal },
+        { id: SU_MOON_MEDALS, label: 'Moon Medals', icon: SU_ICONS.moonMedal },
         ...COUNTRY_MEDAL_COUNTERS,
     ],
     variants: FORMS.map(id => ({ id, label: FORM_NAMES[id] })),
@@ -131,7 +133,11 @@ export const suPack: GamePack = {
     world: { unitsPerMeter: 1 },
     /* sampled from the runs' screens (2026-12-14): the World Map's night sky, its title gold,
      * Spagonia's stone by lamplight */
-    theme: themeFromSeeds({ base: '#0a0c14', accent: '#e4c020', page: ['#f4ecdc', '#e8dcc4'] }),
+    theme: {
+        ...themeFromSeeds({ base: '#0a0c14', accent: '#e4c020', page: ['#f4ecdc', '#e8dcc4'] }),
+        /* the disc's own pictures (icons.ts): the Items tab's rings, the Missions' medals, Ref's hero */
+        tabIcons: { inventory: SU_ICONS.ring, missions: SU_ICONS.sunMedal, reference: SU_ICONS.sonic },
+    },
     catalogue,
     describeState,
 };

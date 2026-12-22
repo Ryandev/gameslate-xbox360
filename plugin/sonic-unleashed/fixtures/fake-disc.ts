@@ -254,3 +254,53 @@ export function actStageXml(o: { start?: Xyz; paths?: readonly string[]; sets: R
         .join('\n');
     return `<?xml version="1.0" ?>\n<Stage>\n${start}${paths}<SetData>\n${layers}\n</SetData>\n</Stage>\n`;
 }
+
+/** A DDS file holding `blocks` as its first mip level, the header as the PC's DDS writes it. */
+export function ddsFile(width: number, height: number, blocks: Uint8Array, fourcc = 'DXT5'): Uint8Array {
+    const out = new Uint8Array(128 + blocks.length);
+    const v = new DataView(out.buffer);
+    out.set(ascii('DDS '), 0);
+    v.setUint32(4, 124, true);
+    v.setUint32(8, 0x81007, true);
+    v.setUint32(12, height, true);
+    v.setUint32(16, width, true);
+    v.setUint32(20, blocks.length, true);
+    v.setUint32(76, 32, true);
+    v.setUint32(80, 4, true);
+    out.set(ascii(fourcc), 84);
+    out.set(blocks, 128);
+    return out;
+}
+
+/** A DXT5 texture whose pixels are opaque where `opaque` says, clear elsewhere, each block one
+ * colour (5:6:5, `colour` of its top-left pixel): each block's alpha palette is 255 then 0, its
+ * two colours alike. */
+export function dxt5Picture(
+    width: number,
+    height: number,
+    opaque: (x: number, y: number) => boolean,
+    colour: (x: number, y: number) => number = () => 0xffe0,
+): Uint8Array {
+    const blocks = new Uint8Array((width / 4) * (height / 4) * 16);
+    const v = new DataView(blocks.buffer);
+    for (let by = 0; by < height / 4; by++)
+        for (let bx = 0; bx < width / 4; bx++) {
+            const at = (by * (width / 4) + bx) * 16;
+            blocks[at] = 255;
+            blocks[at + 1] = 0;
+            let lo = 0;
+            let hi = 0;
+            for (let p = 0; p < 16; p++) {
+                const index = opaque(bx * 4 + (p & 3), by * 4 + (p >> 2)) ? 0 : 1;
+                if (p < 8) lo |= index << (3 * p);
+                else hi |= index << (3 * (p - 8));
+            }
+            for (let i = 0; i < 3; i++) {
+                blocks[at + 2 + i] = (lo >> (8 * i)) & 0xff;
+                blocks[at + 5 + i] = (hi >> (8 * i)) & 0xff;
+            }
+            v.setUint16(at + 8, colour(bx * 4, by * 4), true);
+            v.setUint16(at + 10, colour(bx * 4, by * 4), true);
+        }
+    return ddsFile(width, height, blocks);
+}

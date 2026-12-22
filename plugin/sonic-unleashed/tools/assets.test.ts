@@ -1,8 +1,9 @@
-import { AssetOutputSchema } from '@gameslate/sdk';
+import { AssetOutputSchema, isValidAssetOutput } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
-import { actStageXml, arArchive, navMeshXml, pathXml, setXml, sparseFile, stageXml, xdvdfsImage, xexHeader } from '../fixtures/fake-disc.js';
+import { actStageXml, arArchive, dxt5Picture, navMeshXml, pathXml, setXml, sparseFile, stageXml, xdvdfsImage, xexHeader } from '../fixtures/fake-disc.js';
 import { SU_DAY_ACTS, SU_TOWNS } from '../places.js';
-import { suExtractor } from './assets.js';
+import { SU_ICONS } from '../icons.js';
+import { ICONS_ASSET, suExtractor } from './assets.js';
 
 const SQUARE = navMeshXml([[0, 0, 0], [10, 0, 0], [10, 0, 10], [0, 0, 10]], [[0, 1, 2], [0, 2, 3]]);
 
@@ -28,14 +29,22 @@ function disc(title = 0x53450812, media = 0x77a0cf1b) {
             'Medal.set.xml': setXml([{ type: 'MedalSun', index: 0, at: [5, 0, 1] }]),
             'StageGuidePath.path.xml': pathXml([{ name: 'StageGuidePath', splines: [[{ at: [0, 0, 0] }, { at: [10, 0, 0] }]] }]),
         });
+    /* the pictures' textures: one made-up square in each cell (tools/hud-icons.test.ts tells the cells apart) */
+    const square = (x0: number, x1: number) => (x: number, y: number) => y >= 4 && y < 100 && ((x >= x0 && x < x1) || (x >= x0 + 128 && x < x1 + 128));
+    files['SystemCommonCore.ar.00'] = arArchive({
+        'mat_comon_001.dds': dxt5Picture(256, 128, square(4, 100)),
+        'mat_comon_002.dds': dxt5Picture(1024, 128, (x, y) => x >= 4 && x < 40 && y >= 4 && y < 40),
+        'mat_comon_006.dds': dxt5Picture(256, 128, square(4, 100)),
+    });
     return xdvdfsImage(files);
 }
 
 describe('the extractor', () => {
-    it("SU-09, SU-23: lists a map of each town and each day act the pack's disc holds, past another file in the folder", () => {
+    it("SU-09, SU-23, SU-25: lists the pictures, then a map of each town and each day act the pack's disc holds, past another file in the folder", () => {
         const list = suExtractor().listAssets([sparseFile('notes.txt', 100, []), disc()], 'folder');
         expect(list.notes).toEqual([]);
         expect(list.assets.map(a => a.label)).toEqual([
+            'Pictures: Sonic, the Werehog, rings and medals',
             ...SU_TOWNS.map(t => `Map: ${t.place.name}`),
             'Map: Rooftop Run (Spagonia)',
             'Map: Rooftop Run, day act 2 (Spagonia)',
@@ -52,6 +61,12 @@ describe('the extractor', () => {
         for (const o of outputs) expect(AssetOutputSchema.safeParse(o).success).toBe(true);
         expect(SU_DAY_ACTS.some(a => a.place.id === 'rooftop-run-day-act-1-2')).toBe(true);
         expect(() => suExtractor().buildAsset('map.rooftop-run-day-act-1-2', [disc()])).toThrow(/no asset map.rooftop-run-day-act-1-2/);
+    });
+
+    it('SU-25, SU-26: builds every picture the pack names, as icons, from the one asset', () => {
+        const outputs = suExtractor().buildAsset(ICONS_ASSET, [disc()]);
+        expect(outputs.map(o => [o.kind, o.id]).sort()).toEqual(Object.values(SU_ICONS).map(id => ['image', id]).sort());
+        for (const o of outputs) expect([o.id, isValidAssetOutput(o)]).toEqual([o.id, true]);
     });
 
     it("SU-09: builds a town's floorplan and its location, under the town's place id", () => {
@@ -87,7 +102,7 @@ describe('the extractor', () => {
     it('looks for the disc again when it is handed other files', () => {
         const extractor = suExtractor();
         expect(extractor.listAssets([disc(0x53450812, 0x12345678)], 'folder').assets).toEqual([]);
-        expect(extractor.listAssets([disc()], 'folder').assets).toHaveLength(SU_TOWNS.length + 2);
+        expect(extractor.listAssets([disc()], 'folder').assets).toHaveLength(1 + SU_TOWNS.length + 2);
         expect(() => extractor.buildAsset('map.spagonia', [disc(0x53450812, 0x12345678)])).toThrow(/these files hold/);
     });
 });

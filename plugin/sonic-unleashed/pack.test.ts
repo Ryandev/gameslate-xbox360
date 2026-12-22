@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import type { GameState } from '@gameslate/sdk';
+import { iconUse, packToData, type GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { describeState, suPack } from './pack.js';
 import { SU_STAGES_SEEN } from './places.js';
@@ -105,6 +105,32 @@ describe('suPack', () => {
             expect.objectContaining({ title: 'Medals by country', counters: expect.arrayContaining(['sun-medals-spagonia']), hideMissing: true }),
         ]);
     });
+
+    it('SU-25: the Items tab draws the World Map panel\'s pictures: Sonic\'s head by the lives, a ring by the rings, each medal by its counts', () => {
+        const use = iconUse(packToData(suPack));
+        expect(use.counters).toEqual({
+            lives: 'su_sonic',
+            rings: 'su_ring',
+            'sun-medals': 'su_sun_medal',
+            'moon-medals': 'su_moon_medal',
+            ...Object.fromEntries(
+                ['apotos', 'spagonia', 'chun-nan', 'holoska'].flatMap(c => [
+                    [`sun-medals-${c}`, 'su_sun_medal'],
+                    [`moon-medals-${c}`, 'su_moon_medal'],
+                ]),
+            ),
+        });
+        expect(use.tabs).toEqual({ inventory: 'su_ring', missions: 'su_sun_medal', reference: 'su_sonic' });
+    });
+
+    it('SU-26: Ref draws Sonic\'s head by Sonic, the Werehog\'s by the night\'s moves, a Sun Medal by the medals\' entry', () => {
+        expect(iconUse(packToData(suPack)).referenceEntries).toEqual({
+            'people/person_sonic': 'su_sonic',
+            'how_to_play/how_sonic': 'su_sonic',
+            'how_to_play/how_werehog': 'su_werehog',
+            'how_to_play/how_day-and-night': 'su_sun_medal',
+        });
+    });
 });
 
 describe('the README', () => {
@@ -122,7 +148,8 @@ describe('the README', () => {
             expect(found, String(topic)).toHaveLength(1);
             return found[0] ?? '';
         };
-        expect(item(/^\*\*Lives and rings are words/)).toMatch(/no\s+picture/);
+        /* SU-25, SU-26: the pictures are built by the cog, and no one has seen them in the app */
+        expect(item(/^\*\*Pictures need the cog's build \(untested in the app\)/)).toMatch(/"Pictures: Sonic, the Werehog, rings and\s+medals"/);
         expect(item(/^\*\*No Sun or Moon medal level/)).toMatch(/Strength/);
         /* SU-06: the places no run has shown are "(untested)", the seen ones (SU_STAGES_SEEN) named */
         expect([...SU_STAGES_SEEN]).toEqual([
@@ -147,7 +174,7 @@ describe('the README', () => {
         expect(item(/^\*\*Stage clears, countries and towns \(untested in play\)/)).toMatch(/two saves/);
         /* SU-23: the day acts' maps are drawn from the disc, with no arrow, untested on the Map */
         expect(item(/^\*\*Day acts' maps \(untested\)/)).toMatch(/arrow isn't drawn/);
-        expect(items.filter(i => /\(untested/.test(i))).toHaveLength(5);
+        expect(items.filter(i => /\(untested/.test(i))).toHaveLength(6);
         expect(items).toHaveLength(9);
     });
 });
