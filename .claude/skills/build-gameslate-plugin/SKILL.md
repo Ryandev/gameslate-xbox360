@@ -466,7 +466,9 @@ evaluator in the SDK decides "done", "collected" and "available". Rules:
     until his claws stop moving", from "Wait until Nipper's claws stop moving") passes it, and an
     OCR'd guide's misread letters hide a match too. Reword a tip until its sentence is your own,
     not until the check goes quiet (Banjo-Kazooie's data-licensing review found six such lines,
-    2026-12-21).
+    2026-12-21). A booklet's short captions (a character's line beside their picture) are where
+    the OCR misreads most ("fo" for "to"), so a copied run there passes `overlap`: read them
+    against your text by eye (Paper Mario's Twink line, 2026-12-21).
   - **Read which release a guide walks before counting it.** A guide site files a guide under
     every platform the game came out on, so its page title doesn't say which release it covers;
     the guide's own notes do. Sonic Unleashed's three GameFAQs walkthroughs, filed under
@@ -517,6 +519,14 @@ evaluator in the SDK decides "done", "collected" and "available". Rules:
     test always-shown text by each gated entry's own name (the title before the comma), less the
     names the pack draws at every level anyway (item labels, counters, mission titles): a test
     by full title passed "Mumbo's spells" and a bare "Snacker" (BKREF-05, the test-quality lens).
+  - **A game with one story-progress value gates on its named values.** Where the decomp keeps
+    the story as one counter (Paper Mario's `StoryProgress` byte), each part opens at its
+    chapter's first value, a partner at the value named for their joining (taken with their
+    party slot, unproven), a boss at its `DEFEATED_` value and a freed helper at the chapter's
+    rescue value: add the names to the addresses spec's `constants` and regenerate, never type
+    the numbers, and write them out as literals in the test (gameslate-n64 `paper-mario-64/manual.ts`,
+    PMREF-02, PMREF-03). Title a chapter's part apart from its mission ("Chapter 1 begins"): the
+    mission title is drawn before the part opens, so `spoilerProblems` reads it as naming the part.
   - **With no proven flag, a part waits for the Reveal.** A part whose flag no run has proved
     (an evidence group still off) is gated on that flag anyway: left out of the state, it reads
     unknown, so the part stays a "?" until the player reveals it, and opens by itself once a run
@@ -528,8 +538,74 @@ evaluator in the SDK decides "done", "collected" and "available". Rules:
     while the arcs share one gate. The people the game's own manual
     introduces are safe to name from the start, at the manual's depth: their twists go in the
     gated parts, and a test of always-shown text against a twist-word list keeps them there.
+  - **A door's or key's flag no run has seen set goes with what the door asks.** Where a part
+    opens on a save bit read from the decomp's constants but never seen set, take it with a
+    proven value the bit can't be set without (Super Mario 64: each star door's bit with the
+    stars that door asks, `savedStars`, read in a run), so a misread bit opens a part only for a
+    player who already holds those stars; test each part opening alone just past its gate, and
+    staying back with its bit but one star fewer, and with the stars but no bit
+    (gameslate-n64 `plugin/super-mario-64/manual.ts`, SM64REF-02).
+  - **A booklet's prologue can be wrong about the game; the pack's own data can't be.** Super
+    Mario 64's booklet says the Toads are missing, and three sources repeat the prologue, but the
+    castle is full of Toads and the pack pins the ones that give stars. Before the manual says
+    who is gone or where something is, check it against the pack's own pins and catalogue.
+  - **A character named inside an always-drawn heading is titled apart.** A course heading "Big
+    Boo's Haunt" names a gated "Big Boo", and `spoilerProblems` flags it though the name is no
+    secret: title the entry "Big Boo, the ghost of the house" (or "Boos", "Whomps"). The
+    reveal-word test that skips names drawn anyway pins the skipped list as a literal, so a new
+    label can't quietly drop a gated name from the check (gameslate-n64 SM64REF-05).
+  - **Test the manual over a playthrough, not one list.** Build the saves a step at a time
+    (each the last plus one item, pearl or boss bit, decoded from fake memory as the live pack
+    reads it), pin which part each step opens and the step each person is first named at, then
+    assert at every step that no entry shown names a person, enemy or twist whose own gate isn't
+    met there (gameslate-gamecube `guide/manual.test.ts`, TWW-54). It catches a boss tip naming
+    an ally met later (Gohma's fight and Valoo), which an always-shown twist list never reads. A
+    How to Play entry for an item takes the item (`item: id`, found once held) and no
+    `revealWhen`: a gated title becomes an unseen name, and `spoilerProblems` then flags every
+    walkthrough step that names the item ("Buy a sail"). Where an older test holds the pack's
+    Ref to a stricter always-shown rule (The Wind Waker's TWW-48: no twist even at Everything),
+    append the manual beside the sections it reads and say in its comment which test covers the
+    manual. Give each gate its own step: a dungeon's item and its boss's beaten bit in one step
+    can't tell which one a boss is gated on (Jalhalla and the Mirror Shield). Run the sweep again
+    on the shipped evidence groups and pin, as literals, where a part reads unknown there.
+    Assert a name stays named at every later step. A person whose name already has a pack-wide
+    gate (STORY_NAMES) takes no "met in" field of its own: the field is never read, so it drifts.
+    Number the criteria with the game's own spec prefix (TWW-51), written in its spec: a prefix
+    no spec defines (TWWREF) is traced by nothing (the test-quality lens, 2026-12-21).
+  - **Read a booklet's prose against your text by hand, a sentence at a time.** `overlap` counts
+    shared runs of six words; a retelling that keeps the booklet's order, images and one fact per
+    sentence passes it with none and is still the booklet's text. Write a Backstory from the
+    facts alone, with the booklet shut: a new order, your own pictures, none of its turns of
+    phrase ("the dark one", "golden power"). The same goes for a control hint cut from the
+    booklet's page ("sail with the wind behind you"). Why: The Wind Waker's first Backstory
+    passed `overlap` at 0 runs and the data-licensing lens still found it the booklet's prologue
+    sentence by sentence (gameslate-gamecube, 2026-12-21). Characters written from a booklet's
+    blurbs go the same way ("not a Belmont by blood"): give the writer a list of facts per
+    person (gameslate-ps1 SOTN-44).
+  - **Where guides print the face buttons differently, the decomp's button settings decide.**
+    Symphony of the Night's 1997 official guide and Prima's give the hands the other way round
+    from the manual's legible scan; the game's own Button settings strings (`config_us.h`'s
+    `g_MenuStr` "Right hand", "Left hand", "Jump" .. "Bat") in the order `g_ButtonMask` lists
+    Square, Circle, Cross, Triangle, R2, L1, R1 settled it, as a third source beside the manual
+    and a guide (gameslate-ps1 SOTN-45, 2026-12-21).
+  - **Title a How to Play entry gated on its relic by the act, not the form or the relic.**
+    "Bat form" and "With the Soul of Bat" both failed `spoilerProblems`: the pack's ungated spell
+    and gate text says "Bat form", and the relic's walkthrough step is gated on its zone, which
+    `has(relic)` doesn't imply. "Flying as a bat" names neither (gameslate-ps1 SOTN-45); or,
+    where the entry can show before the item is held, take the item-only rule above.
+  - **A guide-writer's "couldn't confirm" list is the lead's to cut.** It counts the brief's own
+    facts as a source; a fact it lists there (Maria's distrust, Shaft's plan, the forms' MP
+    drain) is checked against the saved sources or left out before the commit (SOTN-43).
+  - **A part that opens before its fight tells no outcome.** A part gated on the door to a boss
+    (Symphony of the Night's floor to Shaft) told the fight's end and the next boss rising; the end
+    goes in the part gated on the fight's own record.
   - **Sources that serve plain pages, besides Wikipedia:** archive.org's scanned manuals (the
     item's `_djvu.txt` is the OCR) and Miraheze wikis (`/w/index.php?title=<page>&action=raw`).
+    For a Mario game, the Super Mario Wiki serves `index.php?title=<page>&action=raw`, and The
+    Mushroom Kingdom's Mariopedia (`themushroomkingdom.net/mariopedia/game/<code>/full`) lists
+    every enemy and boss with a line each: a third source where Wikipedia names only the bosses
+    its plot needs (Paper Mario, 2026-12-21). An archive.org guide may be lending-only (its
+    `_djvu.txt` answers 401): search the title again for an uploaded copy (`…_201805`).
     Wikipedia's other languages are other writers but one site to `gameslate-plugin overlap`;
     the Japanese article often has the most story, with the Japanese names (Larc's master), so
     write around a name the English sources don't share.
