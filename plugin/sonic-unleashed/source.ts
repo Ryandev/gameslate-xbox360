@@ -74,46 +74,87 @@ export interface SuPlayer {
 const hex = (n: number) => `0x${n.toString(16)}`;
 const onGuestHeap = (value: number) => GUEST_VIEWS.some(([start, end]) => value >= start && value < end);
 
-/** A pointer the game holds: 0 when the game hasn't made the object, a heap address otherwise;
- * anything else is a wrong read and throws, naming the pointer. */
-function pointerAt(memory: GameMemory, address: number, name: string): number | null | undefined {
-    const bytes = memory.read(BigInt(address), 4);
-    if (!bytes) return undefined;
-    const value = bytes.readUInt32BE(0);
-    if (value === 0) return null;
-    if (!onGuestHeap(value))
-        throw new Error(`sonic-unleashed: ${name} ${hex(value)} isn't a guest heap address`);
-    return value;
+/** Why a pointer the game holds can't be read through, or undefined when it can: a heap address
+ * with room in its guest view for the `reach` bytes read through it. A heap address alone isn't
+ * enough: a night act's load holds 0xFFFFFFFF in the player chain, whose fields lie past the
+ * guest's 4 GiB, so the read through it fails and would lose the whole sample. */
+function pointerProblem(name: string, value: number, reach: number): string | undefined {
+    if (!onGuestHeap(value)) return `${name} ${hex(value)} isn't a guest heap address`;
+    if (!GUEST_VIEWS.some(([start, end]) => value >= start && value + reach <= end))
+        return `${name} ${hex(value)}'s fields run past the guest's memory`;
+    return undefined;
 }
 
-/** The pointers a chain of objects holds, from a static through each step's field: the last
- * object's address, null while the game hasn't made one of them (0), undefined while memory
- * can't be read. */
+type ChainRead =
+    | { readonly kind: 'object'; readonly at: number }
+    | { readonly kind: 'none' }
+    | { readonly kind: 'wrong'; readonly problem: string }
+    | { readonly kind: 'unreadable' };
+
+/** The pointers a chain of objects holds, from a static through each step's field (a step's
+ * offset is read in the object before it): the last object's address, none while the game hasn't
+ * made one of them (0), unreadable while memory can't be read, wrong for a pointer with no room
+ * for what is read through it: the next step's word, and the last object's `reach` bytes. */
 function follow(
     memory: GameMemory,
     from: number,
     steps: readonly (readonly [offset: number, name: string])[],
-): number | null | undefined {
-    let at: number | null | undefined = from;
-    for (const [offset, name] of steps) {
-        at = pointerAt(memory, at + offset, name);
-        if (at === null || at === undefined) return at;
+    reach: number,
+): ChainRead {
+    let at = from;
+    for (const [i, [offset, name]] of steps.entries()) {
+        const bytes = memory.read(BigInt(at + offset), 4);
+        if (!bytes) return { kind: 'unreadable' };
+        const value = bytes.readUInt32BE(0);
+        if (value === 0) return { kind: 'none' };
+        const next = steps[i + 1];
+        const problem = pointerProblem(name, value, next ? next[0] + 4 : reach);
+        if (problem !== undefined) return { kind: 'wrong', problem };
+        at = value;
     }
-    return at;
+    return { kind: 'object', at };
+}
+
+/** A chain the pack can't do without (the stage, the save): its object's address, null while the
+ * game hasn't made it, undefined while memory can't be read; a wrong read throws, naming the
+ * pointer. */
+function requiredObject(read: ChainRead): number | null | undefined {
+    switch (read.kind) {
+        case 'object':
+            return read.at;
+        case 'none':
+            return null;
+        case 'unreadable':
+            return undefined;
+        case 'wrong':
+            throw new Error(`sonic-unleashed: ${read.problem}`);
+    }
 }
 
 /* undefined: memory can't be read now */
 function readStage(memory: GameMemory): Pick<SuRaw, 'stage' | 'stageMade'> | undefined {
-    const text = follow(memory, G.static, [
-        [0, 'the game document'],
-        [G.member, "the game document's member"],
-        [G.stageName, 'the stage name'],
-    ]);
+    /* the name's first chunk; one past it is read only while the name hasn't ended */
+    const text = requiredObject(
+        follow(
+            memory,
+            G.static,
+            [
+                [0, 'the game document'],
+                [G.member, "the game document's member"],
+                [G.stageName, 'the stage name'],
+            ],
+            STAGE_NAME_CHUNK_BYTES,
+        ),
+    );
     if (text === undefined) return undefined;
     if (text === null) return { stage: null, stageMade: false };
     let name = '';
     let end = -1;
     for (let at = 0; end < 0 && at < STAGE_NAME_MAX_BYTES; at += STAGE_NAME_CHUNK_BYTES) {
+        /* a name with no end before the guest's memory does is a wrong read, as one with no end in
+         * STAGE_NAME_MAX_BYTES is (the chain checked the first chunk) */
+        const problem = at > 0 ? pointerProblem('the stage name', text, at + STAGE_NAME_CHUNK_BYTES) : undefined;
+        if (problem !== undefined) throw new Error(`sonic-unleashed: ${problem}`);
         const chunk = memory.read(BigInt(text + at), STAGE_NAME_CHUNK_BYTES);
         if (!chunk) return undefined;
         end = chunk.indexOf(0);
@@ -126,13 +167,24 @@ function readStage(memory: GameMemory): Pick<SuRaw, 'stage' | 'stageMade'> | und
     return { stage: name, stageMade: true };
 }
 
+/* what is read through the save data: the stage records (readMedals), then the lives through the
+ * rings (readSave) */
+const SAVE_REACH_BYTES = Math.max(R.count * R.bytes, V.from + V.bytes);
+
 function saveDataAt(memory: GameMemory): number | null | undefined {
-    return follow(memory, S.applicationDocument, [
-        [0, 'the application document'],
-        [C.member, "the application document's member"],
-        [C.gameParameter, 'the game parameter'],
-        [C.saveData, 'the save data'],
-    ]);
+    return requiredObject(
+        follow(
+            memory,
+            S.applicationDocument,
+            [
+                [0, 'the application document'],
+                [C.member, "the application document's member"],
+                [C.gameParameter, 'the game parameter'],
+                [C.saveData, 'the save data'],
+            ],
+            SAVE_REACH_BYTES,
+        ),
+    );
 }
 
 function readSave(memory: GameMemory): SuRaw['save'] | undefined {
@@ -155,24 +207,18 @@ type PlayerRead =
     | { readonly kind: 'unreadable' };
 
 function readPlayer(memory: GameMemory): PlayerRead {
-    let at: number = P.static;
-    /* each pointer with the bytes read from it: a night act's load holds 0xFFFFFFFF in the chain,
-     * a heap address whose field lies past the guest's 4 GiB, so the read would fail and lose the
-     * whole sample, not the position alone */
-    for (const [offset, name, reach] of [
-        [0, "the player chain's first object", P.steps[0] + 4],
-        [P.steps[0], "the player chain's second object", P.steps[1] + 4],
-        [P.steps[1], "the player's node", P.transform + P.transformBytes],
-    ] as const) {
-        const bytes = memory.read(BigInt(at + offset), 4);
-        if (!bytes) return { kind: 'unreadable' };
-        const value = bytes.readUInt32BE(0);
-        if (value === 0) return { kind: 'none' };
-        if (!onGuestHeap(value)) return { kind: 'wrong', problem: `${name} ${hex(value)} isn't a guest heap address` };
-        if (!onGuestHeap(value + reach - 1))
-            return { kind: 'wrong', problem: `${name} ${hex(value)}'s fields run past the guest's memory` };
-        at = value;
-    }
+    const chain = follow(
+        memory,
+        P.static,
+        [
+            [0, "the player chain's first object"],
+            [P.steps[0], "the player chain's second object"],
+            [P.steps[1], "the player's node"],
+        ],
+        P.transform + P.transformBytes,
+    );
+    if (chain.kind !== 'object') return chain;
+    const { at } = chain;
     const head = memory.read(BigInt(at), 4);
     const t = memory.read(BigInt(at + P.transform), P.transformBytes);
     if (!head || !t) return { kind: 'unreadable' };
@@ -201,7 +247,8 @@ function readFlags(memory: GameMemory): FlagsRead {
     if (!object) return { kind: 'unreadable' };
     const at = object.readUInt32BE(0);
     /* no run saw either pointer 0 past the title with a save loaded: a 0 is a wrong read too */
-    if (!onGuestHeap(at)) return { kind: 'wrong', problem: `the flag object ${hex(at)} isn't a guest heap address` };
+    const objectProblem = pointerProblem('the flag object', at, F.boolEnd + 4);
+    if (objectProblem !== undefined) return { kind: 'wrong', problem: objectProblem };
     const ends = memory.read(BigInt(at + F.boolBegin), F.boolEnd + 4 - F.boolBegin);
     if (!ends) return { kind: 'unreadable' };
     const begin = ends.readUInt32BE(0);
@@ -209,6 +256,8 @@ function readFlags(memory: GameMemory): FlagsRead {
     const count = (end - begin) / F.entryBytes;
     if (!onGuestHeap(begin) || count !== SU_BOOL_FLAG_COUNT)
         return { kind: 'wrong', problem: `the bool flags at ${hex(begin)} to ${hex(end)} aren't the disc's ${SU_BOOL_FLAG_COUNT}` };
+    const vectorProblem = pointerProblem('the bool flags', begin, count * F.entryBytes);
+    if (vectorProblem !== undefined) return { kind: 'wrong', problem: vectorProblem };
     const table = memory.read(BigInt(begin), count * F.entryBytes);
     if (!table) return { kind: 'unreadable' };
     const records = Array.from({ length: count }, (_, i) => table.readUInt32BE(i * F.entryBytes));

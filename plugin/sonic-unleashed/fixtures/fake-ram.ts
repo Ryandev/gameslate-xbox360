@@ -44,6 +44,22 @@ export const flagRecordAt = (index: number): number =>
 export const flagEntryAt = (index: number): number => FLAG_VECTOR + index * F.entryBytes;
 export const FLAG_OBJECT_AT = FLAG_OBJECT;
 
+/** The object each of FakeSu's `pointers` points at by default. */
+export const POINTED_AT = {
+    app: APP_DOC,
+    member: APP_MEMBER,
+    parameter: GAME_PARAMETER,
+    save: SAVE_DATA,
+    doc: GAME_DOC,
+    docMember: GAME_MEMBER,
+    text: STAGE_TEXT,
+    player: PLAYER_FIRST,
+    playerSecond: PLAYER_SECOND,
+    node: PLAYER_NODE,
+    flags: FLAG_OBJECT,
+    flagBegin: FLAG_VECTOR,
+} as const;
+
 /* the save data's word the game's debug table names EvilLevelAttack */
 const SU_STRENGTH_LEVEL = 0x85bc;
 
@@ -77,7 +93,7 @@ export interface FakeSu {
     /** a pointer word to put in place of one the chain holds */
     pointers?: Partial<
         Record<
-            'app' | 'member' | 'parameter' | 'save' | 'doc' | 'docMember' | 'text' | 'player' | 'playerSecond' | 'node' | 'flags' | 'flagBegin',
+            keyof typeof POINTED_AT,
             number
         >
     >;

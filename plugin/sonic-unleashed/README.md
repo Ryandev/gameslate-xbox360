@@ -498,7 +498,9 @@ attached to xenia-canary/game-compatibility#130 (kept in the scratchpad, never c
   turned (close to the guide path, which curves where he walked straight on). During a
   night act's load the chain held 0 (`r5`) or 0xFFFFFFFF (`r3`) for its node or second object:
   no place is drawn then, and the 0xFFFFFFFF is refused as a wrong read before anything past the
-  guest's 4 GiB is read (it would have lost the whole sample). The node's yaw pointed the way each
+  guest's 4 GiB is read (it would have lost the whole sample). The stage name's, the save data's
+  and the flags' chains check each pointer the same way, through the same check, though no run
+  has shown such a word in them. The node's yaw pointed the way each
   run moved (by night within 3 degrees; by day within about 20, the course curving between reads),
   so the heading is the town's. `source.test.ts` (SU-28) and `tools/stage-maps.test.ts` hold it
   on made-up values.

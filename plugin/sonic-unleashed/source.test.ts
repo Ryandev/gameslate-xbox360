@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { SU_FLAGS as F, SU_PLAYER as P, SU_SAVE as V, SU_SYMBOLS as S } from './addresses.js';
+import {
+    SU_CHAIN as C,
+    SU_FLAGS as F,
+    SU_GAME_DOCUMENT as G,
+    SU_PLAYER as P,
+    SU_SAVE as V,
+    SU_STAGE_RECORDS as R,
+    SU_SYMBOLS as S,
+    STAGE_NAME_CHUNK_BYTES,
+} from './addresses.js';
 import { SU_ALL_GROUPS, type SuEvidenceGroup } from './evidence.js';
+import { SU_BOOL_FLAG_COUNT } from './flags.js';
 import {
     FLAG_OBJECT_AT,
     FLAG_RECORDS_FAR,
@@ -8,6 +18,7 @@ import {
     flagRecordAt,
     fakeSuMemory,
     fakeSuRam,
+    POINTED_AT,
     SAVE_DATA,
     yawQuaternion,
     type FakeSu,
@@ -745,5 +756,112 @@ describe('the medals (SU-14, SU-15)', () => {
         const ram = fakeSuRam({ flags: SAVE_FLAGS, stageRecords: RECORDS });
         ram.delete(at);
         expect(readSuRaw(fakeSuMemory(ram))).toBeNull();
+    });
+});
+
+/* #3: every chain's pointers, as the player chain's since SU-28: a pointer must leave room in the
+ * guest's memory for the bytes read through it, or a read past the end loses the whole sample */
+describe('every chain pointer leaves room for the bytes read through it', () => {
+    const GUEST_END = 0x1_0000_0000;
+    /* the guest's low virtual heaps end here (GUEST_VIEWS) */
+    const LOW_END = 0x7f000000;
+    type Key = keyof typeof POINTED_AT;
+    type Chain = 'stage' | 'save' | 'player' | 'flags';
+
+    /* hand-made memory with the object `key` points at moved to `at`: its first `reach` bytes,
+     * those that fit below the guest's end */
+    const movedTo = (values: FakeSu, key: Key, at: number, reach: number) => {
+        const ram = fakeSuRam({ ...values, pointers: { ...values.pointers, [key]: at } });
+        for (let i = 0; i < reach && at + i < GUEST_END; i++) {
+            const byte = ram.get(POINTED_AT[key] + i);
+            if (byte !== undefined) ram.set(at + i, byte);
+        }
+        const logged: string[] = [];
+        return { read: readSuRaw(fakeSuMemory(ram, logged)), logged };
+    };
+
+    const values: FakeSu = { stage: 'ActD_EU', position: [21.5, -4, 63.25], flags: SAVE_FLAGS };
+    /* the bytes read through each pointer, from the fields the reads take */
+    const rows: readonly (readonly [name: string, key: Key, chain: Chain, reach: number])[] = [
+        ['the application document', 'app', 'save', C.member + 4],
+        ["the application document's member", 'member', 'save', C.gameParameter + 4],
+        ['the game parameter', 'parameter', 'save', C.saveData + 4],
+        /* the stage records, then the lives through the rings */
+        ['the save data', 'save', 'save', Math.max(R.count * R.bytes, V.rings + 4)],
+        ['the game document', 'doc', 'stage', G.member + 4],
+        ["the game document's member", 'docMember', 'stage', G.stageName + 4],
+        /* a short name: its end is in the first chunk read */
+        ['the stage name', 'text', 'stage', STAGE_NAME_CHUNK_BYTES],
+        ["the player chain's first object", 'player', 'player', P.steps[0] + 4],
+        ["the player chain's second object", 'playerSecond', 'player', P.steps[1] + 4],
+        ["the player's node", 'node', 'player', P.transform + P.transformBytes],
+        ['the flag object', 'flags', 'flags', F.boolEnd + 4],
+    ];
+
+    const expectRead = (chain: Chain, read: ReturnType<typeof readSuRaw>) => {
+        switch (chain) {
+            case 'stage':
+                return expect(read?.stage).toBe('ActD_EU');
+            case 'save':
+                expect(read?.save).toEqual({ lives: 6, rings: 7919 });
+                return expect(read?.medals).toMatchObject({ sun: 0, moon: 0 });
+            case 'player':
+                return expect(read?.player?.position).toEqual([21.5, -4, 63.25]);
+            case 'flags':
+                return expect(read?.flags?.[546]).toBe(1);
+        }
+    };
+
+    it.each(rows)("reads through %s when its last field is the guest's last byte", (_, key, chain, reach) => {
+        const { read, logged } = movedTo(values, key, GUEST_END - reach, reach);
+        expectRead(chain, read);
+        expect(logged.filter(l => !l.includes('no progress shown'))).toEqual([]);
+    });
+
+    it.each(rows)('refuses %s a byte higher, saying so', (name, key, chain, reach) => {
+        const at = GUEST_END - reach + 1;
+        const problem = `${name} 0x${at.toString(16)}'s fields run past the guest's memory`;
+        switch (chain) {
+            case 'stage':
+            case 'save':
+                /* the place and the save can't be done without: a wrong read throws, as one off the heap does */
+                return expect(() => movedTo(values, key, at, reach)).toThrow(`sonic-unleashed: ${problem}`);
+            case 'player': {
+                /* costs the position alone */
+                const { read, logged } = movedTo(values, key, at, reach);
+                expect(read?.stage).toBe('ActD_EU');
+                expect(read?.player).toBeNull();
+                return expect(logged).toContain(`sonic-unleashed: no position: ${problem}`);
+            }
+            case 'flags': {
+                /* costs the flags alone */
+                const { read, logged } = movedTo(values, key, at, reach);
+                expect(read?.save).toEqual({ lives: 6, rings: 7919 });
+                expect(read?.flags).toBeNull();
+                return expect(logged).toContain(`sonic-unleashed: no flags: ${problem}`);
+            }
+        }
+    });
+
+    it("reads a long stage name whose second chunk ends on the guest's last byte, and refuses one a byte higher", () => {
+        /* 23 letters and the end: two chunks */
+        const long = { ...values, stage: 'Town_EuropeanCity_Night' };
+        const reach = 2 * STAGE_NAME_CHUNK_BYTES;
+        expect(movedTo(long, 'text', GUEST_END - reach, reach).read?.stage).toBe('Town_EuropeanCity_Night');
+        const at = GUEST_END - reach + 1;
+        expect(() => movedTo(long, 'text', at, reach)).toThrow(
+            `sonic-unleashed: the stage name 0x${at.toString(16)}'s fields run past the guest's memory`,
+        );
+    });
+
+    it('reads a bool flag vector that ends on the low heaps\' last byte, and refuses one a byte higher', () => {
+        /* above 0x80000000 the vector's own end word can't lie past the guest's end; below, it
+         * can lie past the low heaps' */
+        const reach = SU_BOOL_FLAG_COUNT * F.entryBytes;
+        expect(movedTo(values, 'flagBegin', LOW_END - reach, reach).read?.flags?.[546]).toBe(1);
+        const at = LOW_END - reach + 1;
+        const { read, logged } = movedTo(values, 'flagBegin', at, reach);
+        expect(read?.flags).toBeNull();
+        expect(logged).toContain(`sonic-unleashed: no flags: the bool flags 0x${at.toString(16)}'s fields run past the guest's memory`);
     });
 });
