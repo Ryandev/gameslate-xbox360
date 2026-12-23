@@ -26,6 +26,11 @@ describe('describeState', () => {
             { locationId: 'rooftop-run', variant: 'day', counters: { lives: 5 } },
             ['At Rooftop Run (Spagonia)', 'Playing as Sonic (day)', '5 lives'],
         ],
+        [
+            "an action stage's own counts (SU-29)",
+            { locationId: 'rooftop-run', variant: 'day', counters: { lives: 5, 'act-rings': 47, 'act-score': 1545, 'act-time': 83_950 } },
+            ['At Rooftop Run (Spagonia)', 'Playing as Sonic (day)', '5 lives', '47 rings in this stage', 'Score 1545', '83 seconds into the stage'],
+        ],
         ['the World Map', { phase: 'menu' as const, locationId: 'world-map' }, ['At World Map']],
         ['the title', { phase: 'menu' as const, locationId: 'title' }, ['At Title']],
         ['an unnamed stage', { locationId: 'elsewhere', counters: { rings: 0 } }, ['At A town or stage not named yet', '0 rings held']],
@@ -33,6 +38,22 @@ describe('describeState', () => {
             'the medals collected (SU-15)',
             { phase: 'menu' as const, locationId: 'world-map', counters: { 'sun-medals': 34, 'moon-medals': 40 } },
             ['At World Map', '34 Sun Medals collected', '40 Moon Medals collected'],
+        ],
+        [
+            "the medals' levels and the Status page's (SU-30, SU-31)",
+            {
+                phase: 'menu' as const,
+                locationId: 'world-map',
+                counters: { 'sun-medals': 124, 'moon-medals': 117, 'sun-level': 7, 'moon-level': 6, 'level-combat': 10, 'level-strength': 5, 'level-speed': 6, experience: 24 },
+            },
+            [
+                'At World Map',
+                '124 Sun Medals collected (level 7)',
+                '117 Moon Medals collected (level 6)',
+                "Sonic's levels: Speed 6",
+                "The Werehog's levels: Combat 10, Strength 5",
+                '24 EXP to spend on levels',
+            ],
         ],
         [
             "a country's medals (SU-16)",
@@ -67,14 +88,19 @@ describe('describeState', () => {
 });
 
 describe('suPack', () => {
-    it('SU-08: has no Sun medal level counter (the medal counts are counts, SU-15)', () => {
+    it('names every counter the source keeps', () => {
         expect(suPack.catalogue.counters.map(c => c.id)).toEqual([
             'lives',
             'rings',
+            'act-rings',
+            'act-score',
+            'act-time',
             'countries-open',
             'towns-visited',
             'sun-medals',
             'moon-medals',
+            'sun-level',
+            'moon-level',
             'sun-medals-apotos',
             'moon-medals-apotos',
             'sun-medals-spagonia',
@@ -83,6 +109,23 @@ describe('suPack', () => {
             'moon-medals-chun-nan',
             'sun-medals-holoska',
             'moon-medals-holoska',
+            'level-combat',
+            'level-strength',
+            'level-life',
+            'level-unleash',
+            'level-shield',
+            'level-speed',
+            'level-ring-energy',
+            'experience',
+        ]);
+    });
+
+    it('SU-29: names an act\'s own counts apart from the save\'s, its time as a time', () => {
+        const counters = suPack.catalogue.counters.filter(c => c.id.startsWith('act-'));
+        expect(counters.map(c => [c.label, c.format])).toEqual([
+            ['Rings in this stage', undefined],
+            ['Score', undefined],
+            ['Time', 'duration'],
         ]);
     });
 
@@ -100,10 +143,31 @@ describe('suPack', () => {
     it("SU-02: shows the save's values together, only where they're read", () => {
         expect(suPack.catalogue.inventoryLayouts).toEqual([
             expect.objectContaining({ counters: ['lives', 'rings'], hideMissing: true }),
+            expect.objectContaining({ title: 'This stage', counters: ['act-rings', 'act-score', 'act-time'], hideMissing: true }),
             expect.objectContaining({ counters: ['countries-open', 'towns-visited'], hideMissing: true }),
-            expect.objectContaining({ title: 'Medals', counters: ['sun-medals', 'moon-medals'], hideMissing: true }),
+            expect.objectContaining({ title: 'Medals', counters: ['sun-medals', 'sun-level', 'moon-medals', 'moon-level'], hideMissing: true }),
             expect.objectContaining({ title: 'Medals by country', counters: expect.arrayContaining(['sun-medals-spagonia']), hideMissing: true }),
+            expect.objectContaining({
+                title: 'Levels',
+                counters: ['level-combat', 'level-strength', 'level-life', 'level-unleash', 'level-shield', 'level-speed', 'level-ring-energy', 'experience'],
+                hideMissing: true,
+            }),
         ]);
+    });
+
+    it('SU-31: names each level by whose it is, as the Status page keeps the two apart', () => {
+        const labels = new Map(suPack.catalogue.counters.map(c => [c.id, c.label]));
+        expect([...labels].filter(([id]) => id.startsWith('level-') || id === 'experience')).toEqual([
+            ['level-combat', 'Werehog: Combat'],
+            ['level-strength', 'Werehog: Strength'],
+            ['level-life', 'Werehog: Life'],
+            ['level-unleash', 'Werehog: Unleash'],
+            ['level-shield', 'Werehog: Shield'],
+            ['level-speed', 'Sonic: Speed'],
+            ['level-ring-energy', 'Sonic: Ring Energy'],
+            ['experience', 'EXP to spend'],
+        ]);
+        expect([labels.get('sun-level'), labels.get('moon-level')]).toEqual(['Sun Medal level', 'Moon Medal level']);
     });
 
     it('SU-25: the Items tab draws the World Map panel\'s pictures: Sonic\'s head by the lives, a ring by the rings, each medal by its counts', () => {
@@ -111,8 +175,14 @@ describe('suPack', () => {
         expect(use.counters).toEqual({
             lives: 'su_sonic',
             rings: 'su_ring',
+            'act-rings': 'su_ring',
             'sun-medals': 'su_sun_medal',
             'moon-medals': 'su_moon_medal',
+            'sun-level': 'su_sun_medal',
+            'moon-level': 'su_moon_medal',
+            ...Object.fromEntries(['combat', 'strength', 'life', 'unleash', 'shield'].map(l => [`level-${l}`, 'su_werehog'])),
+            'level-speed': 'su_sonic',
+            'level-ring-energy': 'su_sonic',
             ...Object.fromEntries(
                 ['apotos', 'spagonia', 'chun-nan', 'holoska'].flatMap(c => [
                     [`sun-medals-${c}`, 'su_sun_medal'],
@@ -150,7 +220,8 @@ describe('the README', () => {
         };
         /* SU-25, SU-26: the pictures are built by the cog, and no one has seen them in the app */
         expect(item(/^\*\*Pictures need the cog's build \(untested in the app\)/)).toMatch(/"Pictures: Sonic, the Werehog, rings and\s+medals"/);
-        expect(item(/^\*\*No Sun or Moon medal level/)).toMatch(/Strength/);
+        /* SU-29: the acts no run has read the counts in */
+        expect(item(/^\*\*This stage's rings, score and time \(untested past Rooftop Run\)/)).toMatch(/first day and night acts only/);
         /* SU-06: the places no run has shown are "(untested)", the seen ones (SU_STAGES_SEEN) named */
         expect([...SU_STAGES_SEEN]).toEqual([
             'Town_EuropeanCity',
@@ -176,7 +247,7 @@ describe('the README', () => {
         expect(item(/^\*\*Day acts' maps \(untested\)/)).toMatch(/arrow is read in every\s+act by the towns' chain, checked against the screen in Rooftop Run's first day and night acts\s+only/);
         /* SU-27: the night acts' too, two of them starting at their guide path */
         expect(item(/^\*\*Night acts' maps \(untested\)/)).toMatch(/guide path's first point/);
-        expect(items.filter(i => /\(untested/.test(i))).toHaveLength(7);
+        expect(items.filter(i => /\(untested/.test(i))).toHaveLength(8);
         expect(items).toHaveLength(10);
     });
 });

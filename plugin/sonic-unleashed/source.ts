@@ -4,6 +4,7 @@ import {
     GUEST_VIEWS,
     STAGE_NAME_CHUNK_BYTES,
     STAGE_NAME_MAX_BYTES,
+    SU_ACT as A,
     SU_CHAIN as C,
     SU_FLAGS as F,
     SU_GAME_DOCUMENT as G,
@@ -21,7 +22,19 @@ import {
     SU_VISITED_FLAGS,
     SU_VISITED_WORLD_MAP_FLAG,
 } from './flags.js';
-import { recordCountry, SU_COUNTRY_MEDALS, SU_MEDAL_SET, SU_MEDAL_TOWNS, SU_MOON_MEDALS, SU_SUN_MEDALS, SU_TOWN_MEDAL_BITS } from './medals.js';
+import { EXPERIENCE_UNIT, SU_EXPERIENCE, SU_LEVELS, type SuLevels } from './levels.js';
+import {
+    medalLevel,
+    recordCountry,
+    SU_COUNTRY_MEDALS,
+    SU_MEDAL_SET,
+    SU_MEDAL_TOWNS,
+    SU_MOON_LEVEL,
+    SU_MOON_MEDALS,
+    SU_SUN_LEVEL,
+    SU_SUN_MEDALS,
+    SU_TOWN_MEDAL_BITS,
+} from './medals.js';
 import { findStage, SU_DAY_ROOM, SU_ELSEWHERE, SU_NIGHT_ROOM, SU_TITLE, SU_WORLD_MAP, type SuForm, type SuStage, type SuStageKind } from './places.js';
 
 export const SU_GAME_ID = 'sonic-unleashed';
@@ -37,8 +50,8 @@ export interface SuRaw {
     readonly stage: string | null;
     /** false while a pointer on the way to the stage name is 0 (never seen: read as loading) */
     readonly stageMade: boolean;
-    /** the save data's lives and rings, or null while the game hasn't made it yet */
-    readonly save: { readonly lives: number; readonly rings: number } | null;
+    /** the save data's lives, rings and levels, or null while the game hasn't made it yet */
+    readonly save: { readonly lives: number; readonly rings: number; readonly levels: SuLevels } | null;
     /** false on the title's start screen and notices, true from its Continue menu on */
     readonly pastTitle: boolean;
     /** the player's node: rotation quaternion and position, or null while the game hasn't made
@@ -53,6 +66,17 @@ export interface SuRaw {
     /** the medals the save data's stage records hold, or null while they read wrong (said in the
      * plugin's log); read with the flags while the medals are tracked, undefined otherwise */
     readonly medals?: SuMedals | null;
+    /** an act's own time, score and rings, as its HUD counts them: read only in an act by day or
+     * by night, undefined elsewhere */
+    readonly act?: SuAct;
+}
+
+/** Each is missing while the game hasn't made it, while it reads wrong (said in the plugin's log)
+ * and while it isn't tracked; the time by night too, where the HUD shows none. */
+export interface SuAct {
+    readonly timeSeconds?: number;
+    readonly score?: number;
+    readonly rings?: number;
 }
 
 export interface SuMedals {
@@ -70,6 +94,11 @@ export interface SuPlayer {
     readonly rotation: readonly [x: number, y: number, z: number, w: number];
     readonly position: readonly [x: number, y: number, z: number];
 }
+
+/** An act's own counts, apart from the save's: its rings aren't the save's. */
+export const SU_ACT_TIME = 'act-time';
+export const SU_ACT_SCORE = 'act-score';
+export const SU_ACT_RINGS = 'act-rings';
 
 const hex = (n: number) => `0x${n.toString(16)}`;
 const onGuestHeap = (value: number) => GUEST_VIEWS.some(([start, end]) => value >= start && value < end);
@@ -168,7 +197,7 @@ function readStage(memory: GameMemory): Pick<SuRaw, 'stage' | 'stageMade'> | und
 }
 
 /* what is read through the save data: the stage records (readMedals), then the lives through the
- * rings (readSave) */
+ * levels (readSave) */
 const SAVE_REACH_BYTES = Math.max(R.count * R.bytes, V.from + V.bytes);
 
 function saveDataAt(memory: GameMemory): number | null | undefined {
@@ -194,9 +223,20 @@ function readSave(memory: GameMemory): SuRaw['save'] | undefined {
     if (!block) return undefined;
     /* signed, as the game's code reads them (#2, README Verification): it compares both with
      * cmpw and prints the rings with "%d" */
+    const word = (at: number) => block.readInt32BE(at - V.from);
     return {
-        lives: block.readInt32BE(V.lives - V.from),
-        rings: block.readInt32BE(V.rings - V.from),
+        lives: word(V.lives),
+        rings: word(V.rings),
+        levels: {
+            combat: word(V.combat),
+            strength: word(V.strength),
+            life: word(V.life),
+            unleash: word(V.unleash),
+            shield: word(V.shield),
+            speed: word(V.speed),
+            ringEnergy: word(V.ringEnergy),
+            experience: word(V.experience),
+        },
     };
 }
 
@@ -370,6 +410,90 @@ function medalsPart(memory: GameMemory, raw: SuRaw, tracked: ReadonlySet<SuEvide
     }
 }
 
+type ActRead =
+    /* `problem`: a value left out of `act` because it read wrong */
+    | { readonly kind: 'read'; readonly act: SuAct; readonly problem?: string }
+    | { readonly kind: 'none' }
+    | { readonly kind: 'wrong'; readonly problem: string }
+    | { readonly kind: 'unreadable' };
+
+/* the act's time and score, in the game document's member */
+function readActClock(memory: GameMemory, form: SuForm): ActRead {
+    const chain = follow(
+        memory,
+        G.static,
+        [
+            [0, 'the game document'],
+            [G.member, "the game document's member"],
+        ],
+        A.scoreParts + 4,
+    );
+    if (chain.kind !== 'object') return chain;
+    const block = memory.read(BigInt(chain.at + A.time), A.scoreParts + 4 - A.time);
+    if (!block) return { kind: 'unreadable' };
+    const parts = block.readUInt32BE(A.scoreParts - A.time);
+    const part = (bit: number, at: number) => ((parts & bit) === 0 ? 0 : block.readInt32BE(at - A.time));
+    const score = part(A.enemyScoreBit, A.enemyScore) + part(A.trickScoreBit, A.trickScore);
+    /* the night HUD shows no time */
+    if (form === 'night') return { kind: 'read', act: { score } };
+    const seconds = block.readFloatBE(0);
+    if (!Number.isFinite(seconds)) return { kind: 'read', act: { score }, problem: `the act's time at ${hex(chain.at + A.time)} is no number` };
+    /* the game's getter shows a time below 0 as 0 */
+    return { kind: 'read', act: { score, timeSeconds: Math.max(seconds, 0) } };
+}
+
+/* the act's rings, in the player's context */
+function readActRings(memory: GameMemory, form: SuForm): ActRead {
+    const { vtable, rings } = A.context[form];
+    const chain = follow(
+        memory,
+        P.static,
+        [
+            [0, "the player chain's first object"],
+            [P.steps[0], "the player's context"],
+        ],
+        rings + 4,
+    );
+    if (chain.kind !== 'object') return chain;
+    const head = memory.read(BigInt(chain.at), 4);
+    const count = memory.read(BigInt(chain.at + rings), 4);
+    if (!head || !count) return { kind: 'unreadable' };
+    if (head.readUInt32BE(0) !== vtable)
+        return { kind: 'wrong', problem: `the player's context at ${hex(chain.at)} isn't the ${form} player's (${hex(head.readUInt32BE(0))})` };
+    return { kind: 'read', act: { rings: count.readInt32BE(0) } };
+}
+
+/* read only in an act with a form: Eggmanland's switches between the two, and no run has looked at
+ * a mission's or a boss's HUD */
+function actPart(memory: GameMemory, raw: SuRaw, tracked: ReadonlySet<SuEvidenceGroup>): Pick<SuRaw, 'act'> | null {
+    const stage = raw.stage === null ? undefined : findStage(raw.stage);
+    if (stage?.kind !== 'action' || stage.form === undefined) return {};
+    const reads = [
+        ...(tracked.has('act-time') || tracked.has('act-score') ? [readActClock(memory, stage.form)] : []),
+        ...(tracked.has('act-rings') ? [readActRings(memory, stage.form)] : []),
+    ];
+    let act: SuAct = {};
+    for (const read of reads) {
+        switch (read.kind) {
+            case 'read':
+                act = { ...act, ...read.act };
+                if (read.problem !== undefined) memory.log?.(`sonic-unleashed: no act counts: ${read.problem}`);
+                break;
+            case 'none':
+                /* the act is still loading */
+                break;
+            case 'wrong':
+                /* costs these counts alone, never the place and the save's values (fail-loud.md's
+                 * one-field rule), and the log says why */
+                memory.log?.(`sonic-unleashed: no act counts: ${read.problem}`);
+                break;
+            case 'unreadable':
+                return null;
+        }
+    }
+    return { act };
+}
+
 /** Where the rotation turns the engine's forward (+z), as a yaw in degrees from +z towards +x,
  * 0 to 360: the map's heading (tools/town-maps.ts). */
 export function headingOf([x, y, z, w]: SuPlayer['rotation']): number {
@@ -385,9 +509,10 @@ function worldMapFlag(value: number): boolean {
     return value === 1;
 }
 
-/** One read of what the pack decodes, or null while memory can't be read. The values change a
- * few times a minute at most and each is one aligned word, so no seqlock: a read across a change
- * shows the new place a poll before its values, or the other way round. */
+/** One read of what the pack decodes, or null while memory can't be read. Each value is one
+ * aligned word and none is worked out from two that change together (but the score's two parts,
+ * put right by the next poll), so no seqlock: a read across a change shows the new place a poll
+ * before its values, or the other way round. */
 export function readSuRaw(memory: GameMemory, tracked: ReadonlySet<SuEvidenceGroup> = SU_TRACKED): SuRaw | null {
     const stage = readStage(memory);
     const save = readSave(memory);
@@ -397,8 +522,9 @@ export function readSuRaw(memory: GameMemory, tracked: ReadonlySet<SuEvidenceGro
     const player = playerPart(memory, raw, tracked);
     const flags = flagsPart(memory, raw, tracked);
     const medals = medalsPart(memory, raw, tracked);
-    if (!player || !flags || !medals) return null;
-    return { ...raw, ...player, ...flags, ...medals };
+    const act = actPart(memory, raw, tracked);
+    if (!player || !flags || !medals || !act) return null;
+    return { ...raw, ...player, ...flags, ...medals, ...act };
 }
 
 /* Where the player chain is read: where runs checked it against the screen and a map draws the
@@ -451,6 +577,22 @@ function saveCounters(
     return out;
 }
 
+/* The time as the day HUD shows it, in ms: its code (0x824D5104) takes the whole seconds, then
+ * multiplies what is left by 100 as a 32-bit float and cuts it to a whole number. */
+function hudTimeMs(seconds: number): number {
+    const whole = Math.floor(seconds);
+    return whole * 1000 + Math.floor(Math.fround((seconds - whole) * 100)) * 10;
+}
+
+/* an act's own counts, as its HUD shows them */
+function actCounters(act: SuAct | undefined, tracked: ReadonlySet<SuEvidenceGroup>): Record<string, number> {
+    const out: Record<string, number> = {};
+    if (tracked.has('act-time') && act?.timeSeconds !== undefined) out[SU_ACT_TIME] = hudTimeMs(act.timeSeconds);
+    if (tracked.has('act-score') && act?.score !== undefined) out[SU_ACT_SCORE] = act.score;
+    if (tracked.has('act-rings') && act?.rings !== undefined) out[SU_ACT_RINGS] = act.rings;
+    return out;
+}
+
 /* a town's HUD shows the save's rings (and the World Map its lives); an action stage's shows the save's lives
  * (a Restart takes one from the save, README Verification) but counts its own rings */
 function stageCounters(
@@ -472,7 +614,7 @@ function stageCounters(
 /** The state for one read: the groups `tracked` leaves out aren't in it (unknown, not 0). Off a
  * stage (the title, the World Map) the save data may still be the title's blank one, so its
  * values show only in a town, where a save is always loaded and the HUD shows them, and of them
- * only the lives in an action stage (its HUD shows the save's lives but counts its own rings);
+ * only the lives in an action stage (its HUD counts its own rings, time and score: `act`);
  * elsewhere (an entrance, a lab, a mission, a boss) and in a stage the pack doesn't list they're
  * left out. */
 export function suState(
@@ -495,7 +637,7 @@ export function suState(
     const stage = findStage(raw.stage);
     if (!stage)
         return { ...base, phase: 'in_stage', locationId: SU_ELSEWHERE.id, ...flagSets, ...(progress ? { counters: progress.counters } : {}) };
-    const counters = { ...stageCounters(raw.save, stage.kind, tracked), ...progress?.counters };
+    const counters = { ...stageCounters(raw.save, stage.kind, tracked), ...actCounters(raw.act, tracked), ...progress?.counters };
     const position = tracked.has('position') && raw.player ? positionOf(raw.player, stage.form) : null;
     return {
         ...base,
@@ -510,9 +652,9 @@ export function suState(
 
 /* The flags as a flag set, and the countries open and towns visited they count, then the medals
  * (each town's as a flag set, every medal counted): only once the save has been to the World Map
- * (SU_VISITED_WORLD_MAP_FLAG), which every save past the opening has, so a blank save's flags and
- * medals never show as nothing cleared or found (unknown, not 0). The medals need the flags for
- * that, so they show only with them. */
+ * (SU_VISITED_WORLD_MAP_FLAG), which every save past the opening has, so a blank save's flags,
+ * medals and levels never show as nothing cleared or found (unknown, not 0). The medals and the
+ * levels need the flags for that, so they show only with them. */
 function progressOf(
     raw: SuRaw,
     tracked: ReadonlySet<SuEvidenceGroup>,
@@ -527,7 +669,17 @@ function progressOf(
             'countries-open': countSet(SU_OPEN_FLAGS),
             'towns-visited': countSet(SU_VISITED_FLAGS),
             ...(medals ? { [SU_SUN_MEDALS]: medals.sun, [SU_MOON_MEDALS]: medals.moon, ...countryMedalCounters(medals) } : {}),
+            ...(medals && tracked.has('medal-levels') ? { [SU_SUN_LEVEL]: medalLevel(medals.sun), [SU_MOON_LEVEL]: medalLevel(medals.moon) } : {}),
+            ...(raw.save && tracked.has('levels') ? levelCounters(raw.save.levels) : {}),
         },
+    };
+}
+
+/* the levels as the Status page shows them, and the experience held in its whole hundreds */
+function levelCounters(levels: SuLevels): Record<string, number> {
+    return {
+        ...Object.fromEntries(SU_LEVELS.map(l => [l.counter, levels[l.field]])),
+        [SU_EXPERIENCE]: Math.trunc(levels.experience / EXPERIENCE_UNIT),
     };
 }
 

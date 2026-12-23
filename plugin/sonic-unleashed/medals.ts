@@ -23,6 +23,18 @@ export const SU_MEDAL_SET = 'medals';
 export const SU_SUN_MEDALS = 'sun-medals';
 export const SU_MOON_MEDALS = 'moon-medals';
 
+/** The levels the game gives the two counts ("lv5 (71)" on the World Map). */
+export const SU_SUN_LEVEL = 'sun-level';
+export const SU_MOON_LEVEL = 'moon-level';
+
+/* the medals each level past the first takes, from the disc executable's own table (0x825161C0,
+ * read by the level getter 0x82517350 the World Map, a town's HUD and the Status page call); the
+ * same for the Sun and the Moon */
+const MEDAL_LEVEL_COUNTS = [15, 30, 45, 60, 80, 120] as const;
+
+/** The Sun or Moon Medal level the game shows for a count: 1 to 7. */
+export const medalLevel = (count: number): number => 1 + MEDAL_LEVEL_COUNTS.filter(needed => count >= needed).length;
+
 /** A town record's medals fit a byte: the pin rules test a bit each. The eight towns' set files fit
  * it (read by the map build on the PC, 2026-12-21), and the build refuses an index past the byte
  * (tools/town-maps.ts). */

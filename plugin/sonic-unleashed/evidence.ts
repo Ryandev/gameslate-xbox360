@@ -20,13 +20,22 @@ export const SU_EVIDENCE_GROUPS = [
     'progress',
     /* the save data's stage records: the Sun and Moon Medals counted, a town's medal pins ticked */
     'medals',
+    /* an act's own counts, as its HUD shows them: the time (by day only), the score, the rings */
+    'act-time',
+    'act-score',
+    'act-rings',
+    /* the Sun and Moon Medal levels the medal counts give */
+    'medal-levels',
+    /* the save data's levels and the experience held: the pause menu's Status page */
+    'levels',
 ] as const;
 
 export type SuEvidenceGroup = (typeof SU_EVIDENCE_GROUPS)[number];
 
 /* the README's Verification: the shared-save runs of 2026-12-14, for the position r15 to r18
  * (2026-12-20) and, in the acts, suarrow-r2 to r5 (2026-12-22), for the flags su5 and su6 (2026-12-20) and su5-visit (2026-12-21), for the medals
- * the five saves' files and su5-medal (2026-12-21) */
+ * the five saves' files and su5-medal (2026-12-21), for the act's own counts and the levels the
+ * sustage-* runs (2026-12-23) */
 export const SU_TRACKED: ReadonlySet<SuEvidenceGroup> = new Set<SuEvidenceGroup>([
     'lives',
     'rings',
@@ -34,6 +43,11 @@ export const SU_TRACKED: ReadonlySet<SuEvidenceGroup> = new Set<SuEvidenceGroup>
     'position',
     'progress',
     'medals',
+    'act-time',
+    'act-score',
+    'act-rings',
+    'medal-levels',
+    'levels',
 ]);
 
 /** Every group on: for decoder tests, and for the evidence runs that will lift them. */

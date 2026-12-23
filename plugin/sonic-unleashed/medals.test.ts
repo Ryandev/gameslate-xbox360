@@ -1,6 +1,6 @@
 import { isPinCollected, type GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
-import { recordCountry, SU_CHECKED_COUNTRY_SAVES, SU_COUNTRY_MEDALS, SU_MEDAL_PIN_RULES, SU_MEDAL_SET, SU_MEDAL_TOWNS } from './medals.js';
+import { medalLevel, recordCountry, SU_CHECKED_COUNTRY_SAVES, SU_COUNTRY_MEDALS, SU_MEDAL_PIN_RULES, SU_MEDAL_SET, SU_MEDAL_TOWNS } from './medals.js';
 
 const at = (locationId: string, medals: number[]): GameState => ({
     phase: 'in_stage',
@@ -117,5 +117,24 @@ describe('the town medal records (SU-14)', () => {
         const medals = (b: number) => Array.from({ length: 16 }, (_, i) => (i === town ? b : 0));
         expect(isPinCollected(pin(medal), SU_MEDAL_PIN_RULES, at(place, medals(before)))).toBe(false);
         expect(isPinCollected(pin(medal), SU_MEDAL_PIN_RULES, at(place, medals(after)))).toBe(true);
+    });
+});
+
+describe("a medal count's level (SU-30)", () => {
+    it('goes up at each count the executable names, and not a medal before', () => {
+        const steps = [
+            [15, 2],
+            [30, 3],
+            [45, 4],
+            [60, 5],
+            [80, 6],
+            [120, 7],
+        ] as const;
+        expect(medalLevel(0)).toBe(1);
+        for (const [count, level] of steps) {
+            expect(medalLevel(count - 1), String(count - 1)).toBe(level - 1);
+            expect(medalLevel(count), String(count)).toBe(level);
+        }
+        expect(medalLevel(200)).toBe(7);
     });
 });

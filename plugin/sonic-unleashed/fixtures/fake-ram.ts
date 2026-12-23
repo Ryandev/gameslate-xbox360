@@ -1,6 +1,7 @@
 import { Bytes } from '@gameslate/sdk';
 import type { GameMemory } from '@gameslate/sdk/plugin';
 import {
+    SU_ACT as A,
     SU_CHAIN as C,
     SU_FLAGS as F,
     SU_GAME_DOCUMENT as G,
@@ -10,6 +11,7 @@ import {
     SU_SYMBOLS as S,
 } from '../addresses.js';
 import { SU_BOOL_FLAG_COUNT } from '../flags.js';
+import { findStage } from '../places.js';
 import { SU_DISC_BUILD } from '../source.js';
 
 /* Hand-made guest memory for tests: the statics, the objects their chains reach and the fields
@@ -60,8 +62,8 @@ export const POINTED_AT = {
     flagBegin: FLAG_VECTOR,
 } as const;
 
-/* the save data's word the game's debug table names EvilLevelAttack */
-const SU_STRENGTH_LEVEL = 0x85bc;
+/** The save data's levels and experience when a test sets none: each a value of its own. */
+export const DEFAULT_LEVELS = { combat: 11, strength: 7, life: 5, unleash: 4, shield: 2, speed: 9, ringEnergy: 6, experience: 2492 } as const;
 
 export interface FakeSu {
     /** the stage name, or null for none: the empty string the title and World Map point at */
@@ -70,8 +72,8 @@ export interface FakeSu {
     stageBytes?: Uint8Array;
     lives?: number;
     rings?: number;
-    /** the save data's 0x85BC, the Werehog's Strength level, which the pack doesn't read */
-    strengthLevel?: number;
+    /** the save data's levels and experience, over DEFAULT_LEVELS */
+    levels?: Partial<Record<keyof typeof DEFAULT_LEVELS, number>>;
     /** the World Map flag byte: 0 on the title, 1 from the World Map on */
     worldMapFlag?: number;
     /** the player node's rotation quaternion (x, y, z, w) and position */
@@ -90,6 +92,10 @@ export interface FakeSu {
      * rest unused, 0) */
     /** records in slots from 0, or at the slot a fourth number names */
     stageRecords?: readonly (readonly [id: number, moon: number, sun: number, slot?: number])[];
+    /** an act's own time (f32 seconds), score words and which of them the HUD adds, and rings */
+    act?: { time?: number; enemyScore?: number; trickScore?: number; scoreParts?: number; rings?: number };
+    /** the player context's first word (its vtable): by default the form's of the stage */
+    contextVtable?: number;
     /** a pointer word to put in place of one the chain holds */
     pointers?: Partial<
         Record<
@@ -130,12 +136,13 @@ export function fakeSuRam(values: FakeSu = {}): Map<number, number> {
     });
     word(SAVE_DATA + V.lives, values.lives ?? 6);
     word(SAVE_DATA + V.rings, values.rings ?? 7919);
-    /* the word past the rings the pack once read as the Sun level: a value it must not show */
-    word(SAVE_DATA + SU_STRENGTH_LEVEL, values.strengthLevel ?? 7);
+    for (const field of ['combat', 'strength', 'life', 'unleash', 'shield', 'speed', 'ringEnergy', 'experience'] as const)
+        word(SAVE_DATA + V[field], values.levels?.[field] ?? DEFAULT_LEVELS[field]);
     ram.set(S.worldMapFlag, values.worldMapFlag ?? 1);
     word(G.static, p.doc ?? GAME_DOC);
     word(GAME_DOC + G.member, p.docMember ?? GAME_MEMBER);
     const stage = values.stage === undefined ? 'Town_EuropeanCity_Night' : values.stage;
+    putAct(values, word);
     word(GAME_MEMBER + G.stageName, p.text ?? STAGE_TEXT);
     const text = values.stageBytes ?? new TextEncoder().encode(`${stage ?? ''}\0`);
     text.forEach((b, i) => ram.set(STAGE_TEXT + i, b));
@@ -153,6 +160,24 @@ export function fakeSuRam(values: FakeSu = {}): Map<number, number> {
     });
     putFlags(ram, values, word);
     return ram;
+}
+
+/* what an act's HUD counts: the time and score in the game document's member, the rings in the
+ * player's context (the player chain's second object), each form's word there with a value of its
+ * own, so a read of the other form's shows */
+function putAct(values: FakeSu, word: (address: number, value: number) => void) {
+    const act = values.act ?? {};
+    const night = (values.stage ? findStage(values.stage)?.form : undefined) === 'night';
+    const f = new DataView(new ArrayBuffer(4));
+    f.setFloat32(0, act.time ?? 0);
+    for (let o = A.time; o < A.scoreParts + 4; o += 4) word(GAME_MEMBER + o, 0xcdcdcdcd);
+    word(GAME_MEMBER + A.time, f.getUint32(0));
+    word(GAME_MEMBER + A.enemyScore, act.enemyScore ?? 0);
+    word(GAME_MEMBER + A.trickScore, act.trickScore ?? 0);
+    word(GAME_MEMBER + A.scoreParts, act.scoreParts ?? 0xff);
+    word(PLAYER_SECOND, values.contextVtable ?? A.context[night ? 'night' : 'day'].vtable);
+    word(PLAYER_SECOND + A.context.day.rings, night ? 0xcdcdcdcd : (act.rings ?? 0));
+    word(PLAYER_SECOND + A.context.night.rings, night ? (act.rings ?? 0) : 0xcdcdcdcd);
 }
 
 /* the flag object, its vector of records and each record: the heap between a stretch's records

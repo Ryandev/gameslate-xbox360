@@ -54,7 +54,7 @@ describe('SU-11: chips', () => {
 /* the same chips from the decoder's own state, with the shipped tracked set: a chip resting on a
  * value the source stops reading (the form) goes quiet here */
 describe('SU-11: chips from the decoder', () => {
-    const save = { lives: 3, rings: 10 };
+    const save = { lives: 3, rings: 10, levels: { combat: 1, strength: 1, life: 1, unleash: 1, shield: 1, speed: 1, ringEnergy: 1, experience: 0 } };
     const fromRaw = (raw: SuRaw): string[] => {
         const s = suState(raw, 1);
         const location = SU_PLACES.get(s.locationId)?.name;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    SU_ACT as A,
     SU_CHAIN as C,
     SU_FLAGS as F,
     SU_GAME_DOCUMENT as G,
@@ -9,9 +10,10 @@ import {
     SU_SYMBOLS as S,
     STAGE_NAME_CHUNK_BYTES,
 } from './addresses.js';
-import { SU_ALL_GROUPS, type SuEvidenceGroup } from './evidence.js';
+import { SU_ALL_GROUPS, SU_TRACKED, type SuEvidenceGroup } from './evidence.js';
 import { SU_BOOL_FLAG_COUNT } from './flags.js';
 import {
+    DEFAULT_LEVELS,
     FLAG_OBJECT_AT,
     FLAG_RECORDS_FAR,
     flagEntryAt,
@@ -33,6 +35,10 @@ const raw = (values: FakeSu) => {
 const stateOf = (values: FakeSu, tracked: ReadonlySet<SuEvidenceGroup> = SU_ALL_GROUPS) =>
     suState(raw(values), 1, tracked);
 
+/* what an act's HUD counts for itself (SU-29), at the hand-made memory's 0 */
+const NIGHT_ACT_AT_0 = { 'act-rings': 0, 'act-score': 0 };
+const DAY_ACT_AT_0 = { ...NIGHT_ACT_AT_0, 'act-time': 0 };
+
 describe('readSuRaw', () => {
     it('reads the stage name and the save data through their chains', () => {
         const { flags, medals, ...read } = raw({ stage: 'Town_EuropeanCity_Night', lives: 5, rings: 7778, rotation: [0.125, 0.5, -0.25, 0.75], position: [12, 0.25, -40] });
@@ -41,7 +47,7 @@ describe('readSuRaw', () => {
         expect(read).toEqual({
             stage: 'Town_EuropeanCity_Night',
             stageMade: true,
-            save: { lives: 5, rings: 7778 },
+            save: { lives: 5, rings: 7778, levels: DEFAULT_LEVELS },
             pastTitle: true,
             player: { rotation: [0.125, 0.5, -0.25, 0.75], position: [12, 0.25, -40] },
         });
@@ -91,23 +97,22 @@ describe('readSuRaw', () => {
     });
 
     it("SU-08: never shows the Werehog's Strength level (0x85BC) as a Sun medal level", () => {
-        const state = stateOf({ strengthLevel: 12 });
-        expect(state.counters).toEqual({ lives: 6, rings: 7919 });
-        expect(raw({ strengthLevel: 12 }).save).toEqual({ lives: 6, rings: 7919 });
+        const counters = stateOf({ levels: { strength: 12 }, flags: SAVE_FLAGS }).counters;
+        expect(counters).toMatchObject({ 'level-strength': 12, 'sun-level': 1 });
     });
 
     it('SU-07: reads the lives and rings signed, as the game does', () => {
-        expect(raw({ lives: 0xffffffff, rings: 0xfffffffe }).save).toEqual({ lives: -1, rings: -2 });
+        expect(raw({ lives: 0xffffffff, rings: 0xfffffffe }).save).toMatchObject({ lives: -1, rings: -2 });
     });
 
-    it('SU-08: reads the save no further than the rings', () => {
+    it('reads the save no further than its levels', () => {
         const ram = fakeSuRam();
         const save = readSuRaw(fakeSuMemory(ram))?.save;
-        /* every byte past the rings, the word 0x85BC among them */
         for (const address of [...ram.keys()])
-            if (address >= SAVE_DATA + V.rings + 4 && address < SAVE_DATA + 0x10000) ram.delete(address);
-        expect(ram.has(SAVE_DATA + 0x85bc)).toBe(false);
+            if (address >= SAVE_DATA + 0x85fc && address < SAVE_DATA + 0x10000) ram.delete(address);
         expect(readSuRaw(fakeSuMemory(ram))?.save).toEqual(save);
+        ram.delete(SAVE_DATA + 0x85fb);
+        expect(readSuRaw(fakeSuMemory(ram))).toBeNull();
     });
 
     it('reads a short name at the end of what is mapped', () => {
@@ -184,7 +189,7 @@ describe('suState', () => {
     it('SU-03: names an action stage a run has shown, with its form, and of the save only the lives', () => {
         const state = stateOf({ stage: 'ActD_EU', lives: 5, rings: 2922 });
         expect(state).toMatchObject({ phase: 'in_stage', locationId: 'rooftop-run', variant: 'day' });
-        expect(state.counters).toEqual({ lives: 5 });
+        expect(state.counters).toEqual({ lives: 5, ...DAY_ACT_AT_0 });
     });
 
     it('SU-03: names the night act of a stage with the Werehog', () => {
@@ -205,7 +210,7 @@ describe('suState', () => {
     it("SU-02: shows a hacked save's lives in an action stage as the game holds them", () => {
         const state = stateOf({ stage: 'ActD_EU', lives: 100 });
         expect(state).toMatchObject({ phase: 'in_stage', locationId: 'rooftop-run', variant: 'day' });
-        expect(state.counters).toEqual({ lives: 100 });
+        expect(state.counters).toEqual({ lives: 100, ...DAY_ACT_AT_0 });
     });
 
     it.each([
@@ -217,7 +222,7 @@ describe('suState', () => {
 
     it.each([
         ['another town', 'Town_Mykonos', 'apotos', 'day', { lives: 6, rings: 7919 }],
-        ['another action stage', 'ActN_SubSnow_02', 'cool-edge-night-act-3', 'night', { lives: 6 }],
+        ['another action stage', 'ActN_SubSnow_02', 'cool-edge-night-act-3', 'night', { lives: 6, ...NIGHT_ACT_AT_0 }],
         ['an entrance', 'Town_NYCityETF_Night', 'empire-city-entrance', 'night', {}],
         ['a mission', 'ActD_Mission_China', 'chun-nan-mission', 'day', {}],
     ])('SU-06: names %s from the table, with what its HUD shows of the save', (_, stage, place, form, counters) => {
@@ -239,7 +244,7 @@ describe('suState', () => {
     });
 
     it('reads no more of the save than the lives in an action stage', () => {
-        expect(stateOf({ stage: 'ActD_EU', rings: 1_000_000 }).counters).toEqual({ lives: 6 });
+        expect(stateOf({ stage: 'ActD_EU', rings: 1_000_000 }).counters).toEqual({ lives: 6, ...DAY_ACT_AT_0 });
     });
 
     it("SU-02: a stage name the pack doesn't list is elsewhere, with no form and none of the save", () => {
@@ -496,12 +501,12 @@ describe('the flags (SU-12, SU-13)', () => {
         expect(state).toMatchObject({ phase: 'menu', locationId: 'world-map' });
         expect(state.flagSets?.['flags']?.[163]).toBe(1);
         expect(state.flagSets?.['flags']?.[164]).toBe(0);
-        expect(state.counters).toEqual({ 'countries-open': 3, 'towns-visited': 1, 'sun-medals': 0, 'moon-medals': 0, ...NO_COUNTRY_MEDALS });
+        expect(state.counters).toEqual({ 'countries-open': 3, 'towns-visited': 1, 'sun-medals': 0, 'moon-medals': 0, 'sun-level': 1, 'moon-level': 1, ...NO_COUNTRY_MEDALS, ...LEVELS_SHOWN });
     });
 
     it('SU-12: adds them to what a town shows of the save', () => {
         const state = stateOf({ stage: 'Town_EuropeanCity', flags: SAVE_FLAGS, lives: 5, rings: 10 });
-        expect(state.counters).toEqual({ lives: 5, rings: 10, 'countries-open': 3, 'towns-visited': 1, 'sun-medals': 0, 'moon-medals': 0, ...NO_COUNTRY_MEDALS });
+        expect(state.counters).toEqual({ lives: 5, rings: 10, 'countries-open': 3, 'towns-visited': 1, 'sun-medals': 0, 'moon-medals': 0, 'sun-level': 1, 'moon-level': 1, ...NO_COUNTRY_MEDALS, ...LEVELS_SHOWN });
         expect(state.flagSets?.['flags']).toHaveLength(547);
     });
 
@@ -606,7 +611,17 @@ describe('the flags (SU-12, SU-13)', () => {
 const SPAGONIA_DAY = 50010;
 const SPAGONIA_NIGHT = 51010;
 const HOLOSKA_NIGHT = 91010;
-/* every checked country's counters at 0 (SU-16) */
+/* the hand-made save's levels, as shown (SU-31), then every checked country's counters at 0 (SU-16) */
+const LEVELS_SHOWN = {
+    'level-combat': 11,
+    'level-strength': 7,
+    'level-life': 5,
+    'level-unleash': 4,
+    'level-shield': 2,
+    'level-speed': 9,
+    'level-ring-energy': 6,
+    experience: 24,
+};
 const NO_COUNTRY_MEDALS = { 'sun-medals-apotos': 0, 'moon-medals-apotos': 0, 'sun-medals-spagonia': 0, 'moon-medals-spagonia': 0, 'sun-medals-chun-nan': 0, 'moon-medals-chun-nan': 0, 'sun-medals-holoska': 0, 'moon-medals-holoska': 0 };
 const RECORDS = [
     [60010, 0b1, 0],
@@ -744,7 +759,7 @@ describe('the medals (SU-14, SU-15)', () => {
         expect(logged[0]).toMatch(problem);
         const state = suState(read, 1, SU_ALL_GROUPS);
         expect(state).toMatchObject({ phase: 'in_stage', locationId: 'spagonia', variant: 'night' });
-        expect(state.counters).toEqual({ lives: 6, rings: 7919, 'countries-open': 3, 'towns-visited': 1 });
+        expect(state.counters).toEqual({ lives: 6, rings: 7919, 'countries-open': 3, 'towns-visited': 1, ...LEVELS_SHOWN });
         expect(state.flagSets?.['flags']).toHaveLength(547);
         expect(state.flagSets).not.toHaveProperty('medals');
     });
@@ -756,6 +771,215 @@ describe('the medals (SU-14, SU-15)', () => {
         const ram = fakeSuRam({ flags: SAVE_FLAGS, stageRecords: RECORDS });
         ram.delete(at);
         expect(readSuRaw(fakeSuMemory(ram))).toBeNull();
+    });
+});
+
+describe('the levels (SU-30, SU-31)', () => {
+    /* the counts and levels the runs' screens showed: the World Map's, a town's HUD's and the
+     * Status page's ("lv5", 7 to go to the next: README, Verification) */
+    it.each([
+        { sun: 34, moon: 39, sunLevel: 3, moonLevel: 3 },
+        { sun: 73, moon: 71, sunLevel: 5, moonLevel: 5 },
+        { sun: 124, moon: 117, sunLevel: 7, moonLevel: 6 },
+    ])('SU-30: shows the levels the game shows for $sun Sun and $moon Moon Medals', ({ sun, moon, sunLevel, moonLevel }) => {
+        /* a bit a medal, in words of 32 over as many records as it takes */
+        const word = (count: number, i: number) => {
+            const n = Math.min(Math.max(count - 32 * i, 0), 32);
+            return n === 32 ? 0xffffffff : 2 ** n - 1;
+        };
+        const stageRecords = [0, 1, 2, 3].map(i => [60040 + i, word(moon, i), word(sun, i)] as const);
+        expect(stateOf({ stage: null, flags: SAVE_FLAGS, stageRecords }).counters).toMatchObject({
+            'sun-medals': sun,
+            'moon-medals': moon,
+            'sun-level': sunLevel,
+            'moon-level': moonLevel,
+        });
+    });
+
+    /* the save data's words, written out, so a wrong constant fails */
+    it.each([
+        ['Combat', 0x85b4, 'level-combat'],
+        ['Strength', 0x85bc, 'level-strength'],
+        ['Life', 0x85c4, 'level-life'],
+        ['Unleash', 0x85cc, 'level-unleash'],
+        ['Shield', 0x85d4, 'level-shield'],
+        ['Speed', 0x85f0, 'level-speed'],
+        ['Ring Energy', 0x85f8, 'level-ring-energy'],
+    ])('SU-31: reads %s where the save data keeps it, and changes no other counter', (_, offset, counter) => {
+        const ram = fakeSuRam({ stage: null, flags: SAVE_FLAGS });
+        const shown = () => suSource.createSession(fakeSuMemory(ram))?.poll()?.counters;
+        const before = shown();
+        ram.set(0x43e30000 + offset + 3, 33);
+        expect(shown()).toEqual({ ...before, [counter]: 33 });
+    });
+
+    it('SU-31: shows the experience as the Status page counts it, in whole hundreds', () => {
+        const ram = fakeSuRam({ stage: null, flags: SAVE_FLAGS });
+        const shown = (value: number) => {
+            ram.set(0x43e30000 + 0x85dc + 2, value >> 8);
+            ram.set(0x43e30000 + 0x85dc + 3, value & 0xff);
+            return suSource.createSession(fakeSuMemory(ram))?.poll()?.counters?.['experience'];
+        };
+        expect([99, 100, 2492, 9999].map(shown)).toEqual([0, 1, 24, 99]);
+    });
+
+    it('SU-30: ships the medal levels', () => {
+        expect(stateOf({ stage: null, flags: SAVE_FLAGS }, SU_TRACKED).counters).toMatchObject({ 'sun-level': 1, 'moon-level': 1 });
+    });
+
+    it('SU-30, SU-31: shows them in a town and an act too, and none of them on a blank save', () => {
+        for (const stage of ['Town_EuropeanCity', 'ActN_EUEvil'])
+            expect(stateOf({ stage, flags: SAVE_FLAGS }).counters).toMatchObject({ 'sun-level': 1, 'moon-level': 1, ...LEVELS_SHOWN });
+        for (const counter of ['sun-level', 'moon-level', ...Object.keys(LEVELS_SHOWN)])
+            expect(stateOf({ stage: 'Town_EuropeanCity' }).counters, counter).not.toHaveProperty(counter);
+    });
+
+    it.each([
+        ['medal levels', 'medal-levels', ['sun-level', 'moon-level']],
+        ['levels', 'levels', Object.keys(LEVELS_SHOWN)],
+    ] as const)('SU-30, SU-31: leaves the %s out while they are not tracked', (_, group, counters) => {
+        const tracked = new Set([...SU_ALL_GROUPS].filter(g => g !== group));
+        const with_ = stateOf({ flags: SAVE_FLAGS }).counters ?? {};
+        const without = stateOf({ flags: SAVE_FLAGS }, tracked).counters ?? {};
+        expect(Object.keys(with_).filter(c => !(c in without)).sort()).toEqual([...counters].sort());
+    });
+});
+
+/* an act's counts apart from each other and from the save's, so a read of the wrong word shows */
+const ACT = { time: 83.456, enemyScore: 1200, trickScore: 345, rings: 47 };
+/* the hand-made objects the counts sit in */
+const { docMember: ACT_MEMBER, playerSecond: ACT_CONTEXT } = POINTED_AT;
+
+describe("an act's own rings, score and time (SU-29)", () => {
+    it("SU-29: shows them in a day act beside the save's lives, the time cut to the hundredths the HUD shows", () => {
+        expect(stateOf({ stage: 'ActD_EU', act: ACT }).counters).toEqual({ lives: 6, 'act-rings': 47, 'act-score': 1545, 'act-time': 83_450 });
+    });
+
+    it('SU-29: shows the rings and score in a night act, and no time: the HUD there shows none', () => {
+        const read = raw({ stage: 'ActN_EUEvil', act: ACT });
+        expect(read.act).toEqual({ score: 1545, rings: 47 });
+        expect(suState(read, 1, SU_ALL_GROUPS).counters).toEqual({ lives: 6, 'act-rings': 47, 'act-score': 1545 });
+    });
+
+    it("SU-29: works the hundredths out in 32-bit floats, as the HUD's code does", () => {
+        /* 0.29 is held as 0.28999999: cut after a 64-bit multiply it would show 28 */
+        expect(stateOf({ stage: 'ActD_EU', act: { ...ACT, time: 0.29 } }).counters).toMatchObject({ 'act-time': 290 });
+        expect(stateOf({ stage: 'ActD_EU', act: { ...ACT, time: 119.996 } }).counters).toMatchObject({ 'act-time': 119_990 });
+    });
+
+    it('SU-29: ignores the time by night, even one that is no number', () => {
+        const logged: string[] = [];
+        const read = readSuRaw(fakeSuMemory(fakeSuRam({ stage: 'ActN_EUEvil', act: { ...ACT, time: Number.NaN } }), logged));
+        expect(read?.act).toEqual({ score: 1545, rings: 47 });
+        expect(logged.filter(line => line.includes('no act counts'))).toEqual([]);
+    });
+
+    it('SU-29: ships them', () => {
+        expect(stateOf({ stage: 'ActD_EU', act: ACT }, SU_TRACKED).counters).toMatchObject({ 'act-rings': 47, 'act-score': 1545, 'act-time': 83_450 });
+    });
+
+    /* the addresses the HUD's code and the runs gave, written out, so a wrong constant fails */
+    it.each([
+        ['the time', 'ActD_EU', 0x42280000 + 0x5c, 0x42480000, { 'act-time': 50_000 }],
+        ['the enemies\' score', 'ActD_EU', 0x42280000 + 0x20c, 700, { 'act-score': 1045 }],
+        ['the tricks\' score', 'ActD_EU', 0x42280000 + 0x210, 9, { 'act-score': 1209 }],
+        ['which parts of the score count', 'ActD_EU', 0x42280000 + 0x214, 0b01000, { 'act-score': 1200 }],
+        ["Sonic's rings", 'ActD_EU', 0x42300000 + 0x538, 88, { 'act-rings': 88 }],
+        ["the Werehog's rings", 'ActN_EUEvil', 0x42300000 + 0x660, 91, { 'act-rings': 91 }],
+    ] as const)('SU-29: reads %s where the game keeps it, in %s', (_, stage, at, value, expected) => {
+        const ram = fakeSuRam({ stage, act: ACT });
+        for (let i = 0; i < 4; i++) ram.set(at + i, (value >>> (24 - 8 * i)) & 0xff);
+        const read = readSuRaw(fakeSuMemory(ram));
+        if (!read) throw new Error('no read');
+        expect(suState(read, 1, SU_ALL_GROUPS).counters).toMatchObject(expected);
+    });
+
+    /* the two classes' vtables, written out as the runs read them */
+    it.each([
+        ['ActD_EU', 0x82017794],
+        ['ActN_EUEvil', 0x8201d23c],
+    ])("SU-29: takes the player's context in %s by its class", (stage, contextVtable) => {
+        expect(raw({ stage, act: ACT, contextVtable }).act?.rings).toBe(47);
+    });
+
+    it.each([
+        ['neither part', 0b00000, 0],
+        ["the enemies' alone", 0b01000, 1200],
+        ["the tricks' alone", 0b10000, 345],
+        ['both', 0b11000, 1545],
+    ])("SU-29: adds the parts of the score the HUD's own bits name: %s", (_, scoreParts, score) => {
+        expect(raw({ stage: 'ActD_EU', act: { ...ACT, scoreParts } }).act?.score).toBe(score);
+    });
+
+    it('SU-29: reads the score and rings signed, and shows a time below 0 as 0, as the HUD does', () => {
+        const act = { time: -0.5, enemyScore: 0xffffffff, trickScore: 0, rings: 0xfffffffe };
+        expect(raw({ stage: 'ActD_EU', act }).act).toEqual({ timeSeconds: 0, score: -1, rings: -2 });
+    });
+
+    it('SU-29: reads none outside an act with a form, nor needs to', () => {
+        for (const stage of ['Town_EuropeanCity', 'Act_EggmanLand', 'ActD_Mission_EU', 'BossEggLancer', 'ActD_Somewhere', null]) {
+            const ram = fakeSuRam({ stage, act: ACT });
+            ram.delete(ACT_MEMBER + A.scoreParts);
+            ram.delete(ACT_CONTEXT);
+            const read = readSuRaw(fakeSuMemory(ram));
+            expect(read, String(stage)).not.toBeNull();
+            expect(read, String(stage)).not.toHaveProperty('act');
+        }
+    });
+
+    it.each([
+        ['the time', ['act-score', 'act-rings'], { 'act-score': 1545, 'act-rings': 47 }],
+        ['the score', ['act-time', 'act-rings'], { 'act-time': 83_450, 'act-rings': 47 }],
+        ['the rings', ['act-time', 'act-score'], { 'act-time': 83_450, 'act-score': 1545 }],
+    ] as const)('SU-29: leaves %s out while it is not tracked', (_, groups, expected) => {
+        expect(stateOf({ stage: 'ActD_EU', act: ACT }, new Set<SuEvidenceGroup>(groups)).counters).toEqual(expected);
+    });
+
+    it('SU-29: reads neither object while none of the three is tracked', () => {
+        const ram = fakeSuRam({ stage: 'ActD_EU' });
+        ram.delete(ACT_MEMBER + A.scoreParts);
+        ram.delete(ACT_CONTEXT);
+        const read = readSuRaw(fakeSuMemory(ram), new Set<SuEvidenceGroup>(['lives']));
+        expect(read).not.toBeNull();
+        expect(read?.act).toEqual({});
+    });
+
+    it.each([
+        ["the Werehog's context by day", { stage: 'ActD_EU', contextVtable: 0x8201d23c }, /context at 0x42300000 isn't the day player's \(0x8201d23c\)/, { timeSeconds: expect.closeTo(83.456, 3), score: 1545 }],
+        ["Sonic's context by night", { stage: 'ActN_EUEvil', contextVtable: 0x82017794 }, /context at 0x42300000 isn't the night player's \(0x82017794\)/, { score: 1545 }],
+        ['a context off the heap, as while a night act loads', { stage: 'ActN_EUEvil', pointers: { playerSecond: 0xffffffff } }, /the player's context 0xffffffff's fields run past the guest's memory/, { score: 1545 }],
+        ['a time that is no number', { stage: 'ActD_EU', act: { ...ACT, time: Number.NaN } }, /the act's time at 0x4228005c is no number/, { score: 1545, rings: 47 }],
+    ] as const)('SU-29: says %s, and loses only what sits there', (_, values, problem, act) => {
+        const logged: string[] = [];
+        const read = readSuRaw(fakeSuMemory(fakeSuRam({ act: ACT, ...values }), logged));
+        if (!read) throw new Error('no read');
+        const said = logged.filter(line => line.startsWith('sonic-unleashed: no act counts: '));
+        expect(said).toHaveLength(1);
+        expect(said[0]).toMatch(problem);
+        expect(read.act).toEqual(act);
+        expect(suState(read, 1, SU_ALL_GROUPS).counters).toMatchObject({ lives: 6 });
+    });
+
+    it.each(['player', 'playerSecond'] as const)("SU-29: shows no rings while the player's context isn't made (%s is 0)", key => {
+        const logged: string[] = [];
+        const read = readSuRaw(fakeSuMemory(fakeSuRam({ stage: 'ActD_EU', act: ACT, pointers: { [key]: 0 } }), logged));
+        expect(read?.act).toEqual({ timeSeconds: expect.closeTo(83.456, 3), score: 1545 });
+        expect(logged.filter(line => line.includes('no act counts'))).toEqual([]);
+    });
+
+    it.each([
+        ['ActD_EU', ACT_MEMBER + A.time],
+        ['ActD_EU', ACT_MEMBER + A.scoreParts + 3],
+        ['ActD_EU', ACT_CONTEXT],
+        ['ActD_EU', ACT_CONTEXT + A.context.day.rings],
+        ['ActN_EUEvil', ACT_CONTEXT + A.context.night.rings],
+    ])('SU-29: is null in %s while a word of the counts can not be read (0x%s)', (stage, at) => {
+        /* without the position, whose chain shares the context's pointers */
+        const tracked = new Set<SuEvidenceGroup>(['act-time', 'act-score', 'act-rings']);
+        const ram = fakeSuRam({ stage, act: ACT });
+        expect(readSuRaw(fakeSuMemory(ram), tracked)?.act?.rings).toBe(47);
+        ram.delete(at);
+        expect(readSuRaw(fakeSuMemory(ram), tracked)).toBeNull();
     });
 });
 
@@ -786,8 +1010,8 @@ describe('every chain pointer leaves room for the bytes read through it', () => 
         ['the application document', 'app', 'save', C.member + 4],
         ["the application document's member", 'member', 'save', C.gameParameter + 4],
         ['the game parameter', 'parameter', 'save', C.saveData + 4],
-        /* the stage records, then the lives through the rings */
-        ['the save data', 'save', 'save', Math.max(R.count * R.bytes, V.rings + 4)],
+        /* the stage records, then the lives through the levels */
+        ['the save data', 'save', 'save', Math.max(R.count * R.bytes, V.ringEnergy + 4)],
         ['the game document', 'doc', 'stage', G.member + 4],
         ["the game document's member", 'docMember', 'stage', G.stageName + 4],
         /* a short name: its end is in the first chunk read */
@@ -803,7 +1027,7 @@ describe('every chain pointer leaves room for the bytes read through it', () => 
             case 'stage':
                 return expect(read?.stage).toBe('ActD_EU');
             case 'save':
-                expect(read?.save).toEqual({ lives: 6, rings: 7919 });
+                expect(read?.save).toMatchObject({ lives: 6, rings: 7919 });
                 return expect(read?.medals).toMatchObject({ sun: 0, moon: 0 });
             case 'player':
                 return expect(read?.player?.position).toEqual([21.5, -4, 63.25]);
@@ -815,7 +1039,8 @@ describe('every chain pointer leaves room for the bytes read through it', () => 
     it.each(rows)("reads through %s when its last field is the guest's last byte", (_, key, chain, reach) => {
         const { read, logged } = movedTo(values, key, GUEST_END - reach, reach);
         expectRead(chain, read);
-        expect(logged.filter(l => !l.includes('no progress shown'))).toEqual([]);
+        /* the act's counts sit further into two of these objects: their own test follows */
+        expect(logged.filter(l => !l.includes('no progress shown') && !l.includes('no act counts'))).toEqual([]);
     });
 
     it.each(rows)('refuses %s a byte higher, saying so', (name, key, chain, reach) => {
@@ -836,11 +1061,26 @@ describe('every chain pointer leaves room for the bytes read through it', () => 
             case 'flags': {
                 /* costs the flags alone */
                 const { read, logged } = movedTo(values, key, at, reach);
-                expect(read?.save).toEqual({ lives: 6, rings: 7919 });
+                expect(read?.save).toMatchObject({ lives: 6, rings: 7919 });
                 expect(read?.flags).toBeNull();
                 return expect(logged).toContain(`sonic-unleashed: no flags: ${problem}`);
             }
         }
+    });
+
+    it.each([
+        ["the game document's member", 'docMember', A.scoreParts + 4, { timeSeconds: 12.5, score: 30 }],
+        ["the player's context", 'playerSecond', A.context.day.rings + 4, { rings: 4 }],
+    ] as const)("SU-29: reads the act's counts through %s when the last of them is the guest's last word, and refuses it a byte higher at no cost to the rest", (name, key, reach, counts) => {
+        const acting: FakeSu = { ...values, act: { time: 12.5, enemyScore: 10, trickScore: 20, rings: 4 } };
+        const at = GUEST_END - reach;
+        const last = movedTo(acting, key, at, reach);
+        expect(last.read?.act).toEqual({ timeSeconds: 12.5, score: 30, rings: 4 });
+        expect(last.logged.filter(l => l.includes('no act counts'))).toEqual([]);
+        const over = movedTo(acting, key, at + 1, reach);
+        expect(over.read?.stage).toBe('ActD_EU');
+        for (const count of Object.keys(counts)) expect(over.read?.act).not.toHaveProperty(count);
+        expect(over.logged).toContain(`sonic-unleashed: no act counts: ${name} 0x${(at + 1).toString(16)}'s fields run past the guest's memory`);
     });
 
     it("reads a long stage name whose second chunk ends on the guest's last byte, and refuses one a byte higher", () => {

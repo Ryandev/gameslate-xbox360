@@ -161,8 +161,9 @@ Read live: where the game is (loading, the title, the World Map, or a town or st
 (every town and its Entrance, the two labs, each act of each action stage by day and by night,
 the missions, Eggmanland, Tornado Defense, and "A boss" for every boss, whose name would give
 away who is fought), and whether it's day (Sonic) or night (the Werehog) there. In a town the
-Save counters show the save's lives and rings held; in an action stage, the lives only (the
-stage's HUD shows the save's lives but counts its own rings); in an entrance, a lab, a mission
+Save counters show the save's lives and rings held; in an action stage, the lives only, and beside
+them "This stage" shows what the act's HUD counts for itself: its rings, its score and, by day, its
+time (SU-29; the night HUD shows no time); in an entrance, a lab, a mission
 or a boss, none (no run has looked at their HUDs). Each is shown as the game holds it, past what
 play allows too (a hacked save's 100 lives; decided 2026-12-17), and signed, as the game reads
 them (#2). The AI is told the place, the form and those values.
@@ -182,8 +183,15 @@ once the save has been to the World Map.
 
 Inventory's Medals shows the Sun Medals and Moon Medals collected (SU-15), the numbers in
 brackets beside each "lv" on the World Map and a town's HUD: the save data's stage records'
-medal bits, counted, read with the flags and shown with them. The AI is told both. The "lv"
-itself isn't (Untracked).
+medal bits, counted, read with the flags and shown with them. Beside each is its level (SU-30), the
+"lv": the game works it out from the count alone, one step at 15, 30, 45, 60, 80 and 120 medals (the
+same for both), and so does the pack. The AI is told all four.
+
+Inventory's Levels shows the pause menu's Status page (SU-31): the Werehog's Combat, Strength,
+Life, Unleash and Shield, Sonic's Speed and Ring Energy, and "EXP to spend", in the hundreds that page counts
+("x24"). They show wherever the medals do. A level the page calls "MAX" shows as its number.
+A level raised on the page shows at once; the experience spent shows when the page is left, as the
+game writes it to the save only then.
 
 Inventory's "Medals by country" shows, for Apotos, Spagonia, Chun-nan and Holoska, each one's
 Sun Medals and Moon Medals collected (SU-16): the numbers its globe panel shows before the
@@ -228,6 +236,9 @@ guides where the versions share it.
 | Chat chips | Chat | offered by place and form (SU-11); the prompts ask the AI, nothing is read for them |
 | Lives, rings held | the Save counters, in a town | read live |
 | Lives | the Save counters, in an action stage | read live |
+| A stage's rings, score and time | Inventory, This stage, in a day act or a night act: "Rings in this stage", "Score", "Time" (by day only) | read live (SU-29); each matched the HUD as it changed in Rooftop Run's first acts on two saves (runs sustage-*); the other acts read the same objects (untested); the points a trick gives were added on no screen a run saw (untested) |
+| Medal levels | Inventory, Medals: "Sun Medal level", "Moon Medal level" | worked out from the live counts (SU-30) by the game's own table; matched every "lv" the runs showed on five saves (the World Map's, two towns', and the Status page's where it was opened), and seen going up |
+| Levels and EXP | Inventory, Levels: "Werehog: Combat" to "Sonic: Ring Energy", "EXP to spend" | read live (SU-31); the Werehog's matched the Status page on four saves, Sonic's on three, and all but Ring Energy as the game raised them |
 | Town map | the Map, in a town, after the cog's "Map: Spagonia" (and the other towns) is built from the disc | built on the PC; Spagonia's checked against its own files and the screen, the player's place in Holoska seen on screen, a medal pin each in Apotos, Chun-nan and Shamar where the game picked the medal up (su7), the other three (untested) |
 | Player arrow | the Map, in a town: the arrow's place and the way it points, on "By day" or "By night" | read live |
 | Player arrow in an act | the Map, in a day act ("By day", Sonic) or a night act ("By night", the Werehog), once its map is built: the arrow at the act's start, then following the course as the player runs | read live (SU-28): the chain read each act's start and moved along its course in Rooftop Run's first acts (runs suarrow-r2 to r5); no run has looked at the arrow on the Map (untested) |
@@ -244,14 +255,11 @@ guides where the versions share it.
 
 | Value | Why | What lifts it |
 |---|---|---|
-| Sun and Moon medal levels | not stored as plain values in the save (below) | the code that works them out from the counts, or where it leaves them in memory |
-| The Werehog's levels (Combat, Strength, Life, Unleash, Shield) and EXP | words the save holds (0x85B4 to 0x85DC, named by the game's debug table) that no screen has shown yet | a run to the Werehog's level-up screen |
-| A stage's own rings, time and score | not found yet (below) | a run that collects rings and scores |
 | The globe panel's first counter ("3/12", "2/5") | not reproduced from the flags (run su5 and su6) | working out what it counts |
 | Extra acts | the flags are there (six by day and three by night a country), but the shared saves clear one at most a country: Shamar's day list shows a second act cleared with its one day extra-act flag set, the third (runs sur1-lists-ne, sur1-lists-fin), so the flag's number isn't the list's | a save with more of a country's extra acts cleared, its list read beside the flags |
 | Dark Gaia | its list entry shows on the finished save only, beside one of its two flags (the other is set on near-end too, with no entry) | a second save past the last battle |
 
-What was ruled out (2026-12-15), so a next search starts past it:
+What was ruled out, so a next search starts past it:
 
 - **Sun and Moon levels.** The four saves' World Map screens show Sun 3 (34),
   5 (73), 7 (124), 7 (124) and Moon 3 (39), 5 (71), 6 (117), 6 (117), the numbers in brackets
@@ -260,16 +268,12 @@ What was ruled out (2026-12-15), so a next search starts past it:
   Verification), which the 2026-12-15 search for a run of bits missed. The one match, the
   save data's 0x85BC for the Sun level (shipped as it until v0.2.3, and matching a fifth save,
   2023-07-18-ec's lv5, in run r12), is the Werehog's Strength level: run r13 set it to 12 and the
-  World Map, Pass Time and the town at night still showed "lv7 (124)" (Verification). So the game
-  works both levels out from other fields, likely the medal counts.
+  World Map, Pass Time and the town at night still showed "lv7 (124)" (Verification). The game
+  works both levels out from the medal counts (found in its code 2026-12-23, SU-30).
 - **A stage's time.** The static 0x833572F0 (f32 seconds) matched the HUD's timer to 0.07 s in
   eight reads over two saves and held still while paused, but after a Restart it ran 3.4 s
   ahead of the HUD (29.80 against "00:26:40", 36.00 against "00:32:63"): it counts from the
-  stage's load, not the HUD's start, so it isn't shipped.
-- **A stage's rings and score.** The runs' Sonic didn't move in a stage, so the HUD's rings
-  (9 or 10) and score (0) never changed: nothing to search on. The stick does reach the game
-  (run r13: held in the town, the Werehog walked and the camera turned); on the World Map's globe
-  a short push moves nothing (runs r10, r12) but a 4 s hold turns it (run r14, Verification).
+  stage's load, not the HUD's start, so it isn't what ships (SU-29's is the word the HUD prints).
 
 ## Caveats
 
@@ -303,9 +307,9 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   draw the World Map panel's pictures once the cog's "Pictures: Sonic, the Werehog, rings and
   medals" is built from the disc, and words until then. They were cut from the player's disc and
   matched the World Map's screen, but no one has looked at them in the app on the PC yet.
-- **No Sun or Moon medal level:** the World Map's "lv" for each isn't found in memory yet. Up to
-  v0.2.3 the Save counters showed a "Sun medal level" that was really the Werehog's Strength
-  level; it's gone.
+- **This stage's rings, score and time (untested past Rooftop Run):** they matched the HUD in its
+  first day and night acts only; the other acts read the same objects. A trick's points weren't
+  seen added by day (no run did a trick).
 - **Places beyond five towns and Rooftop Run's first acts (untested):** they're named from the
   game's stage names and the HedgeDocs id maps, and other towns show the save's values as
   Spagonia does, but no run has reached them. The towns runs have entered are Spagonia's,
@@ -317,8 +321,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 
 ## Limitations
 
-- **Not tracked:** the Sun and Moon medal levels; the Werehog's levels; a
-  stage's own rings, time and score; the shops, the Gaia Gates and the townsfolk's missions; the
+- **Not tracked:** a night act's time (its HUD shows none); the shops, the Gaia Gates and the townsfolk's missions; the
   extra acts and Dark Gaia (their flags are read but not shown); the globe panel's counters.
 - **Not shown:** in How to Play, the buttons the sources don't agree on three ways: Lightspeed
   Dash (Y in both Xbox 360 sources, but the PlayStation 3 manual's scan gives it two different
@@ -689,3 +692,40 @@ attached to xenia-canary/game-compatibility#130 (kept in the scratchpad, never c
   `medals.test.ts` (the town records, the pins they tick and the countries counted),
   `pack.test.ts` (the AI's facts, the Save layout), `places.test.ts` (the registry), and
   `plugin/live.test.ts` (the built plugin in the core's sandbox).
+- **A stage's rings, score and time (runs `sustage-day1` 16:31, `-night1` 16:38, `-day2` 16:44,
+  `-night2` 16:48, `-day3` 16:54, `-night3` 16:58, `-goal` 17:06, 2026-12-23, Rooftop Run's first
+  day and night acts; the finished, 2023-07-19 and near-end saves).** The words come from the code
+  that draws the HUD, in the disc executable: the day HUD's "%02d:%02d:%02d" prints what the getter
+  at 0x82508B88 returns (the game document's member +0x5C), both HUDs' "%08d" prints the sum at
+  0x8245D228 (+0x20C and +0x210, each only while its bit of +0x214 is set: by day both are, by
+  night the first alone), and the ring count is the player context's (+0x538 in `CSonicContext`,
+  +0x660 in `CEvilSonicContext`, the executable's own class names). Each shot read the words just
+  before and just after its picture:
+  - by day, the time on screen lay between the two reads in every shot on three saves (in day1:
+    "00:09:87" between 9.74 and 9.94, "01:13:83" between 73.67 and 73.87), read "00:00:00" while
+    the word ran up to 0 before "GO!", stood still in the pause menu (goal), and started again when Sonic lost a life;
+  - the rings went 0, 9, 0 (a hit) in day1, 9, 0 (a life lost), 1, 7 in day3, and stood at 10 in goal;
+    by night 0, 10, 11, 13, 15 in night2 and again in night3, as the Werehog was written onto rings the act's
+    set files place (his position only, never the count);
+  - the score went 0 to 300 by day as Sonic beat an enemy (day2), and 0, 300, 600, 900 by night as the
+    Werehog did (night1).
+
+  No run did a trick, so the trick part of the score was 0 throughout: its word and bit are the
+  code's and SWA's. The night HUD draws no time.
+- **The medal levels (2026-12-23).** The level getter in the disc's executable (0x82517350) counts
+  the records' bits and steps through the table at 0x825161C0 (15, 30, 45, 60, 80, 120), the same for the Sun and
+  the Moon; the World Map, a town's HUD and the Status page all call it. It gives every "lv" the
+  runs have shown: Sun 34 lv3, 71 and 73 lv5, 124 lv7; Moon 39 lv3, 71 lv5, 117 lv6, on the five
+  saves; and the Status page's medals still to go to the next level: 7 from 73 and 9 from 71 (to 80), 3 from
+  117 (to 120), none from 124. Then the game raised one: in run `sustage-med2` (17:23, near-end, Rooftop Run's
+  first night act) the Werehog, written onto medals the act's medal file places (his position only), picked
+  up five Moon Medals, 117 to 122, and the Status page's Moon went from "lv6" to "lv7".
+- **The levels and the experience (runs `sustage-day2`, `-night2`, `-night3`, `-goal`, `-lvl` 17:02,
+  `-lvl2` 17:10, `-lvl3` 17:14, 2026-12-23).** The pause menu's Status page beside the save data's words: on 2023-07-19
+  Combat 10, Strength 5, Life 4, Unleash 4, Shield 2, Speed 6, Ring Energy 4 and "x24" (2492); on
+  finished 21, 7, 7, 6, 3, 10, "MAX" (6) and "x10" (1070); near-end 21, 7, 7, 6, 3 (med2), Speed 9, "MAX" (6) and "x20" (2020). Then the game
+  raised them, A held on the page: Speed 6 to 7 (lvl), Combat 10 to 11, Strength 5 to 6, Unleash 4 to 5
+  and Shield 2 to 3 (lvl2), Life 4 to 5 (lvl3, on
+  2023-07-18-ec, whose other Werehog levels matched too), each word changing with its "leveled up!" message; the
+  experience's word went from 2492 to 747 ("x7") when the page was left. Ring Energy wasn't raised
+  in a run: it matched on three saves.

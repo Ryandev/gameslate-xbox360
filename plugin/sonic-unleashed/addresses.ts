@@ -42,12 +42,24 @@ export const SU_SAVE = {
     lives: 0x8000,
     /* the rings held (the World Map's ring count, spent in the shops) */
     rings: 0x85a8,
-    /* the fields read in one go: the lives through the rings. 0x85BC, which matched the Sun "lv"
-     * on five saves, is the Werehog's Strength level: the game's debug table names it
-     * EvilLevelAttack, the Werehog's code indexes its attack table with it, and set to 12 the
-     * World Map and the town still showed the Sun's lv7 (README, Verification, r13) */
+    /* the levels the pause menu's Status page shows (the executable's getters from 0x825168B8 and
+     * its debug table name them), the Werehog's then Sonic's; each word is followed by the
+     * experience put towards the next */
+    combat: 0x85b4,
+    /* EvilLevelAttack in the debug table: shipped as the Sun Medal level until v0.2.3, which it
+     * matched on five saves by chance (README, Verification, r13) */
+    strength: 0x85bc,
+    life: 0x85c4,
+    unleash: 0x85cc,
+    shield: 0x85d4,
+    /* the experience held, in hundredths: the Status page and an act's HUD show the hundreds
+     * ("x24") and draw the rest as the bar */
+    experience: 0x85dc,
+    speed: 0x85f0,
+    ringEnergy: 0x85f8,
+    /* the fields read in one go: the lives through the levels */
     from: 0x8000,
-    bytes: 0x85ac - 0x8000,
+    bytes: 0x85fc - 0x8000,
 } as const;
 
 /** The guest views Xenia maps (the core's xbox360-memory.ts): the virtual heaps below
@@ -94,6 +106,32 @@ export const SU_PLAYER = {
     transform: 0x60,
     /* rotation x, y, z, w then position x, y, z: f32, big-endian */
     transformBytes: 0x1c,
+} as const;
+
+/**
+ * What an act's HUD counts for itself, by day (Sonic) and by night (the Werehog). Found in the
+ * disc executable's own HUD code: the day HUD (0x824D4B08) prints "%02d:%02d:%02d" from the time
+ * getter (0x82508B88), both HUDs print the score's sum (0x8245D228) with "%08d", and the ring
+ * count is the player context's. The score's words are SWA's (System/GameDocument.h: ScoreInfo's
+ * EnemyScore and TrickScore at +0x34 and +0x38); the rest no source names. Each matched the HUD
+ * on screen as it changed (README, Verification).
+ */
+export const SU_ACT = {
+    /* fields of the game document's member (SU_GAME_DOCUMENT.member): the time, f32 seconds */
+    time: 0x5c,
+    /* the two parts of the score (signed), and the word whose bits say which of them the HUD adds */
+    enemyScore: 0x20c,
+    trickScore: 0x210,
+    scoreParts: 0x214,
+    enemyScoreBit: 1 << 3,
+    trickScoreBit: 1 << 4,
+    /* the player's context: the second object of the player chain (SU_PLAYER), Sonic's by day and
+     * the Werehog's by night, told apart by its first word (the vtable of CSonicContext or
+     * CEvilSonicContext, by the executable's own class names) */
+    context: {
+        day: { vtable: 0x82017794, rings: 0x538 },
+        night: { vtable: 0x8201d23c, rings: 0x660 },
+    },
 } as const;
 
 /**

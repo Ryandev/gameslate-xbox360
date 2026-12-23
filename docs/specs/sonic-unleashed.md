@@ -15,8 +15,8 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
   with no form and none of the save's values.
   (#1, 2026-12-14)
 - **SU-03** In an action stage the pack lists (SU-06), the app names the stage (with its country) and
-  the form, and of the save's values only the lives (the stage's HUD shows the save's lives but
-  counts its own rings). (item 16, 2026-12-15)
+  the form, and of the save's rings and lives only the lives (the stage's HUD shows the save's
+  lives but counts its own rings, SU-29). (item 16, 2026-12-15)
 - **SU-04** With no town or stage running (loading too), the app tells the title's start screen
   (and its notices) from the World Map; the title's short Continue menu reads as the World Map. (#1's "title vs World Map", item 16, 2026-12-15)
 - **SU-05** What ships with a known gap says so in a short Caveats section of the game's README,
@@ -31,9 +31,9 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
   sonic")
 - **SU-07** The save's lives and rings are read signed, as the game's own code reads them (#2,
   2026-12-20).
-- **SU-08** No Sun medal level is shown until one is found: the word shipped as it until v0.2.3
-  (the save data's 0x85BC) is the Werehog's Strength level, which matched the Sun "lv" on the
-  runs' saves by chance (2026-12-20, run r13).
+- **SU-08** The word shipped as the Sun medal level until v0.2.3 (the save data's 0x85BC) is the
+  Werehog's Strength level, which matched the Sun "lv" on the runs' saves by chance: it is never
+  shown as a medal level (2026-12-20, run r13; the levels themselves found 2026-12-23, SU-30).
 - **SU-09** Each of the eight towns gets a Map, built on the player's PC from their own disc (the
   cog's "Map: Spagonia" and the rest; nothing derived from the game is committed): the floor its
   townsfolk walk, seen from above, one layer by day and one by night, and in a town the player's
@@ -69,7 +69,7 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
   night pattern)
 - **SU-15** Inventory's Medals shows the Sun Medals and Moon Medals collected, the counts the
   World Map and a town's HUD show in brackets beside each "lv", counted from the same records;
-  the AI is told both. The "lv" itself isn't shown until it's found (SU-08). (2026-12-21)
+  the AI is told both. The "lv" itself is SU-30's. (2026-12-21)
 - **SU-16** Inventory's "Medals by country" shows, for each country whose records runs tied to
   the screen (Apotos, Spagonia, Chun-nan, Holoska), its Sun Medals and Moon Medals collected,
   the numbers its globe panel shows before the slash: every stage record of its number summed,
@@ -141,3 +141,17 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
   a mission, a boss, Tornado Defense) is it read, and while an act loads or the World Map shows,
   no place is drawn. (the lead's brief, 2026-12-22: "give Sonic Unleashed's day and night act maps
   a player arrow")
+- **SU-29** In a day act and in a night act, the Items tab's "This stage" shows the act's own
+  counts as its HUD does: "Rings in this stage", "Score" and, by day only (the night HUD shows
+  none), "Time", cut to the hundredth. They are apart from the save's rings, each is left out while
+  it can't be read, and nowhere else (a town, Eggmanland, an entrance, a mission, a boss) are they
+  read. The AI is told them. (the lead's brief, 2026-12-23: "a stage's own rings, time and score,
+  live, by day and by night")
+- **SU-30** The Items tab's Medals shows "Sun Medal level" and "Moon Medal level" beside the
+  counts, the "lv" the World Map, a town's HUD and the Status page show, worked out from the counts
+  as the game's own code does; the AI is told both. (the lead's brief, 2026-12-23: "the Sun and
+  Moon medal levels")
+- **SU-31** The Items tab's "Levels" shows what the pause menu's Status page does: the Werehog's
+  Combat, Strength, Life, Unleash and Shield, Sonic's Speed and Ring Energy, and the experience held,
+  counted as that page counts it ("x24"), wherever a save past the opening is loaded; the AI is told
+  them. (the lead's brief, 2026-12-23: "then the Werehog's levels")
