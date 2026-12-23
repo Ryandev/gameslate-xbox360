@@ -251,7 +251,7 @@ describe('the README', () => {
         /* SU-09, SU-10: the map's gaps */
         /* SU-14: the pins tick everywhere from the record the game names, seen in some places only */
         expect(item(/^\*\*Medal pins' ticks \(untested in Mazuri/)).toMatch(/Rooftop Run's first acts, by day and by night/);
-        expect(item(/^\*\*The other two towns' maps \(untested\)/)).toMatch(/moved onto a medal in Apotos, Chun-nan\s+and Shamar/);
+        expect(item(/^\*\*The other three towns' maps \(untested\)/)).toMatch(/moved onto a medal in Apotos, Chun-nan\s+and Shamar/);
         /* SU-12, SU-13: the flags matched the screens on two saves, but no run saw one change */
         expect(item(/^\*\*Stage clears, countries and towns \(untested in play\)/)).toMatch(/two saves/);
         /* SU-23, SU-28: the day acts' maps are drawn from the disc, untested on the Map, the arrow checked in one stage's acts */

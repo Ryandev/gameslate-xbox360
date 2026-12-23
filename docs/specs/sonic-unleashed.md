@@ -73,7 +73,7 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
   its action stages' medals included. A country's two counts wait, below spoiler level 3, for it
   to open on the globe; Empire City's and Adabat's aren't shown. The AI is
   told each open country's counts. (2026-12-21, from the panels' counts matching the records' sums on
-  two saves each, README, Verification)
+  two saves each, README, Verification; Mazuri and Shamar since 2026-12-23)
 - **SU-17** Missions lists Eggmanland under its own heading, kept back until it opens on the
   globe: its stage, cleared once both of its clears (by day and by night) are set, its boss
   ("Eggmanland's boss") and the second Tornado Defense, each as the game's flag says, the three

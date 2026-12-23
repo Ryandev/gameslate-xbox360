@@ -230,7 +230,7 @@ guides where the versions share it.
 
 | Feature | Where | State |
 |---|---|---|
-| Place | the location, all tabs | read live ("Title", "World Map", "Spagonia", "Rooftop Run (Spagonia)", "Cool Edge, night act 3 (Holoska)", "Apotos Entrance", "A boss"; a stage name the table lacks shows as "A town or stage not named yet"); Spagonia's town, Rooftop Run's first acts, Holoska's town by night, Apotos's by day, Chun-nan's by night and Shamar's by day and night seen on screen, the rest (untested) |
+| Place | the location, all tabs | read live ("Title", "World Map", "Spagonia", "Rooftop Run (Spagonia)", "Cool Edge, night act 3 (Holoska)", "Apotos Entrance", "A boss"; a stage name the table lacks shows as "A town or stage not named yet"); Spagonia's town, Rooftop Run's first acts, Holoska's town by night, Apotos's by day, Chun-nan's by night, Shamar's by day and night and Mazuri's by day seen on screen, the rest (untested) |
 | Day or night | the location's variant | read live where the stage name says (not a boss's or Eggmanland's) |
 | The manual | Ref: Backstory, The Story So Far, Characters, How to Play, Enemies, Bosses | written text (SU-18 to SU-22); each country's part and people wait for the country's open flag (read live, as Missions' headings do), the last battle and the enemies for Eggmanland's boss clear flag, each boss for its own clear flag (the flags Missions' "<country>'s boss" ticks by) |
 | Chat chips | Chat | offered by place and form (SU-11); the prompts ask the AI, nothing is read for them |
@@ -248,7 +248,7 @@ guides where the versions share it.
 | Stage clears | Missions, under each country ("Spagonia": "Rooftop Run by day", "Rooftop Run by night", "Spagonia's boss", "Tornado Defense, part 1") | read live (SU-12); matched the Select stage lists on two saves (untested in play) |
 | Countries open, towns visited | Inventory, Progress: "Countries open", "Towns visited", each opening its list | read live (SU-13), counted from the flags; matched the globe on two saves (untested in play) |
 | Sun and Moon Medals | the Map's pins in a town, yellow "Sun Medal 1" by night, blue "Moon Medal 1" by day; each kind hides in Map Options ("Sun Medals", "Moon Medals") | where the disc places them; ticked once collected in every town and act (SU-14), read live from the record the game names; seen as the game picked a medal up in Spagonia (su5-medal, su5-night), Apotos, Chun-nan and Shamar (su7) and in Rooftop Run's first act by day and by night on two saves each (sustage-med1 to med4); the other towns' and acts' (untested) |
-| Medals by country | Inventory, Medals by country: "Spagonia: Sun Medals", "Spagonia: Moon Medals" (and Apotos, Mazuri, Chun-nan, Holoska, Shamar) | read live (SU-16): each country's record sums matched its globe panel's counts on two saves or more (Spagonia 2023-07-15a, 2023-07-18-ec, near-end; Holoska 2023-07-19, finished; Apotos and Chun-nan near-end, 2023-07-18-ec; Shamar near-end, finished; Mazuri near-end, 2023-07-19); the pickups in su5-medal, su5-night, su7-apotos and su7-chun-nan2 changed Spagonia's, Apotos's and Chun-nan's sums, while Holoska's rests on its panels alone (no medal there was seen picked up) |
+| Medals by country | Inventory, Medals by country: "Spagonia: Sun Medals", "Spagonia: Moon Medals" (and Apotos, Mazuri, Chun-nan, Holoska, Shamar) | read live (SU-16): each country's record sums matched its globe panel's counts on two saves or more (Spagonia 2023-07-15a, 2023-07-18-ec, near-end; Holoska 2023-07-19, finished; Apotos and Chun-nan near-end, 2023-07-18-ec; Shamar near-end, finished; Mazuri near-end, 2023-07-19); the pickups in su5-medal, su5-night, su7-apotos and su7-chun-nan2 changed Spagonia's, Apotos's and Chun-nan's sums, su7-shamar-day and sustage-shamar changed Shamar's, while Holoska's rests on its panels alone and Mazuri's on its panels and the record id the game holds in the village (no medal was seen picked up in either) |
 | Medals collected | Inventory, Medals: "Sun Medals", "Moon Medals" | read live (SU-15): the records' sums matched the World Map's counts in the five saves' files and in memory on 2023-07-15a, rising with the HUD's as a Moon Medal and a Sun Medal were picked up (su5-medal, su5-night) |
 
 ### Untracked
@@ -291,8 +291,8 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   from the disc, but no run has looked at one on the Map; the player's arrow is read in every
   act by the towns' chain, checked against the screen in Rooftop Run's first day and night acts
   only.
-- **The other two towns' maps (untested):** all eight are built the same way, but Empire City's and
-  Adabat's haven't been entered in a run; the player's place is read in every
+- **The other three towns' maps (untested):** all eight are built the same way, but Empire City's
+  and Adabat's haven't been entered in a run, and Mazuri's was entered without checking its map; the player's place is read in every
   town by the same chain (walked in Spagonia and Holoska, moved onto a medal in Apotos, Chun-nan
   and Shamar).
 - **Stage clears, countries and towns (untested in play):** the flags matched the game's own
