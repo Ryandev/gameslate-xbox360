@@ -368,7 +368,8 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   checked in towns and in day and night acts only, so it's read only there (in Tornado Defense it
   reads no player at all). An act's ground is
   its stage's collision: what an object is by itself (a moving platform, a bridge that falls, a
-  breakable floor placed by the set files) isn't drawn, nor round posts, nor any wall. On a device that can't shade the map by height, under a roof or a
+  breakable floor placed by the set files) isn't drawn, nor round posts, nor any wall; a gentle beach can lack
+  the ground's thin outline where it meets the water. On a device that can't shade the map by height, under a roof or a
   bridge the higher floor hides the lower. Some ground is scenery the player never
   reaches (the far streets round Skyscraper Scamper). In Arid Sands', Dragon Road's and Skyscraper Scamper's
   first night acts the guide path runs on past the goal ring, as the disc draws it. Empire City's and

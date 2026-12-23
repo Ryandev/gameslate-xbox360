@@ -164,5 +164,5 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
   another floor hides included, so where a course crosses itself the part nearest the player's height
   is on top, cut away where they lie under water, with a quiet outline under them. The water stays
   under the ground, and the gold path, the lanes, dots and pins over it. A device that can't shade
-  shows SU-33's drawing. (the maintainer, 2026-12-23, core #291, seen on Sonic Adventure: "massively
+  shows SU-33's drawing over that same outline. (the maintainer, 2026-12-23, core #291, seen on Sonic Adventure: "massively
   cleaner")

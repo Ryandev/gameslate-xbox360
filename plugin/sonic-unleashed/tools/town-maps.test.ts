@@ -90,9 +90,10 @@ describe('the floor with its heights', () => {
         /* the faces' corners as the drawing puts them: 86 to the unit, from 70 */
         expect([...triangles]).toEqual([SQUARE.vertices[0], SQUARE.vertices[1], SQUARE.vertices[2], SQUARE.vertices[0], SQUARE.vertices[2], SQUARE.vertices[3], ...walkway].flatMap(([x, y, z]) => [70 + 86 * x, 70 + 86 * z, y]));
         expect(walls).toHaveLength(0);
-        expect(heights.reach).toBeGreaterThan(0);
+        expect(heights.reach).toBe(30);
         expect(layers.map(l => l.ground)).toEqual([undefined, true, true]);
         expect(layers[0]?.stroke).toBeTruthy();
+        expect(layers[0]?.paths).toEqual(layers[2]?.paths);
     });
 });
 

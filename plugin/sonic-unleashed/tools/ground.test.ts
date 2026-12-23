@@ -66,7 +66,10 @@ describe("a stage's ground from above", { timeout: DRAWING_TIMEOUT_MS }, () => {
     it("SU-34: hands over every floor's own triangles with their heights, the hidden ones too, but none under the water nor the fall", () => {
         const { layers, heights } = drawGround(
             collisionMeshes(hkxFile([
-                floorBody(0, 40, 0, 40, 0, 1), floorBody(10, 20, 10, 20, 30, 1), floorBody(50, 60, 0, 40, 5, 2), floorBody(50, 60, 0, 40, 2, 1), floorBody(-10, 80, -10, 80, -100, 12),
+                floorBody(0, 40, 0, 40, 0, 1), floorBody(10, 20, 10, 20, 30.25, 1), floorBody(50, 60, 0, 40, 5, 2), floorBody(50, 60, 0, 40, 2, 1), floorBody(-10, 80, -10, 80, -100, 12),
+                /* a wall and a ceiling, each at heights of its own */
+                { material: 1, vertices: [[0, 50, 30], [20, 50, 30], [20, 59, 31]], triangles: [[0, 1, 2], [0, 2, 1]] },
+                { material: 1, vertices: [[40, 70, 40], [60, 70, 40], [60, 70, 60]], triangles: [[0, 1, 2]] },
             ])),
             FRAME,
         );
@@ -74,14 +77,39 @@ describe("a stage's ground from above", { timeout: DRAWING_TIMEOUT_MS }, () => {
         const { triangles, walls } = decodeHeights(heights.data);
         const corners = Array.from({ length: triangles.length / 3 }, (_, n) => [...triangles.subarray(n * 3, n * 3 + 3)]);
         const spanAt = (height: number, axis: number) => corners.filter(c => c[2] === height).map(c => c[axis] ?? NaN).sort((a, b) => a - b);
-        expect([...new Set(corners.map(c => c[2]))]).toEqual([0, 30]);
+        expect([...new Set(corners.map(c => c[2]))]).toEqual([0, 30.25]);
         /* where the drawing puts them */
-        expect([spanAt(0, 0)[0], spanAt(0, 0).at(-1), spanAt(30, 1)[0], spanAt(30, 1).at(-1)]).toEqual([100, 500, 200, 300]);
-        expect(heights.reach).toBeGreaterThan(0);
+        expect([spanAt(0, 0)[0], spanAt(0, 0).at(-1), spanAt(30.25, 1)[0], spanAt(30.25, 1).at(-1)]).toEqual([100, 500, 200, 300]);
+        expect(heights.reach).toBe(200);
         expect(walls).toHaveLength(0);
         /* the shaded ground takes the bands' and their outline's place, over the water and a quiet edge */
         expect(layers.slice(0, 2).map(l => [Boolean(l.fill), l.ground])).toEqual([[true, undefined], [false, undefined]]);
         expect(layers.slice(2).every(l => l.ground)).toBe(true);
+    });
+
+    /* the area the heights cover, in the map's square units, and how far they reach across it */
+    const covered = (...bodies: FakeBody[]) => {
+        const { heights } = drawGround(collisionMeshes(hkxFile(bodies)), FRAME);
+        if (!heights) throw new Error('no heights');
+        const { triangles: t } = decodeHeights(heights.data);
+        const at = (n: number) => t[n] ?? NaN;
+        let area = 0;
+        for (let n = 0; n < t.length; n += 9) area += Math.abs((at(n + 3) - at(n)) * (at(n + 7) - at(n + 1)) - (at(n + 6) - at(n)) * (at(n + 4) - at(n + 1))) / 2;
+        const across = [...t].filter((_, n) => n % 3 !== 2);
+        return { area, from: Math.min(...across), to: Math.max(...across) };
+    };
+
+    it('SU-34: takes a pool in the middle of a wide floor out of it, every pool', () => {
+        const floor = floorBody(0, 60, 0, 60, 0, 1);
+        expect(covered(floor).area).toBeCloseTo(360_000, -1);
+        expect(covered(floor, floorBody(40, 44, 20, 24, 1, 2)).area).toBeCloseTo(360_000 - 1600, -1);
+        expect(covered(floor, floorBody(40, 44, 20, 24, 1, 2), floorBody(10, 12, 40, 42, 1, 2)).area).toBeCloseTo(360_000 - 2000, -1);
+    });
+
+    it('SU-34: hands over only the ground on the map', () => {
+        const { area, from, to } = covered(floorBody(70, 120, 0, 20, 0, 1));
+        expect([from, to]).toEqual([100, 1000]);
+        expect(area).toBeCloseTo(200 * 200, -1);
     });
 
     it('SU-34: marks nothing as ground, and hands over no heights, where there is none', () => {

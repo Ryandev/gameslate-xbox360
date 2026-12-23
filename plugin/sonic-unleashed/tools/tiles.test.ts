@@ -45,6 +45,13 @@ describe('the ground above the water', () => {
         expect(span(beach, 2)[0]).toBeCloseTo(10, 6);
     });
 
+    it('SU-34: meets a river that runs downhill where it is as low as the ground', () => {
+        /* the water 20 at u 0 and 0 at u 80, over ground at 5: above it as far as u 60 */
+        const left = aboveWater(sheet(0, 80, 0, 10, 5), sheet(0, 80, 0, 10, u => 20 - u / 4));
+        expect(area(left)).toBeCloseTo(20 * 10, 6);
+        expect(span(left, 0)).toEqual([expect.closeTo(60, 6), 80]);
+    });
+
     it('SU-34: cuts only what a pool covers out of the ground round it', () => {
         const around = aboveWater(sheet(0, 100, 0, 100, 5), sheet(40, 60, 40, 60, 6));
         expect(area(around)).toBeCloseTo(100 * 100 - 20 * 20, 6);
