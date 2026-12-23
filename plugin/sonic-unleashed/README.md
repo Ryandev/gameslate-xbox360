@@ -302,9 +302,10 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   Scamper's first night acts the "Start" pin is the guide path's first point (their stage files
   write the start in numbers that aren't plain ones).
 - **Day acts' maps (untested):** each day act's ground, course, start, goal ring and medals are drawn
-  from the disc, but no run has looked at one on the Map; the player's arrow is read in every
-  act by the towns' chain, checked against the screen in Rooftop Run's first day and night acts
-  only.
+  from the disc. One run has held the start of Windmill Isle's first act against the game's screen, and
+  nothing past it; none has reached water, a roof or a bridge the map draws. The player's arrow is read in every
+  act by the towns' chain, checked against the screen in Rooftop Run's first day and night acts and at the
+  start of Windmill Isle's first only.
 - **The other three towns' maps (untested):** all eight are built the same way, but Empire City's
   and Adabat's haven't been entered in a run, and Mazuri's was entered without checking its map; the player's place is read in every
   town by the same chain (walked in Spagonia and Holoska, moved onto a medal in Apotos, Chun-nan
@@ -558,9 +559,15 @@ attached to xenia-canary/game-compatibility#130 (kept in the scratchpad, never c
   under load: up to 12 s a map, about 250 MB. Every act's drawing was looked at: ground, water,
   roofs and bridges lie under its course. Ten were looked at in the app at phone and iPad size
   (Rooftop Run, Skyscraper Scamper, Cool Edge by day and night, Windmill Isle by day, Dragon Road
-  and Jungle Joyride by night). None has been compared with the game's own screen.
+  and Jungle Joyride by night). One has been compared with the game's own screen (below).
   `tools/havok.test.ts`, `tools/ground.test.ts` and `tools/stage-maps.test.ts` build hand-made
   collision.
+- **An act's ground against the screen (run `maplive-mlsu1`, 2026-12-23 22:15, the near-end save,
+  Windmill Isle's first act by day, nothing written):** the released 0.2.25 in the app itself, on a
+  daemon of its own with the maps its own build made, pictured at phone and iPad size beside the
+  game's screen. The arrow began at the "Start" pin and followed Sonic down the valley, pointing the way he
+  ran; all 153 places read lay on the drawn ground. Held straight on where the valley bends, he ran into the rocks
+  on his right and stayed there: the arrow stood at that side's edge, about 3 of the game's units inside it.
 - **The town maps (2026-12-20):** `tools/assets.ts` run under Node on the player's disc on the PC
   built all eight towns (scratchpad only); Spagonia's floor holds the start and the walks above,
   and its Sun Medal 1 pin sits where r17b's poke put the Werehog. `tools/*.test.ts` and

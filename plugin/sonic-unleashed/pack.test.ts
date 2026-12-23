@@ -254,8 +254,8 @@ describe('the README', () => {
         expect(item(/^\*\*The other three towns' maps \(untested\)/)).toMatch(/moved onto a medal in Apotos, Chun-nan\s+and Shamar/);
         /* SU-12, SU-13: the flags matched the screens on two saves, but no run saw one change */
         expect(item(/^\*\*Stage clears, countries and towns \(untested in play\)/)).toMatch(/two saves/);
-        /* SU-23, SU-28: the day acts' maps are drawn from the disc, untested on the Map, the arrow checked in one stage's acts */
-        expect(item(/^\*\*Day acts' maps \(untested\)/)).toMatch(/arrow is read in every\s+act by the towns' chain, checked against the screen in Rooftop Run's first day and night acts\s+only/);
+        /* SU-23, SU-28: the day acts' maps are drawn from the disc, one stretch of one held against the screen (run maplive-mlsu1), the arrow checked in two stages */
+        expect(item(/^\*\*Day acts' maps \(untested\)/)).toMatch(/arrow is read in every\s+act by the towns' chain, checked against the screen in Rooftop Run's first day and night acts and at the\s+start of Windmill Isle's first only/);
         /* SU-27: the night acts' too, two of them starting at their guide path */
         expect(item(/^\*\*Night acts' maps \(untested\)/)).toMatch(/guide path's first point/);
         expect(items.filter(i => /\(untested/.test(i))).toHaveLength(9);
