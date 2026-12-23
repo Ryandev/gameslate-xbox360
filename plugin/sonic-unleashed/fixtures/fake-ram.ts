@@ -22,6 +22,7 @@ const APP_DOC = 0x40070000;
 const APP_MEMBER = 0x40071000;
 const GAME_PARAMETER = 0x42250000;
 export const SAVE_DATA = 0x43e30000;
+const STAGE_PARAMETER = 0x43e20000;
 const GAME_DOC = 0x40100000;
 const GAME_MEMBER = 0x42280000;
 const STAGE_TEXT = 0x42290000;
@@ -52,6 +53,7 @@ export const POINTED_AT = {
     member: APP_MEMBER,
     parameter: GAME_PARAMETER,
     save: SAVE_DATA,
+    stageParameter: STAGE_PARAMETER,
     doc: GAME_DOC,
     docMember: GAME_MEMBER,
     text: STAGE_TEXT,
@@ -92,6 +94,8 @@ export interface FakeSu {
      * rest unused, 0) */
     /** records in slots from 0, or at the slot a fourth number names */
     stageRecords?: readonly (readonly [id: number, moon: number, sun: number, slot?: number])[];
+    /** the id of the stage record the game writes to now (0 for none) */
+    recordId?: number;
     /** an act's own time (f32 seconds), score words and which of them the HUD adds, and rings */
     act?: { time?: number; enemyScore?: number; trickScore?: number; scoreParts?: number; rings?: number };
     /** the player context's first word (its vtable): by default the form's of the stage */
@@ -122,6 +126,8 @@ export function fakeSuRam(values: FakeSu = {}): Map<number, number> {
     word(APP_DOC + C.member, p.member ?? APP_MEMBER);
     word(APP_MEMBER + C.gameParameter, p.parameter ?? GAME_PARAMETER);
     word(GAME_PARAMETER + C.saveData, p.save ?? SAVE_DATA);
+    word(GAME_PARAMETER + C.stageParameter, p.stageParameter ?? STAGE_PARAMETER);
+    word(STAGE_PARAMETER + C.recordId, values.recordId ?? 0);
     for (let o = V.from; o < V.from + V.bytes; o++) ram.set(SAVE_DATA + o, 0);
     /* the stage records before the lives: every byte mapped, unused records 0 */
     for (let o = 0; o < R.count * R.bytes; o++) ram.set(SAVE_DATA + o, 0);

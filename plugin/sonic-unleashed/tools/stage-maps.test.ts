@@ -264,7 +264,7 @@ describe("a night act's map", () => {
             ['sun-medal-0', 'Sun Medal 1', [30, 1, 8], 'sun-medals'],
             ['moon-medal-2', 'Moon Medal 1', [70, 2, -9], 'moon-medals'],
         ]);
-        /* the medal pins don't tick: no stage record is tied to them */
+        /* the medal pins tick by the pack's rules (medals.ts), not by a condition of their own */
         expect(map.location.map?.layers[0]?.landmarks.some(l => l.collectedBy !== undefined)).toBe(false);
     });
 

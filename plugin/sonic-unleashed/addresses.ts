@@ -6,7 +6,7 @@
  * The chain to the save data is SWA's (hedge-dev/SWA, the reverse-engineered headers Unleashed
  * Recompiled builds against): CApplicationDocument::m_pMember (+0x04), CMember::m_spGameParameter
  * (+0x138, a boost::shared_ptr whose first word is the pointer), CGameParameter::m_pSaveData
- * (+0x94). SWA's own addresses are the title update's executable, not this one: the application
+ * (+0x94) and m_pStageParameter (+0x98). SWA's own addresses are the title update's executable, not this one: the application
  * document's static here (0x83356FB8) was found by following that chain back from the save data
  * in the disc build's memory. The save data's fields are where the game keeps them in its save
  * file too (SYS-DATA from 0x994). Each is confirmed on the game's own screen as the README's
@@ -34,6 +34,13 @@ export const SU_CHAIN = {
     gameParameter: 0x138,
     /* CGameParameter::m_pSaveData */
     saveData: 0x94,
+    /* CGameParameter::m_pStageParameter */
+    stageParameter: 0x98,
+    /* in the stage parameter, no source's name: the id of the stage record the game writes to now
+     * (u32, 0 on the World Map). Found in the disc's executable: a medal picked up (the medal
+     * object's code, 0x82686280) takes the id from the getter at 0x82516CC0, which reads this
+     * word, and 0x82518750 sets the medal's `<Index>` bit in that record */
+    recordId: 0x18,
 } as const;
 
 /** Fields of the save data (u32, big-endian), as the World Map shows them. */

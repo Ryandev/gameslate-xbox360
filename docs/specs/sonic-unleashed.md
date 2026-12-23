@@ -57,24 +57,21 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
 - **SU-13** Inventory's Progress shows how many countries are open and towns visited, counted
   from the same flags, each opening its list (the nine, Eggmanland's included), a name kept
   back until its country opens; the AI is told both counts. (step 4, 2026-12-21)
-- **SU-14** A town's medal pins tick once the save has collected them, in the towns whose record
-  runs on two saves tied to the screen (Apotos, Spagonia, Chun-nan, Holoska; Mazuri's, Shamar's,
-  Empire City's and Adabat's pins never tick), read live from the save
-  data's record for that town and form (by day its Moon Medals, by night its Sun Medals, a bit
-  per medal's index); a town with no record has none collected; a record that reads wrong costs
-  the medals alone, said in the log; before the save has been to the World Map, none shows as
-  found or not (unknown). (the lead's Goal 2, 2026-12-21, from the five saves' files and run
-  su5-medal; Apotos and Chun-nan from runs su7-apotos, su7-ec-apotos, su7-chun-nan2 and
-  su7-ec-chun-nan, each through one form, the other form's record following Spagonia's day and
-  night pattern)
+- **SU-14** A town's and an act's medal pins tick once the save has collected them, read live from
+  the save data's record the game names as the one it writes to there, a bit per medal's index (a
+  town's Moon Medals from its day record and its Sun Medals from its night one, both whatever the
+  time of day); a place with no record has none collected; a record that reads wrong costs the
+  medals alone, said in the log; before the save has been to the World Map, none shows as found or
+  not (unknown). (the lead's Goal 2, 2026-12-21, from run su5-medal and the su7 runs; every town
+  and act since 2026-12-23, from the game's own medal code and runs sustage-med1 to med4)
 - **SU-15** Inventory's Medals shows the Sun Medals and Moon Medals collected, the counts the
   World Map and a town's HUD show in brackets beside each "lv", counted from the same records;
   the AI is told both. The "lv" itself is SU-30's. (2026-12-21)
 - **SU-16** Inventory's "Medals by country" shows, for each country whose records runs tied to
-  the screen (Apotos, Spagonia, Chun-nan, Holoska), its Sun Medals and Moon Medals collected,
+  the screen (Apotos, Mazuri, Spagonia, Chun-nan, Holoska, Shamar), its Sun Medals and Moon Medals collected,
   the numbers its globe panel shows before the slash: every stage record of its number summed,
   its action stages' medals included. A country's two counts wait, below spoiler level 3, for it
-  to open on the globe; Mazuri's, Shamar's, Empire City's and Adabat's aren't shown. The AI is
+  to open on the globe; Empire City's and Adabat's aren't shown. The AI is
   told each open country's counts. (2026-12-21, from the panels' counts matching the records' sums on
   two saves each, README, Verification)
 - **SU-17** Missions lists Eggmanland under its own heading, kept back until it opens on the
@@ -109,8 +106,7 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
   the game is committed): the course seen from above, drawn from the stage's own paths (the guide
   path from the start to the goal, and the lanes Sonic runs on), with pins for the start, the goal
   ring and each Sun and Moon Medal the stage's medal file places. The player's place is drawn
-  there as SU-28 says, and the stage's medal pins don't tick until a stage's record is tied to its
-  medals. (the lead's brief, 2026-12-22: "maps for the
+  there as SU-28 says, and the stage's medal pins tick as SU-14 says. (the lead's brief, 2026-12-22: "maps for the
   action stages, starting with the daytime acts")
 - **SU-24** A stage's first act by night is a place of its own ("Rooftop Run by night
   (Spagonia)"), apart from its first act by day, so a day act's map never shows at night.
@@ -133,7 +129,7 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
   pins for the Werehog's start (the guide path's first point where the stage writes its start in
   numbers that aren't plain ones), the goal ring and each Sun and Moon Medal the stage's medal file
   places, each once. As by day, the player's place is drawn there as SU-28 says and the medal
-  pins don't tick. (the lead's brief, 2026-12-22: "give Sonic Unleashed's night acts maps")
+  pins tick as SU-14 says. (the lead's brief, 2026-12-22: "give Sonic Unleashed's night acts maps")
 - **SU-28** In a day act and in a night act, the act's Map draws the player's place and heading
   (Sonic's by day on "By day", the Werehog's by night on "By night"), read live in every day and
   night act through the same chain as in a town, which runs saw read the act's start and move

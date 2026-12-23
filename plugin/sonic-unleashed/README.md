@@ -117,11 +117,11 @@ town's navigation mesh covers (the streets its townsfolk walk), seen from above,
 edge drawn. It has two layers, "By day" and "By night", one per form, because each form loads
 its own object set file: by night the town's Sun Medals, by day its Moon Medals, each a pin
 where the set file places it ("Sun Medal 1"). A medal on a roof is off the floor; the map is
-framed to take it in. In Apotos, Spagonia, Chun-nan and Holoska a medal the save has collected
-is ticked, from the save data's record for the town and form (SU-14): its Moon Medal
-bits by day, its Sun Medal bits by night, one bit for each medal's `<Index>` in the set file, the
-pin's id. Mazuri's, Shamar's, Empire City's and Adabat's pins are drawn unticked until runs tie
-their records to them (Caveats).
+framed to take it in. A medal the save has
+collected is ticked, in every town and act (SU-14): from the save data's record the game itself
+names as the one it writes to there, one bit for each medal's `<Index>` in the set file, the pin's
+id. A town keeps two records, its Moon Medals in the day's and its Sun Medals in the night's, and
+both are read, so both layers' ticks show whatever the time of day.
 
 In a town the player's place and heading are read live from the player's node and drawn on the
 layer of the form (seen on screen in Spagonia and Holoska, and read and moved in Apotos, Chun-nan
@@ -152,7 +152,7 @@ pins. Where a stage writes its start in numbers that aren't plain ones (Dragon R
 Skyscraper Scamper's first night acts), "Start" sits at the guide path's first point, which in
 every other night act lies by the start. Cool Edge's night act lists its medal file twice; each
 medal is pinned once. The Werehog's place and heading are drawn there as Sonic's are by day (seen
-in Rooftop Run's first night act, on two saves); as by day, the medal pins don't tick.
+in Rooftop Run's first night act, on two saves); the medal pins tick as in a town.
 Entrances, labs, missions and bosses have no map.
 
 ## Vitals, Inventory, Missions & Reference
@@ -193,12 +193,12 @@ Life, Unleash and Shield, Sonic's Speed and Ring Energy, and "EXP to spend", in 
 A level raised on the page shows at once; the experience spent shows when the page is left, as the
 game writes it to the save only then.
 
-Inventory's "Medals by country" shows, for Apotos, Spagonia, Chun-nan and Holoska, each one's
+Inventory's "Medals by country" shows, for Apotos, Mazuri, Spagonia, Chun-nan, Holoska and Shamar, each one's
 Sun Medals and Moon Medals collected (SU-16): the numbers its globe panel shows before the
 slash, every record of the country's number summed, its action stages' medals among
-them. Each country's two counts wait, below spoiler level 3, for it to open on the globe. Mazuri,
-Shamar, Empire City and Adabat aren't shown: their numbers are tied to their panels on one save
-at most (Verification). The AI is told each open country's counts.
+them. Each country's two counts wait, below spoiler level 3, for it to open on the globe. Empire
+City and Adabat aren't shown: their numbers are tied to their panels on one save at most
+(Verification). The AI is told each open country's counts.
 
 Chat chips, each offered only where it fits: in a town, "Medals in <town>?" and "Who to talk
 to here?"; in an action stage, "A better rank here?" as Sonic and "Fighting as the Werehog" at
@@ -247,8 +247,8 @@ guides where the versions share it.
 | Eggmanland's clears | Missions, under "Eggmanland": "Eggmanland", "Eggmanland's boss", "Tornado Defense, part 2" | read live (SU-17): the positions are the disc's flag list's clear flags for Eggmanland's day act, night act and boss and for the second Tornado Defense (`flags.disc.test.ts`); the saves only show all four set together (near-end, finished, the list showing all three cleared) or all unset (the three saves without Eggmanland), so which flag is which comes from the names, and the stage counting as cleared only with both its day and night flags is the pack's choice, no save having one without the other (untested in play) |
 | Stage clears | Missions, under each country ("Spagonia": "Rooftop Run by day", "Rooftop Run by night", "Spagonia's boss", "Tornado Defense, part 1") | read live (SU-12); matched the Select stage lists on two saves (untested in play) |
 | Countries open, towns visited | Inventory, Progress: "Countries open", "Towns visited", each opening its list | read live (SU-13), counted from the flags; matched the globe on two saves (untested in play) |
-| Sun and Moon Medals | the Map's pins in a town, yellow "Sun Medal 1" by night, blue "Moon Medal 1" by day; each kind hides in Map Options ("Sun Medals", "Moon Medals") | where the disc places them; ticked once collected in Apotos, Spagonia, Chun-nan and Holoska (SU-14), read live: Spagonia's seen ticking as a medal was picked up by day (su5-medal) and by night (su5-night), Apotos's by day and Chun-nan's by night on two saves each (su7-apotos, su7-ec-apotos, su7-chun-nan2, su7-ec-chun-nan), Holoska's record checked against its globe panel; Mazuri's, Shamar's, Empire City's and Adabat's never tick |
-| Medals by country | Inventory, Medals by country: "Spagonia: Sun Medals", "Spagonia: Moon Medals" (and Apotos, Chun-nan, Holoska) | read live (SU-16): each country's record sums matched its globe panel's counts on two saves or more (Spagonia 2023-07-15a, 2023-07-18-ec, near-end; Holoska 2023-07-19, finished; Apotos and Chun-nan near-end, 2023-07-18-ec); the pickups in su5-medal, su5-night, su7-apotos and su7-chun-nan2 changed Spagonia's, Apotos's and Chun-nan's sums, while Holoska's rests on its panels alone (no medal there was seen picked up), as its pins do |
+| Sun and Moon Medals | the Map's pins in a town, yellow "Sun Medal 1" by night, blue "Moon Medal 1" by day; each kind hides in Map Options ("Sun Medals", "Moon Medals") | where the disc places them; ticked once collected in every town and act (SU-14), read live from the record the game names; seen as the game picked a medal up in Spagonia (su5-medal, su5-night), Apotos, Chun-nan and Shamar (su7) and in Rooftop Run's first act by day and by night on two saves each (sustage-med1 to med4); the other towns' and acts' (untested) |
+| Medals by country | Inventory, Medals by country: "Spagonia: Sun Medals", "Spagonia: Moon Medals" (and Apotos, Mazuri, Chun-nan, Holoska, Shamar) | read live (SU-16): each country's record sums matched its globe panel's counts on two saves or more (Spagonia 2023-07-15a, 2023-07-18-ec, near-end; Holoska 2023-07-19, finished; Apotos and Chun-nan near-end, 2023-07-18-ec; Shamar near-end, finished; Mazuri near-end, 2023-07-19); the pickups in su5-medal, su5-night, su7-apotos and su7-chun-nan2 changed Spagonia's, Apotos's and Chun-nan's sums, while Holoska's rests on its panels alone (no medal there was seen picked up) |
 | Medals collected | Inventory, Medals: "Sun Medals", "Moon Medals" | read live (SU-15): the records' sums matched the World Map's counts in the five saves' files and in memory on 2023-07-15a, rising with the HUD's as a Moon Medal and a Sun Medal were picked up (su5-medal, su5-night) |
 
 ### Untracked
@@ -279,23 +279,20 @@ What was ruled out, so a next search starts past it:
 
 What ships with a known gap, in a line or two each. [Limitations](#limitations) has the detail.
 
-- **Medal pins don't tick in Mazuri, Shamar, Empire City or Adabat:** Shamar's day record was
-  seen changing on one save only (near-end; the route to it failed on a second, su7-ec-shamar).
-  The other three's records are known only from which countries each save has opened (Mazuri's
-  and Empire City's numbers also from their globe panels' counts, su7-globe), and every shared
-  save that holds their town records has them full, so no run could watch one change. Their pins
-  are drawn where the disc places them and never tick (a wrong guess would tick another town's
-  medals). Holoska's pins tick from its globe panel's counts, but
-  none was seen picked up.
+- **Medal pins' ticks (untested in Mazuri, Holoska, Empire City, Adabat and every act past Rooftop
+  Run's first two):** the pins tick from the save record the game itself names as the one a picked-up
+  medal goes into. Runs saw medals go into it in Rooftop Run's first acts, by day and by night, and
+  in Shamar, and into the same kind of record in Spagonia, Apotos and Chun-nan, where the word
+  naming it wasn't read. In Mazuri it named the village's record, all of whose medals the saves hold.
 - **Night acts' maps (untested):** as the day acts' below, and in Dragon Road's and Skyscraper
   Scamper's first night acts the "Start" pin is the guide path's first point (their stage files
   write the start in numbers that aren't plain ones).
 - **Day acts' maps (untested):** each day act's course, start, goal ring and medals are drawn
   from the disc, but no run has looked at one on the Map; the player's arrow is read in every
   act by the towns' chain, checked against the screen in Rooftop Run's first day and night acts
-  only; its medal pins never tick (no stage's record is tied to its medals yet).
-- **The other three towns' maps (untested):** all eight are built the same way, but Mazuri's,
-  Empire City's and Adabat's haven't been entered in a run; the player's place is read in every
+  only.
+- **The other two towns' maps (untested):** all eight are built the same way, but Empire City's and
+  Adabat's haven't been entered in a run; the player's place is read in every
   town by the same chain (walked in Spagonia and Holoska, moved onto a medal in Apotos, Chun-nan
   and Shamar).
 - **Stage clears, countries and towns (untested in play):** the flags matched the game's own
@@ -310,11 +307,11 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 - **This stage's rings, score and time (untested past Rooftop Run):** they matched the HUD in its
   first day and night acts only; the other acts read the same objects. A trick's points weren't
   seen added by day (no run did a trick).
-- **Places beyond five towns and Rooftop Run's first acts (untested):** they're named from the
+- **Places beyond six towns and Rooftop Run's first acts (untested):** they're named from the
   game's stage names and the HedgeDocs id maps, and other towns show the save's values as
   Spagonia does, but no run has reached them. The towns runs have entered are Spagonia's,
-  Holoska's by night (su6), Apotos's by day, Chun-nan's by night and Shamar's by day and night
-  (su7); the globe is steered with short stick holds (Verification).
+  Holoska's by night (su6), Apotos's by day, Chun-nan's by night, Shamar's by day and night
+  (su7) and Mazuri's by day (sustage-mazuri); the globe is steered with short stick holds (Verification).
 - **The title's Continue menu** shows as "World Map" for its few seconds.
 - **Back to the title from the World Map (untested):** no run has gone that way, so the title
   could read as the World Map after it.
@@ -346,9 +343,8 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   reads no player at all). An act's map is its course (its paths, and by
   night its objects), not its ground (the terrain models and Havok collision aren't read; most night
   acts name a navigation mesh, which no night act's own archive holds, and no other archive was
-  searched for it). An act's medals collected (its pins don't tick; only the whole game's and a
-  checked country's counts count them). In Arid Sands', Dragon Road's and Skyscraper Scamper's
-  first night acts the guide path runs on past the goal ring, as the disc draws it. Mazuri's, Shamar's, Empire City's and
+  searched for it). In Arid Sands', Dragon Road's and Skyscraper Scamper's
+  first night acts the guide path runs on past the goal ring, as the disc draws it. Empire City's and
   Adabat's medal counts. Townsfolk, shops and the Gaia Gates on the map. Pictures: the counters
   and Ref draw only the World Map panel's five (Builds & Asset Extraction); Progress's countries
   and towns have none, and the lives show Sonic's head by night too, where the World Map's
@@ -652,7 +648,7 @@ attached to xenia-canary/game-compatibility#130 (kept in the scratchpad, never c
   So Apotos's and Chun-nan's numbers are each seen in a change the game made on two saves,
   through one form each: the day town's record (the number's 10) in Apotos, the night town's (its
   1010) in Chun-nan, as both were in Spagonia. Shamar's day record changed on one save only, so
-  its pins wait for a second. Their other form's record is taken from the same
+  its counts waited for a second (sustage-shamar, below). Their other form's record is taken from the same
   pattern, not seen changing (no run entered Apotos by night or Chun-nan by day, and Shamar's
   night record was full). The medal pins of Apotos, Chun-nan and Shamar sit where the game picks
   the medals up. Mazuri, Empire City and Adabat can't be checked this way with the five saves:
@@ -689,7 +685,7 @@ attached to xenia-canary/game-compatibility#130 (kept in the scratchpad, never c
   empty name in the executable at 0x8212D22C.
 - Unit tests: `tools/*.test.ts` (the disc, LZX, archives, XML and maps), `source.test.ts` (the chains, each pointer's failure, each bound's edges, the flags' reads),
   `flags.test.ts` and `progress.test.ts` (the flags' positions and what each ticks),
-  `medals.test.ts` (the town records, the pins they tick and the countries counted),
+  `medals.test.ts` (the records, the town and act pins they tick and the countries counted),
   `pack.test.ts` (the AI's facts, the Save layout), `places.test.ts` (the registry), and
   `plugin/live.test.ts` (the built plugin in the core's sandbox).
 - **A stage's rings, score and time (runs `sustage-day1` 16:31, `-night1` 16:38, `-day2` 16:44,
@@ -729,3 +725,28 @@ attached to xenia-canary/game-compatibility#130 (kept in the scratchpad, never c
   2023-07-18-ec, whose other Werehog levels matched too), each word changing with its "leveled up!" message; the
   experience's word went from 2492 to 747 ("x7") when the page was left. Ring Energy wasn't raised
   in a run: it matched on three saves.
+- **A medal's record (2026-12-23, runs `sustage-med1` 17:17 and `-med2` 17:23 by night, `-med3` 17:27
+  and `-med4` 17:33 by day, Rooftop Run's first acts; 2023-07-19 for med1 and med3, near-end for
+  med2 and med4).** In the disc's executable the medal object, picked up (0x82686280), asks the
+  getter at 0x82516CC0 for a record's id and hands it with the medal's kind and `<Index>` to
+  0x82518750, which finds that record and sets the index's bit in the kind's word. The getter
+  reads the word at +0x18 of SWA's `CGameParameter::m_pStageParameter`, the same for a medal
+  anywhere. It held 50040 by day and 51040 by night on both saves, and 0 on the World Map. The
+  player was written onto medals the act's medal file places (the position only, never a
+  record), and each bit that changed was that medal's index, no other record moving:
+  - med1: record 51040's Sun bits 0, 1, 2, 4 and Moon bits 0, 2, from none;
+  - med2: its Sun bit 5 and Moon bits 0, 1, 2, 3, 5; the pause menu then read "06/10" and "05/06",
+    the words' bit counts;
+  - med3: record 50040's Moon bits 5, 1 and Sun bit 1; the pause menu "02/03" and "06/07";
+  - med4: its Moon bit 1; the pause menu "02/03" and "05/07".
+
+  Some medals weren't picked up where the player was written (Sun 2 and Moon 2 by day, Moon 5 on
+  near-end): nothing changed there, in the records or on the pause menu.
+- **Shamar and Mazuri (2026-12-23, runs `sustage-shamar` 17:54 on the finished save, `sustage-mazuri1` and
+  `-mazuri2` on near-end and 2023-07-19).** Shamar's panel read "21/24" and "16/26" (number 8's sums); in the
+  capital by day the record's id read 80010, and Sonic, written onto the medal of `<Index>` 3 (his position
+  only), took its record's Moon word from 0b111 to 0b1111 and the HUD from "lv6 (117)" to "lv6 (118)";
+  the pause menu "04/04". Mazuri's panel read "15/27" and "16/26" on both saves (number 1's
+  sums); in the village by day the id read 10010, whose Moon word is 0b11, and the pause menu "02/02". Two
+  runs for Empire City (one Stick Up of 1 s from Spagonia) stopped the globe between countries, so no
+  city was entered.

@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { iconUse, packToData, type GameState } from '@gameslate/sdk';
+import { iconUse, isPinCollected, packToData, type GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { describeState, suPack } from './pack.js';
 import { SU_STAGES_SEEN } from './places.js';
@@ -12,6 +12,12 @@ const state = (over: Partial<GameState>): GameState => ({
     objectives: {},
     flags: {},
     ...over,
+});
+
+it("SU-14: the pack's own rules tick the medal pins a state holds", () => {
+    const act = state({ locationId: 'rooftop-run', flagSets: { medals: [0b10, 0, 0, 0, 0b1, 0, 0, 0] } });
+    const ticked = ['sun-medal-0', 'sun-medal-1', 'moon-medal-0', 'moon-medal-1'].filter(id => isPinCollected({ id, label: id }, suPack.catalogue.pinRules, act));
+    expect(ticked).toEqual(['sun-medal-1', 'moon-medal-0']);
 });
 
 describe('describeState', () => {
@@ -103,12 +109,16 @@ describe('suPack', () => {
             'moon-level',
             'sun-medals-apotos',
             'moon-medals-apotos',
+            'sun-medals-mazuri',
+            'moon-medals-mazuri',
             'sun-medals-spagonia',
             'moon-medals-spagonia',
             'sun-medals-chun-nan',
             'moon-medals-chun-nan',
             'sun-medals-holoska',
             'moon-medals-holoska',
+            'sun-medals-shamar',
+            'moon-medals-shamar',
             'level-combat',
             'level-strength',
             'level-life',
@@ -130,9 +140,9 @@ describe('suPack', () => {
     });
 
     it("SU-16: keeps each country's medal counts back, below spoiler level 3, until it opens on the globe", () => {
-        const opens: Record<string, number> = { apotos: 61, spagonia: 63, 'chun-nan': 60, holoska: 66 };
+        const opens: Record<string, number> = { apotos: 61, spagonia: 63, 'chun-nan': 60, holoska: 66, mazuri: 59, shamar: 62 };
         const country = suPack.catalogue.counters.filter(c => /^(sun|moon)-medals-/.test(c.id));
-        expect(country).toHaveLength(8);
+        expect(country).toHaveLength(12);
         for (const c of country) {
             const place = c.id.replace(/^(sun|moon)-medals-/, '');
             expect(c.revealWhen, c.id).toEqual({ bit: { set: 'flags', index: opens[place], mask: 1 } });
@@ -184,7 +194,7 @@ describe('suPack', () => {
             'level-speed': 'su_sonic',
             'level-ring-energy': 'su_sonic',
             ...Object.fromEntries(
-                ['apotos', 'spagonia', 'chun-nan', 'holoska'].flatMap(c => [
+                ['apotos', 'mazuri', 'spagonia', 'chun-nan', 'holoska', 'shamar'].flatMap(c => [
                     [`sun-medals-${c}`, 'su_sun_medal'],
                     [`moon-medals-${c}`, 'su_moon_medal'],
                 ]),
@@ -233,21 +243,22 @@ describe('the README', () => {
             'Town_China_Night',
             'Town_PetraCapital',
             'Town_PetraCapital_Night',
+            'Town_Africa',
         ]);
-        expect(item(/^\*\*Places beyond five towns and Rooftop Run's first acts \(untested\)/)).toMatch(/Apotos's by day, Chun-nan's by night and Shamar's by day and night/);
+        expect(item(/^\*\*Places beyond six towns and Rooftop Run's first acts \(untested\)/)).toMatch(/Apotos's by day, Chun-nan's by night, Shamar's by day and night/);
         expect(item(/^\*\*The title's Continue menu/)).toMatch(/World Map/);
         expect(item(/^\*\*Back to the title from the World Map/)).toMatch(/\(untested\)/);
         /* SU-09, SU-10: the map's gaps */
-        /* SU-14: the pins tick in the four towns tied to the screen; the other four's stay unticked */
-        expect(item(/^\*\*Medal pins don't tick in Mazuri, Shamar, Empire City or Adabat/)).toMatch(/one save only/);
-        expect(item(/^\*\*The other three towns' maps \(untested\)/)).toMatch(/moved onto a medal in Apotos, Chun-nan\s+and Shamar/);
+        /* SU-14: the pins tick everywhere from the record the game names, seen in some places only */
+        expect(item(/^\*\*Medal pins' ticks \(untested in Mazuri/)).toMatch(/Rooftop Run's first acts, by day and by night/);
+        expect(item(/^\*\*The other two towns' maps \(untested\)/)).toMatch(/moved onto a medal in Apotos, Chun-nan\s+and Shamar/);
         /* SU-12, SU-13: the flags matched the screens on two saves, but no run saw one change */
         expect(item(/^\*\*Stage clears, countries and towns \(untested in play\)/)).toMatch(/two saves/);
         /* SU-23, SU-28: the day acts' maps are drawn from the disc, untested on the Map, the arrow checked in one stage's acts */
         expect(item(/^\*\*Day acts' maps \(untested\)/)).toMatch(/arrow is read in every\s+act by the towns' chain, checked against the screen in Rooftop Run's first day and night acts\s+only/);
         /* SU-27: the night acts' too, two of them starting at their guide path */
         expect(item(/^\*\*Night acts' maps \(untested\)/)).toMatch(/guide path's first point/);
-        expect(items.filter(i => /\(untested/.test(i))).toHaveLength(8);
+        expect(items.filter(i => /\(untested/.test(i))).toHaveLength(9);
         expect(items).toHaveLength(10);
     });
 });

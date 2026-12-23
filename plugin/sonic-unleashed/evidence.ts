@@ -18,7 +18,7 @@ export const SU_EVIDENCE_GROUPS = [
     'position',
     /* the game's flags: stage clears, countries open, towns visited (Missions, Progress) */
     'progress',
-    /* the save data's stage records: the Sun and Moon Medals counted, a town's medal pins ticked */
+    /* the save data's stage records: the Sun and Moon Medals counted, a town's and an act's medal pins ticked */
     'medals',
     /* an act's own counts, as its HUD shows them: the time (by day only), the score, the rings */
     'act-time',

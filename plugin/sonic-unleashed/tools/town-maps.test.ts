@@ -123,10 +123,10 @@ describe("a town's map", () => {
         expect(() => buildTownMap(townDisc({ nightMesh: 'other' }), TOWN)).toThrow(/different meshes/);
     });
 
-    it('SU-14: refuses a medal whose index is past the byte of bits its pins tick by', () => {
-        expect(() => buildTownMap(townDisc({ commonMedals: [{ type: 'MedalMoon', index: 7, at: [1, 0, 1] }] }), TOWN)).not.toThrow();
-        expect(() => buildTownMap(townDisc({ commonMedals: [{ type: 'MedalMoon', index: 8, at: [1, 0, 1] }] }), TOWN)).toThrow(
-            /a Moon Medal with the index 8, past the 8 the medal pins tick/,
+    it('SU-14: refuses a medal whose index is past the word of bits its pins tick by', () => {
+        expect(() => buildTownMap(townDisc({ commonMedals: [{ type: 'MedalMoon', index: 31, at: [1, 0, 1] }] }), TOWN)).not.toThrow();
+        expect(() => buildTownMap(townDisc({ commonMedals: [{ type: 'MedalMoon', index: 32, at: [1, 0, 1] }] }), TOWN)).toThrow(
+            /a Moon Medal with the index 32, past the 32 the medal pins tick/,
         );
     });
 

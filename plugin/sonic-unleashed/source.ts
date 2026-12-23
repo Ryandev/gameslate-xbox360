@@ -24,16 +24,16 @@ import {
 } from './flags.js';
 import { EXPERIENCE_UNIT, SU_EXPERIENCE, SU_LEVELS, type SuLevels } from './levels.js';
 import {
+    medalBytes,
     medalLevel,
     recordCountry,
     SU_COUNTRY_MEDALS,
     SU_MEDAL_SET,
-    SU_MEDAL_TOWNS,
     SU_MOON_LEVEL,
     SU_MOON_MEDALS,
     SU_SUN_LEVEL,
     SU_SUN_MEDALS,
-    SU_TOWN_MEDAL_BITS,
+    townRecords,
 } from './medals.js';
 import { findStage, SU_DAY_ROOM, SU_ELSEWHERE, SU_NIGHT_ROOM, SU_TITLE, SU_WORLD_MAP, type SuForm, type SuStage, type SuStageKind } from './places.js';
 
@@ -80,8 +80,9 @@ export interface SuAct {
 }
 
 export interface SuMedals {
-    /** each town's collected medals for one form, a bit each, in SU_MEDAL_TOWNS' order */
-    readonly towns: readonly number[];
+    /** the medals collected in the town or act running, a bit each by index: undefined off a stage,
+     * in one that is neither, and while the record's id is 0 or reads wrong */
+    readonly here?: { readonly sun: number; readonly moon: number };
     /** every Sun Medal and Moon Medal the records hold */
     readonly sun: number;
     readonly moon: number;
@@ -355,11 +356,51 @@ const bitsSet = (word: number): number => {
     return n;
 };
 
-/* The save data's stage records (SU_STAGE_RECORDS): each town's medals by its record's id, and
- * every record's medals counted. A town with no record yet has none collected: the game makes a
- * record when it first writes one, and the World Map's counts are the records' sums (README,
- * Verification). */
-function readMedals(memory: GameMemory): MedalsRead {
+type HereRead =
+    | { readonly kind: 'here'; readonly here: SuMedals['here'] }
+    | { readonly kind: 'wrong'; readonly problem: string }
+    | { readonly kind: 'unreadable' };
+
+type StageRecords = ReadonlyMap<number, { readonly moon: number; readonly sun: number }>;
+
+/* The medals collected in the town or act running, from the record the game says it writes to. A
+ * stage with no record yet has none collected: the game makes a record when it first writes one
+ * (README, Verification). A town's day and night medals sit in two records, both of whose layers
+ * its map can show, so both are taken. */
+function medalsHere(memory: GameMemory, stage: SuRaw['stage'], records: StageRecords): HereRead {
+    const kind = stage === null ? undefined : findStage(stage)?.kind;
+    if (kind !== 'town' && kind !== 'action') return { kind: 'here', here: undefined };
+    const chain = follow(
+        memory,
+        S.applicationDocument,
+        [
+            [0, 'the application document'],
+            [C.member, "the application document's member"],
+            [C.gameParameter, 'the game parameter'],
+            [C.stageParameter, 'the stage parameter'],
+        ],
+        C.recordId + 4,
+    );
+    if (chain.kind === 'none') return { kind: 'here', here: undefined };
+    if (chain.kind !== 'object') return chain;
+    const word = memory.read(BigInt(chain.at + C.recordId), 4);
+    if (!word) return { kind: 'unreadable' };
+    const id = word.readUInt32BE(0);
+    /* the stage is still loading */
+    if (id === 0) return { kind: 'here', here: undefined };
+    const town = townRecords(id);
+    if (kind === 'action') {
+        /* a town's: the stage's name may have changed before the id */
+        if (town) return { kind: 'wrong', problem: `the stage record ${id} is a town's, in an act` };
+        return { kind: 'here', here: records.get(id) ?? { sun: 0, moon: 0 } };
+    }
+    if (!town) return { kind: 'wrong', problem: `the stage record ${id} isn't a town's` };
+    return { kind: 'here', here: { sun: records.get(town.night)?.sun ?? 0, moon: records.get(town.day)?.moon ?? 0 } };
+}
+
+/* The save data's stage records (SU_STAGE_RECORDS): every record's medals counted (the World Map's
+ * counts are the records' sums, README Verification), and the ones collected where the player is. */
+function readMedals(memory: GameMemory, stage: SuRaw['stage']): MedalsRead {
     const save = saveDataAt(memory);
     /* a 0 now, the save read a moment ago: it was unloaded between the two (back to the title),
      * the race readSuRaw already drops a sample for */
@@ -382,13 +423,21 @@ function readMedals(memory: GameMemory): MedalsRead {
         const country = byCountry.get(recordCountry(id)) ?? { sun: 0, moon: 0 };
         byCountry.set(recordCountry(id), { sun: country.sun + bitsSet(record.sun), moon: country.moon + bitsSet(record.moon) });
     }
-    /* a bit past the byte is a medal no town places (the map build refuses one, town-maps.ts):
-     * it has no pin to tick, and still counts above */
-    const townMask = (1 << SU_TOWN_MEDAL_BITS) - 1;
-    const towns = SU_MEDAL_TOWNS.map(town => (byId.get(town.recordId)?.[town.word] ?? 0) & townMask);
     /* a country with no record yet has none collected, as a town has */
     const countries = SU_COUNTRY_MEDALS.map(c => byCountry.get(c.number) ?? { sun: 0, moon: 0 });
-    return { kind: 'medals', medals: { towns, sun, moon, countries } };
+    const medals = { sun, moon, countries };
+    const read = medalsHere(memory, stage, byId);
+    switch (read.kind) {
+        case 'here':
+            return { kind: 'medals', medals: read.here ? { ...medals, here: read.here } : medals };
+        case 'wrong':
+            /* costs the pins alone, never the counts (fail-loud.md's one-field rule), and the log
+             * says why */
+            memory.log?.(`sonic-unleashed: no medals ticked: ${read.problem}`);
+            return { kind: 'medals', medals };
+        case 'unreadable':
+            return read;
+    }
 }
 
 /* the medals with the flags: past the title with a save loaded and a stage or the World Map
@@ -396,7 +445,7 @@ function readMedals(memory: GameMemory): MedalsRead {
 function medalsPart(memory: GameMemory, raw: SuRaw, tracked: ReadonlySet<SuEvidenceGroup>): Pick<SuRaw, 'medals'> | null {
     /* shown only with the progress flags (progressOf): read only when they are */
     if (!tracked.has('medals') || !tracked.has('progress') || !raw.pastTitle || raw.save === null || !raw.stageMade) return {};
-    const read = readMedals(memory);
+    const read = readMedals(memory, raw.stage);
     switch (read.kind) {
         case 'medals':
             return { medals: read.medals };
@@ -651,7 +700,7 @@ export function suState(
 }
 
 /* The flags as a flag set, and the countries open and towns visited they count, then the medals
- * (each town's as a flag set, every medal counted): only once the save has been to the World Map
+ * (those collected here as a flag set, every medal counted): only once the save has been to the World Map
  * (SU_VISITED_WORLD_MAP_FLAG), which every save past the opening has, so a blank save's flags,
  * medals and levels never show as nothing cleared or found (unknown, not 0). The medals and the
  * levels need the flags for that, so they show only with them. */
@@ -664,7 +713,7 @@ function progressOf(
     const countSet = (ids: readonly number[]) => ids.filter(id => flags[id] === 1).length;
     const medals = tracked.has('medals') ? raw.medals : undefined;
     return {
-        flagSets: { [SU_FLAG_SET]: [...flags], ...(medals ? { [SU_MEDAL_SET]: [...medals.towns] } : {}) },
+        flagSets: { [SU_FLAG_SET]: [...flags], ...(medals?.here ? { [SU_MEDAL_SET]: medalBytes(medals.here) } : {}) },
         counters: {
             'countries-open': countSet(SU_OPEN_FLAGS),
             'towns-visited': countSet(SU_VISITED_FLAGS),

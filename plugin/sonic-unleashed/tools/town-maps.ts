@@ -5,7 +5,7 @@
  * player's disc is read.
  */
 import type { FloorplanDrawing, LocationMeta, MapLandmark, MapLayer } from '@gameslate/sdk';
-import { SU_TOWN_MEDAL_BITS } from '../medals.js';
+import { SU_MEDAL_BITS } from '../medals.js';
 import { SU_DAY_ROOM, SU_NIGHT_ROOM, type SuPlace } from '../places.js';
 import { type SuDisc, readSplitArchive } from './disc.js';
 import { type NavMesh, type SetObject, findNavMeshName, parseNavMesh, readSetObjects, setFileNames } from './stage-xml.js';
@@ -118,8 +118,8 @@ export function calibration(a: Affine): MapLandmark[] {
 
 /** A pin each medal: its id is the medal's `<Index>`; two set files of one form numbering their
  * medals apart would give two pins one id, so that throws rather than draw one over the other.
- * `indexes`, where pins tick by a record's bits, is how many bits the record has. */
-export function medalPins(objects: readonly SetObject[], indexes = Infinity): MapLandmark[] {
+ * The pins tick by a record's bits, so an index past them throws too. */
+export function medalPins(objects: readonly SetObject[]): MapLandmark[] {
     const count = new Map<string, number>();
     const ids = new Set<string>();
     return objects.map(o => {
@@ -128,8 +128,7 @@ export function medalPins(objects: readonly SetObject[], indexes = Infinity): Ma
         const n = (count.get(o.type) ?? 0) + 1;
         count.set(o.type, n);
         const index = o.index ?? n - 1;
-        /* the source reads a town's medals as a byte of bits: a ninth would never tick */
-        if (index >= indexes) throw new Error(`a ${medal.label} with the index ${index}, past the ${indexes} the medal pins tick`);
+        if (index >= SU_MEDAL_BITS) throw new Error(`a ${medal.label} with the index ${index}, past the ${SU_MEDAL_BITS} the medal pins tick`);
         const id = `${medal.slug}-${index}`;
         if (ids.has(id)) throw new Error(`two ${medal.label}s with the id ${id}`);
         ids.add(id);
@@ -200,7 +199,7 @@ export function buildTownMap(disc: SuDisc, town: { stagePart: string; place: SuP
         affine: [frame.scale, 0, frame.tx, 0, frame.scale, frame.ty],
         headingOffsetDeg: HEADING_OFFSET_DEG,
         headingSign: HEADING_SIGN,
-        landmarks: [...calibration(frame), ...medalPins(medals, SU_TOWN_MEDAL_BITS)],
+        landmarks: [...calibration(frame), ...medalPins(medals)],
     });
     return {
         floorplan: drawFloor(mesh, frame),
