@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { actStageXml, navMeshXml, pathXml, setXml, stageXml } from '../fixtures/fake-disc.js';
 import {
+    collisionFileNames,
     findNavMeshName,
     findStartPosition,
     parseNavMesh,
@@ -65,6 +66,11 @@ describe('stages and their set files', () => {
 });
 
 describe("an action stage's own files", () => {
+    it('names the collision files, each once', () => {
+        const xml = actStageXml({ sets: [], collision: ['ground', ' area01 ', 'ground'] });
+        expect(collisionFileNames(bytes(xml))).toEqual(['ground.phy.hkx', 'area01.phy.hkx']);
+    });
+
     it('reads the set files once each, on at the start only where <IsGameActive> says true', () => {
         const stage = actStageXml({
             sets: [

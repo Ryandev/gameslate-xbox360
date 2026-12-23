@@ -1,9 +1,13 @@
 import { AssetOutputSchema, isValidAssetOutput } from '@gameslate/sdk';
+import { floorBody, hkxFile } from '../fixtures/fake-havok.js';
 import { describe, expect, it } from 'vitest';
 import { actStageXml, arArchive, dxt5Picture, navMeshXml, pathXml, setXml, sparseFile, stageXml, xdvdfsImage, xexHeader } from '../fixtures/fake-disc.js';
 import { SU_DAY_ACTS, SU_TOWNS } from '../places.js';
 import { SU_ICONS } from '../icons.js';
 import { ICONS_ASSET, suExtractor } from './assets.js';
+
+/* the acts' ground: one floor */
+const GROUND = hkxFile([floorBody(0, 10, 0, 10, 0, 1)]);
 
 const SQUARE = navMeshXml([[0, 0, 0], [10, 0, 0], [10, 0, 10], [0, 0, 10]], [[0, 1, 2], [0, 2, 3]]);
 
@@ -28,11 +32,13 @@ function disc(title = 0x53450812, media = 0x77a0cf1b) {
             'Stage.stg.xml': actStageXml({ start: [0, 0, 0], sets: [{ file: 'Medal.set.xml', active: true }] }),
             'Medal.set.xml': setXml([{ type: 'MedalSun', index: 0, at: [5, 0, 1] }]),
             'StageGuidePath.path.xml': pathXml([{ name: 'StageGuidePath', splines: [[{ at: [0, 0, 0] }, { at: [10, 0, 0] }]] }]),
+            'ground.phy.hkx': GROUND,
         });
     files['#ActN_EUEvil.ar.00'] = arArchive({
         'Stage.stg.xml': actStageXml({ start: [0, 0, 0], player: 'Evil', sets: [{ file: 'Medal.set.xml', active: true }, { file: 'area01.set.xml', active: true }] }),
         'Medal.set.xml': setXml([{ type: 'MedalMoon', index: 0, at: [3, 0, 2] }]),
         'area01.set.xml': setXml([{ type: 'Ring', at: [6, 0, 6] }]),
+        'ground.phy.hkx': GROUND,
     });
     /* the pictures' textures: one made-up square in each cell (tools/hud-icons.test.ts tells the cells apart) */
     const square = (x0: number, x1: number) => (x: number, y: number) => y >= 4 && y < 100 && ((x >= x0 && x < x1) || (x >= x0 + 128 && x < x1 + 128));
@@ -44,7 +50,10 @@ function disc(title = 0x53450812, media = 0x77a0cf1b) {
     return xdvdfsImage(files);
 }
 
-describe('the extractor', () => {
+/* Each act draws its ground, seconds on a loaded machine: room, not a budget. */
+const DRAWING_TIMEOUT_MS = 60_000;
+
+describe('the extractor', { timeout: DRAWING_TIMEOUT_MS }, () => {
     it("SU-09, SU-23, SU-25: lists the pictures, then a map of each town and each day act the pack's disc holds, past another file in the folder", () => {
         const list = suExtractor().listAssets([sparseFile('notes.txt', 100, []), disc()], 'folder');
         expect(list.notes).toEqual([]);

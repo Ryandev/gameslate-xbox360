@@ -4,18 +4,21 @@
  * start to the goal, and the lanes its player runs on: by day the side-view sections, grind
  * rails, quick-step lanes and dash paths; by night the bars and ledges the Werehog hangs from) and,
  * by night, the set objects of its areas, with its start, its goal ring and its Sun and Moon
- * Medals as pins. The stage's ground itself (its terrain models and Havok collision) isn't read.
+ * Medals as pins, over the stage's ground and water, from its Havok collision (tools/ground.ts).
  * Nothing here is game data until the player's disc is read.
  */
 import type { FloorplanDrawing, LocationMeta, MapLandmark, MapLayer } from '@gameslate/sdk';
 import { SU_DAY_ROOM, SU_NIGHT_ROOM, type SuAct, type SuForm } from '../places.js';
 import { type SuDisc, readSplitArchive } from './disc.js';
+import { groundLayers, hasGround } from './ground.js';
+import { type CollisionMesh, collisionMeshes } from './havok.js';
 import {
     type Knot,
     type SetObject,
     type StagePath,
     type StartTag,
     type Vec3,
+    collisionFileNames,
     findStartPosition,
     parseStagePaths,
     pathFileNames,
@@ -75,12 +78,12 @@ const STEP_VIEW = 4;
 const MAX_STEPS = 16;
 
 const GUIDE_STROKE = '#e4c020';
-const GUIDE_WIDTH = 4;
-const LANE_STROKE = '#9fb4c8';
-const LANE_WIDTH = 2;
-/* a set object: a dot (a short round-capped stroke), dim under the course */
-const OBJECT_STROKE = '#5a6878';
-const OBJECT_WIDTH = 5;
+const GUIDE_WIDTH = 2.5;
+const LANE_STROKE = '#d3e0ec';
+const LANE_WIDTH = 1.5;
+/* a set object: a dot (a short round-capped stroke), under the course */
+const OBJECT_STROKE = '#a9b3c0';
+const OBJECT_WIDTH = 3;
 const OBJECT_DOT_VIEW = 0.5;
 
 export interface ActMap {
@@ -95,6 +98,7 @@ interface ActStage {
     readonly start: Vec3 | undefined;
     readonly goals: readonly Vec3[];
     readonly medals: readonly SetObject[];
+    readonly collision: readonly CollisionMesh[];
 }
 
 const project = (a: Affine, [x, , z]: Vec3): readonly [number, number] => [a.scale * x + a.tx, a.scale * z + a.ty];
@@ -151,8 +155,9 @@ const objectDot = (a: Affine, p: Vec3) => {
     return `M${round1(u - OBJECT_DOT_VIEW)} ${round1(v)}H${round1(u + OBJECT_DOT_VIEW)}`;
 };
 
-/** The course: the set objects as dots, the lanes thin over them, the guide path over both. */
-export function drawCourse(stage: Pick<ActStage, 'guide' | 'lanes' | 'objects'>, a: Affine): FloorplanDrawing {
+/** The course over the ground: the set objects as dots, the lanes thin over them, the guide path
+ * over both. */
+export function drawCourse(stage: Pick<ActStage, 'guide' | 'lanes' | 'objects' | 'collision'>, a: Affine): FloorplanDrawing {
     const lines = (paths: readonly StagePath[]) => paths.flatMap(p => p.splines.flatMap(s => flattenSpline(s, a) ?? []));
     const lanes = lines(stage.lanes);
     const guide = lines(stage.guide);
@@ -162,6 +167,7 @@ export function drawCourse(stage: Pick<ActStage, 'guide' | 'lanes' | 'objects'>,
         width: VIEW,
         height: VIEW,
         layers: [
+            ...groundLayers(stage.collision, a),
             ...(objects.length ? [{ stroke: OBJECT_STROKE, strokeWidth: OBJECT_WIDTH, lineCap: 'round' as const, paths: [objects.join('')] }] : []),
             ...(lanes.length ? [{ stroke: LANE_STROKE, strokeWidth: LANE_WIDTH, lineCap: 'round' as const, paths: lanes }] : []),
             ...(guide.length ? [{ stroke: GUIDE_STROKE, strokeWidth: GUIDE_WIDTH, lineCap: 'round' as const, paths: guide }] : []),
@@ -218,10 +224,20 @@ function objectsOf(files: ReadonlyMap<string, Uint8Array>, layers: ReturnType<ty
         });
 }
 
-/** An act's course, start, goal rings and medals, from its stage archive. */
+/** The stage's collision, from the files it names that its archive holds (some acts also name
+ * finer ones, of single areas, that they lack); a stage with none of them is one this can't read. */
+function collisionOf(archive: string, files: ReadonlyMap<string, Uint8Array>, names: readonly string[]): CollisionMesh[] {
+    const held = names.flatMap(name => files.get(name) ?? []);
+    if (!held.length) throw new Error(`${archive}: none of the collision files its stage names (${names.join(', ')}) is in it`);
+    const meshes = held.flatMap(collisionMeshes);
+    if (!hasGround(meshes)) throw new Error(`${archive}: its collision has no floor to stand on`);
+    return meshes;
+}
+
+/** An act's course, start, goal rings, medals and collision, from its stage archive. */
 function readActStage(disc: SuDisc, stageName: string, rules: FormRules): ActStage {
     const archive = `#${stageName}`;
-    const needed = (stage: Uint8Array) => [...readSetLayers(stage).map(l => l.fileName), ...pathFileNames(stage)];
+    const needed = (stage: Uint8Array) => [...readSetLayers(stage).map(l => l.fileName), ...pathFileNames(stage), ...collisionFileNames(stage)];
     const files = readSplitArchive(disc, archive, got => {
         const stage = got.get(STAGE_FILE);
         return stage !== undefined && got.has(GUIDE_FILE) && needed(stage).every(f => got.has(f));
@@ -249,6 +265,7 @@ function readActStage(disc: SuDisc, stageName: string, rules: FormRules): ActSta
         start: startOf(stage, rules.startTag, guide),
         goals: goalRings(files, layers),
         medals,
+        collision: collisionOf(archive, files, collisionFileNames(stage)),
     };
 }
 

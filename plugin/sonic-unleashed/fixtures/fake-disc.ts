@@ -252,6 +252,8 @@ export function actStageXml(o: {
     player?: 'Sonic' | 'Evil';
     paths?: readonly string[];
     sets: ReadonlyArray<{ file: string; active?: boolean }>;
+    /** the collision files it names; one, `ground`, unless given */
+    collision?: readonly string[];
 }): string {
     const tag = o.player ?? 'Sonic';
     const start = o.start ? `<${tag}>\n<Position>\n<x>${o.start[0]}</x>\n<y>${o.start[1]}</y>\n<z>${o.start[2]}</z>\n</Position>\n<Yaw>90</Yaw>\n</${tag}>\n` : '';
@@ -259,7 +261,8 @@ export function actStageXml(o: {
     const layers = o.sets
         .map(s => `<Layer>\n<FileName>${s.file}</FileName>\n${s.active === undefined ? '' : `<IsGameActive>${s.active}</IsGameActive>\n`}</Layer>`)
         .join('\n');
-    return `<?xml version="1.0" ?>\n<Stage>\n${start}${paths}<SetData>\n${layers}\n</SetData>\n</Stage>\n`;
+    const collision = (o.collision ?? ['ground']).map(c => `<Terrain>\n<RigidBodyContainer>${c}</RigidBodyContainer>\n</Terrain>\n`).join('');
+    return `<?xml version="1.0" ?>\n<Stage>\n${start}${collision}${paths}<SetData>\n${layers}\n</SetData>\n</Stage>\n`;
 }
 
 /** A DDS file holding `blocks` as its first mip level, the header as the PC's DDS writes it. */

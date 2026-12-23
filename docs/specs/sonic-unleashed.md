@@ -155,3 +155,7 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
   wait for nothing) names no country, stage, person, enemy or boss the pack holds back elsewhere,
   but Apotos, where the game begins. (the lead's brief, 2026-12-23: "nothing names what the player
   hasn't reached")
+- **SU-33** Each act's Map, by day and by night, draws the stage's own ground under its course:
+  every floor its collision holds, the highest where two lie over each other, lower ground darker,
+  outlined, and its water in blue, hiding the ground under it. The sheet under a stage that a fall ends on isn't drawn.
+  (the lead's brief, 2026-12-23: "ground that's still missing")

@@ -71,6 +71,11 @@ export function findNavMeshName(stageXml: Uint8Array): string | undefined {
     return m?.[1]?.trim();
 }
 
+/** The collision files a stage names (`<RigidBodyContainer>`), as its archive holds them, each once. */
+export function collisionFileNames(stageXml: Uint8Array): string[] {
+    return [...new Set([...decode(stageXml).matchAll(/<RigidBodyContainer>([^<]+)<\/RigidBodyContainer>/g)].map(m => `${(m[1] ?? '').trim()}.phy.hkx`))];
+}
+
 /** The set files a stage loads, in its order. */
 export function setFileNames(stageXml: Uint8Array): string[] {
     return [...decode(stageXml).matchAll(/<FileName>([^<]+\.set\.xml)<\/FileName>/g)].map(m => (m[1] ?? '').trim());

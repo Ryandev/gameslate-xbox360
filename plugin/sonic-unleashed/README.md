@@ -85,6 +85,16 @@ Adventure Packs' acts aren't on the disc and get no map. A night act's map reads
 and its areas' set files (`area<NN>_baseset`, `_gimmickset`, `_enemyset`). Run on the player's
 disc on the PC (2026-12-22), the 12 night acts it holds built in 9 to 70 ms each.
 
+An act's ground is read from the collision its `Stage.stg.xml` names (`<RigidBodyContainer>`): a
+Havok 5.5.0-r1 packfile (`*.phy.hkx`) in the act's own archive, read by `tools/havok.ts`, whose
+layout was worked out from the disc's files themselves, with no other reader's code. Its rigid
+bodies' meshes (their triangles and the blocks held beside them), boxes and convex blocks are
+placed in the world, a block's faces worked out from its points; each body's property `0x4b202b5a` says what it's made of, the
+number its own name ends in. Over the 33 acts on the disc, every body named for a fall ("death",
+"dead") reads 12 but one box of Rooftop Run's far below its course, which reads 0 and whose name says 12, and every sea 2
+(2026-12-23): the name is read where the property is 0. `tools/ground.ts` draws the rest. Some acts also name finer files, one an area, that
+their archives lack; those are read past.
+
 The cog's "Pictures: Sonic, the Werehog, rings and medals" cuts the World Map panel's pictures
 from `SystemCommonCore.ar` (`tools/hud-icons.ts`): DDS textures, DXT5 blocks in plain row order
 (`tools/dds.ts`, written from the formats' published descriptions; the Xbox 360 files aren't
@@ -134,7 +144,10 @@ guide path from the start to the goal in gold over the lanes Sonic runs on (side
 grind rails, quick-step lanes and dash paths) in grey, with a pin at the start ("Start"), at the
 goal ring ("Goal ring"; two in Savannah Citadel's first act, whose two set files on at the start
 each place one) and at each Sun and Moon Medal its medal file places ("Sun Medal 1", "Moon Medal
-1"). It shows the act's route, not its ground: the terrain and collision aren't read. The map is
+1"). Under the course lies the stage's own ground (SU-33): every floor of its collision seen from
+above, the highest where two lie over each other, in four greys from low (dark) to high (light),
+outlined, with its water in blue where nothing stands above it. The sheet a fall ends on, under a whole stage, isn't drawn. A long
+act's road is narrow on its map: zoom in to see it either side of the gold line. The map is
 picked by the act alone (the place the stage name gives), on one layer, "By day". Sonic's place
 and heading are drawn there, read live through the towns' chain (SU-28: seen reading the act's
 start and following the course in Rooftop Run's first day act, on two saves; Caveats). A
@@ -144,7 +157,8 @@ SU-24), so the day act's map doesn't show at night.
 Each night act (the Werehog's) the disc holds has a map of its own too (SU-27), under its own
 place ("Rooftop Run by night (Spagonia)", "Dragon Road, night act 2 (Chun-nan)"), on one layer,
 "By night": the guide path in gold over the bars and ledges the Werehog hangs from in grey, and
-the objects his act's areas place as grey dots under them (rings, each ring of a line of rings,
+under both the act's ground and water, as by day, with
+the objects his act's areas place as grey dots on it (rings, each ring of a line of rings,
 enemies' spawn points, props and breakables, and the night's own gimmicks: bars, floors, doors;
 cameras, sounds, effects, trigger volumes and unseen blockers are left out), with the pins "Start" (the Werehog's start), "Goal ring" and each
 medal of its medal file. Windmill Isle's second night act has no paths, so its map is its dots and
@@ -287,7 +301,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 - **Night acts' maps (untested):** as the day acts' below, and in Dragon Road's and Skyscraper
   Scamper's first night acts the "Start" pin is the guide path's first point (their stage files
   write the start in numbers that aren't plain ones).
-- **Day acts' maps (untested):** each day act's course, start, goal ring and medals are drawn
+- **Day acts' maps (untested):** each day act's ground, course, start, goal ring and medals are drawn
   from the disc, but no run has looked at one on the Map; the player's arrow is read in every
   act by the towns' chain, checked against the screen in Rooftop Run's first day and night acts
   only.
@@ -340,10 +354,11 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   a boss before it's beaten, below spoiler level 3 (no flag says it was reached). A map of an entrance, a lab, a mission or a boss, and
   the player's place there, in Tornado Defense and in Eggmanland: the chain to the player was
   checked in towns and in day and night acts only, so it's read only there (in Tornado Defense it
-  reads no player at all). An act's map is its course (its paths, and by
-  night its objects), not its ground (the terrain models and Havok collision aren't read; most night
-  acts name a navigation mesh, which no night act's own archive holds, and no other archive was
-  searched for it). In Arid Sands', Dragon Road's and Skyscraper Scamper's
+  reads no player at all). An act's ground is
+  its stage's collision: what an object is by itself (a moving platform, a bridge that falls, a
+  breakable floor placed by the set files) isn't drawn, nor round posts, and under a roof or a bridge
+  the higher floor hides the lower. Some ground is scenery the player never
+  reaches (the far streets round Skyscraper Scamper). In Arid Sands', Dragon Road's and Skyscraper Scamper's
   first night acts the guide path runs on past the goal ring, as the disc draws it. Empire City's and
   Adabat's medal counts. Townsfolk, shops and the Gaia Gates on the map. Pictures: the counters
   and Ref draw only the World Map panel's five (Builds & Asset Extraction); Progress's countries
@@ -538,6 +553,14 @@ attached to xenia-canary/game-compatibility#130 (kept in the scratchpad, never c
   own position, so the reader cuts them out before reading it, and draws each copy. The numbers stay in the run's logs (data-licensing.md);
   `tools/stage-maps.test.ts`, `tools/stage-xml.test.ts` and `tools/assets.test.ts` build hand-made
   acts.
+- **The acts' ground (2026-12-23, the player's disc on the PC, scratchpad only):** all 41 maps (33
+  acts, 8 towns) were built by the built bundle in the asset sandbox, on the PC at low priority and
+  under load: up to 12 s a map, about 250 MB. Every act's drawing was looked at: ground, water,
+  roofs and bridges lie under its course. Ten were looked at in the app at phone and iPad size
+  (Rooftop Run, Skyscraper Scamper, Cool Edge by day and night, Windmill Isle by day, Dragon Road
+  and Jungle Joyride by night). None has been compared with the game's own screen.
+  `tools/havok.test.ts`, `tools/ground.test.ts` and `tools/stage-maps.test.ts` build hand-made
+  collision.
 - **The town maps (2026-12-20):** `tools/assets.ts` run under Node on the player's disc on the PC
   built all eight towns (scratchpad only); Spagonia's floor holds the start and the walks above,
   and its Sun Medal 1 pin sits where r17b's poke put the Werehog. `tools/*.test.ts` and
