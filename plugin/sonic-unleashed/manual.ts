@@ -143,7 +143,7 @@ export function manualSections(): ReferenceSection[] {
             title: 'Backstory',
             entries: SU_BACKSTORY.map(b => ({ id: `backstory_${b.id}`, title: b.title, summary: b.summary, notes: [...b.notes] })),
         },
-        { id: SU_STORY_SECTION_ID, title: 'The Story So Far', intro: 'Each part opens as the story reaches it: a country once it opens on the globe, the last battle once Eggmanland’s boss is beaten.', entries: story },
+        { id: SU_STORY_SECTION_ID, title: 'The Story So Far', intro: 'Each part opens as the story reaches it: a country once it opens on the globe, the last battle once you’ve beaten the boss before it.', entries: story },
         { id: 'people', title: 'Characters', entries: people },
         {
             id: 'how_to_play',

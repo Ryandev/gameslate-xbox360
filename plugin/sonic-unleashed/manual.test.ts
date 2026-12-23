@@ -313,3 +313,27 @@ describe('SU-22: the bosses are named once beaten', () => {
         expect(views(e, s)).toEqual(['shown', 'shown', 'shown']);
     });
 });
+
+/* every name the pack holds back: Missions' headings and titles, the checklists' entries, Ref's titles */
+const GATED_NAMES = [
+    ...new Set([
+        ...(cat.missionSections ?? []).filter(m => m.revealWhen).map(m => m.section),
+        ...cat.missions.filter(m => m.revealWhen).map(m => m.title),
+        ...cat.collectibles.flatMap(c => (c.entries ?? []).filter(e => e.revealWhen).map(e => e.name)),
+        ...cat.reference.flatMap(r => r.entries.filter(e => e.revealWhen).map(e => e.title)),
+    ]),
+];
+const namesIn = (texts: readonly string[]) => texts.flatMap(t => GATED_NAMES.filter(n => t.includes(n)).map(n => `${n}: ${t}`));
+
+describe('SU-32: what Ref always shows names nothing held back', () => {
+    it('SU-32: names no unopened country, stage, person, enemy or boss in a section’s title or intro', () => {
+        expect(GATED_NAMES).toEqual(expect.arrayContaining(['Eggmanland', 'Holoska', 'Tails', 'Titan', 'Egg Dragoon']));
+        expect(namesIn(cat.reference.flatMap(r => [r.title, r.intro ?? '']))).toEqual([]);
+    });
+
+    it('SU-32: names none in an entry shown from the start, but Apotos, where the game begins', () => {
+        const always = cat.reference.map(r => ({ ...r, title: '', intro: '', entries: r.entries.filter(e => !e.revealWhen) }));
+        expect(always.flatMap(r => r.entries).length).toBeGreaterThan(5);
+        expect(namesIn(textOf(always)).filter(hit => !hit.startsWith('Apotos: '))).toEqual([]);
+    });
+});

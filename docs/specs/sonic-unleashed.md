@@ -151,3 +151,7 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
   Combat, Strength, Life, Unleash and Shield, Sonic's Speed and Ring Energy, and the experience held,
   counted as that page counts it ("x24"), wherever a save past the opening is loaded; the AI is told
   them. (the lead's brief, 2026-12-23: "then the Werehog's levels")
+- **SU-32** What Ref shows from the start (each section's title and intro, and the entries that
+  wait for nothing) names no country, stage, person, enemy or boss the pack holds back elsewhere,
+  but Apotos, where the game begins. (the lead's brief, 2026-12-23: "nothing names what the player
+  hasn't reached")
