@@ -4,13 +4,15 @@
  * day and one by night (each loads its own set files). Nothing here is game data until the
  * player's disc is read.
  */
-import type { FloorplanDrawing, LocationMeta, MapLandmark, MapLayer } from '@gameslate/sdk';
+import type { FloorplanDrawingOutput, LocationMeta, MapLandmark, MapLayer } from '@gameslate/sdk';
 import { SU_MEDAL_BITS } from '../medals.js';
 import { SU_DAY_ROOM, SU_NIGHT_ROOM, type SuPlace } from '../places.js';
 import { type SuDisc, readSplitArchive } from './disc.js';
+import { type Affine, VIEW } from './frame.js';
+import { heightsOf, shadedEdge } from './heights.js';
 import { type NavMesh, type SetObject, findNavMeshName, parseNavMesh, readSetObjects, setFileNames } from './stage-xml.js';
+import { toTile } from './tiles.js';
 
-export const VIEW = 1000;
 /* room for a pin's tap circle at a frame-edge medal on a phone */
 const MARGIN = 70;
 export const HYSTERESIS_MS = 500;
@@ -21,6 +23,9 @@ export const HEADING_SIGN = -1;
 const FLOOR_FILL = '#3a4a5c';
 const EDGE_STROKE = '#9fb4c8';
 const EDGE_WIDTH = 2;
+/* the height above or below the player where the floor's grey stops changing, in the game's units
+ * (about a metre) */
+const TOWN_REACH = 30;
 
 /* the medals' set object types: what a pin calls each, its category (pack.ts) and its colour,
  * so a Sun Medal reads apart from a Moon Medal before it's tapped */
@@ -31,14 +36,8 @@ export const MEDALS: ReadonlyMap<string, { label: string; slug: string; pin: Pic
 
 const STAGE_FILE = 'Stage.stg.xml';
 
-export interface Affine {
-    readonly scale: number;
-    readonly tx: number;
-    readonly ty: number;
-}
-
 export interface TownMap {
-    readonly floorplan: FloorplanDrawing;
+    readonly floorplan: FloorplanDrawingOutput;
     readonly location: LocationMeta;
 }
 
@@ -76,13 +75,16 @@ function clockwise(mesh: NavMesh, [p, q, r]: readonly [number, number, number]):
     return (b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0]) >= 0;
 }
 
-/** The floor as filled triangles, and its border (an edge only one face has) as one stroke. */
-export function drawFloor(mesh: NavMesh, a: Affine): FloorplanDrawing {
-    const at = (i: number) => {
+/** The floor as filled triangles, and its border (an edge only one face has) as one stroke; and the
+ * faces with their heights, for the app to shade. */
+export function drawFloor(mesh: NavMesh, a: Affine): FloorplanDrawingOutput {
+    const vertex = (i: number) => {
         const v = mesh.vertices[i];
         if (!v) throw new Error(`navigation mesh: no vertex ${i}`);
-        return toView(a, v[0], v[2]);
+        return v;
     };
+    const at = (i: number) => toView(a, vertex(i)[0], vertex(i)[2]);
+    const tiles = mesh.faces.map(([p, q, r]) => toTile(a, [vertex(p), vertex(q), vertex(r)]));
     /* every face wound one way, so faces overlapping (a walkway over a street) add up under the
      * nonzero fill rule rather than cancel into a hole */
     const faces = mesh.faces.map(face => {
@@ -97,9 +99,11 @@ export function drawFloor(mesh: NavMesh, a: Affine): FloorplanDrawing {
     return {
         width: VIEW,
         height: VIEW,
+        heights: heightsOf(tiles, TOWN_REACH),
         layers: [
-            { fill: FLOOR_FILL, paths: [faces.join('')] },
-            { stroke: EDGE_STROKE, strokeWidth: EDGE_WIDTH, lineCap: 'round', paths: edges },
+            shadedEdge(edges, EDGE_WIDTH),
+            { fill: FLOOR_FILL, paths: [faces.join('')], ground: true },
+            { stroke: EDGE_STROKE, strokeWidth: EDGE_WIDTH, lineCap: 'round', paths: edges, ground: true },
         ],
     };
 }

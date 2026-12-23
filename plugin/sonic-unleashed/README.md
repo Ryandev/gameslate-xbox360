@@ -146,7 +146,8 @@ goal ring ("Goal ring"; two in Savannah Citadel's first act, whose two set files
 each place one) and at each Sun and Moon Medal its medal file places ("Sun Medal 1", "Moon Medal
 1"). Under the course lies the stage's own ground (SU-33): every floor of its collision seen from
 above, the highest where two lie over each other, in four greys from low (dark) to high (light),
-outlined, with its water in blue where nothing stands above it. The sheet a fall ends on, under a whole stage, isn't drawn. A long
+outlined, with its water in blue where nothing stands above it. That is what a device that can't
+shade by height shows; the others show the same ground shaded by the player's height (below). The sheet a fall ends on, under a whole stage, isn't drawn. A long
 act's road is narrow on its map: zoom in to see it either side of the gold line. The map is
 picked by the act alone (the place the stage name gives), on one layer, "By day". Sonic's place
 and heading are drawn there, read live through the towns' chain (SU-28: seen reading the act's
@@ -168,6 +169,16 @@ every other night act lies by the start. Cool Edge's night act lists its medal f
 medal is pinned once. The Werehog's place and heading are drawn there as Sonic's are by day (seen
 in Rooftop Run's first night act, on two saves); the medal pins tick as in a town.
 Entrances, labs, missions and bosses have no map.
+
+**Shaded by height** (SU-34). In an act or a town, the ground at the player's height is always the
+same mid grey, higher ground is lighter and lower ground darker, and the map shifts as they climb or
+drop; where a course crosses itself, the part nearest their height is on top. The build hands the app
+the ground's own triangles with their heights (`tools/heights.ts`), less what lies under water
+(`tools/tiles.ts`), over one quiet outline taken from the triangles' own edges (`tools/outline.ts`).
+The grey stops changing 200 of the game's units (about a metre each) from the player in an act, whose
+ground rises and falls by tens round them, and 30 in a town, which is all but flat. No walls
+are drawn: the collision doesn't say which the game shows and which stop the player unseen. Maps
+built before this must be rebuilt from the cog.
 
 ## Vitals, Inventory, Missions & Reference
 
@@ -357,8 +368,8 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   checked in towns and in day and night acts only, so it's read only there (in Tornado Defense it
   reads no player at all). An act's ground is
   its stage's collision: what an object is by itself (a moving platform, a bridge that falls, a
-  breakable floor placed by the set files) isn't drawn, nor round posts, and under a roof or a bridge
-  the higher floor hides the lower. Some ground is scenery the player never
+  breakable floor placed by the set files) isn't drawn, nor round posts, nor any wall. On a device that can't shade the map by height, under a roof or a
+  bridge the higher floor hides the lower. Some ground is scenery the player never
   reaches (the far streets round Skyscraper Scamper). In Arid Sands', Dragon Road's and Skyscraper Scamper's
   first night acts the guide path runs on past the goal ring, as the disc draws it. Empire City's and
   Adabat's medal counts. Townsfolk, shops and the Gaia Gates on the map. Pictures: the counters
@@ -568,6 +579,13 @@ attached to xenia-canary/game-compatibility#130 (kept in the scratchpad, never c
   game's screen. The arrow began at the "Start" pin and followed Sonic down the valley, pointing the way he
   ran; all 153 places read lay on the drawn ground. Held straight on where the valley bends, he ran into the rocks
   on his right and stayed there: the arrow stood at that side's edge, about 3 of the game's units inside it.
+- **Shaded by height (2026-12-23, the player's disc, scratchpad only):** all 41 maps built with their
+  heights, the largest Cool Edge's first day act at 49,845 triangles (the limit is 100,000, so none is
+  simplified). In the app itself on made-up positions, at phone and iPad size: Windmill Isle, Rooftop
+  Run by day and night, Skyscraper Scamper and Spagonia looked at, and Cool Edge moved through ten times
+  a second on an iPad-sized screen at 60 frames a second, whole and zoomed in. All 153 places run
+  `maplive-mlsu1` recorded lie within 0.05 of a unit of the ground's height under them, so the grey is
+  measured from Sonic's feet. No run has watched the shading on the PC (untested).
 - **The town maps (2026-12-20):** `tools/assets.ts` run under Node on the player's disc on the PC
   built all eight towns (scratchpad only); Spagonia's floor holds the start and the walks above,
   and its Sun Medal 1 pin sits where r17b's poke put the Werehog. `tools/*.test.ts` and

@@ -1,4 +1,4 @@
-import { AssetOutputSchema, isValidAssetOutput } from '@gameslate/sdk';
+import { isValidAssetOutput } from '@gameslate/sdk';
 import { floorBody, hkxFile } from '../fixtures/fake-havok.js';
 import { describe, expect, it } from 'vitest';
 import { actStageXml, arArchive, dxt5Picture, navMeshXml, pathXml, setXml, sparseFile, stageXml, xdvdfsImage, xexHeader } from '../fixtures/fake-disc.js';
@@ -73,7 +73,7 @@ describe('the extractor', { timeout: DRAWING_TIMEOUT_MS }, () => {
             ['floorplan', 'rooftop-run'],
             ['location', 'rooftop-run'],
         ]);
-        for (const o of outputs) expect(AssetOutputSchema.safeParse(o).success).toBe(true);
+        for (const o of outputs) expect([o.id, isValidAssetOutput(o)]).toEqual([o.id, true]);
         expect(SU_DAY_ACTS.some(a => a.place.id === 'rooftop-run-day-act-1-2')).toBe(true);
         expect(() => suExtractor().buildAsset('map.rooftop-run-day-act-1-2', [disc()])).toThrow(/no asset map.rooftop-run-day-act-1-2/);
     });
@@ -84,7 +84,7 @@ describe('the extractor', { timeout: DRAWING_TIMEOUT_MS }, () => {
             ['floorplan', 'rooftop-run-night'],
             ['location', 'rooftop-run-night'],
         ]);
-        for (const o of outputs) expect(AssetOutputSchema.safeParse(o).success).toBe(true);
+        for (const o of outputs) expect([o.id, isValidAssetOutput(o)]).toEqual([o.id, true]);
         const location = outputs.find(o => o.kind === 'location');
         expect(location?.kind === 'location' && location.location.map?.layers.map(l => [l.id, l.name])).toEqual([['rooftop-run-night-night', 'By night']]);
         expect(() => suExtractor().buildAsset('map.rooftop-run-night-act-2', [disc()])).toThrow(/no asset map.rooftop-run-night-act-2/);
@@ -102,7 +102,7 @@ describe('the extractor', { timeout: DRAWING_TIMEOUT_MS }, () => {
             ['floorplan', 'spagonia'],
             ['location', 'spagonia'],
         ]);
-        for (const o of outputs) expect(AssetOutputSchema.safeParse(o).success).toBe(true);
+        for (const o of outputs) expect([o.id, isValidAssetOutput(o)]).toEqual([o.id, true]);
     });
 
     it("says which build a disc that isn't the pack's is, and lists nothing", () => {

@@ -7,10 +7,11 @@
  * Medals as pins, over the stage's ground and water, from its Havok collision (tools/ground.ts).
  * Nothing here is game data until the player's disc is read.
  */
-import type { FloorplanDrawing, LocationMeta, MapLandmark, MapLayer } from '@gameslate/sdk';
+import type { FloorplanDrawingOutput, LocationMeta, MapLandmark, MapLayer } from '@gameslate/sdk';
 import { SU_DAY_ROOM, SU_NIGHT_ROOM, type SuAct, type SuForm } from '../places.js';
 import { type SuDisc, readSplitArchive } from './disc.js';
-import { groundLayers, hasGround } from './ground.js';
+import { type Affine, VIEW } from './frame.js';
+import { drawGround, hasGround } from './ground.js';
 import { type CollisionMesh, collisionMeshes } from './havok.js';
 import {
     type Knot,
@@ -27,12 +28,10 @@ import {
     readSetObjectsMatching,
 } from './stage-xml.js';
 import {
-    type Affine,
     HEADING_OFFSET_DEG,
     HEADING_SIGN,
     HYSTERESIS_MS,
     MEDALS,
-    VIEW,
     calibration,
     frameOf,
     medalPins,
@@ -87,7 +86,7 @@ const OBJECT_WIDTH = 3;
 const OBJECT_DOT_VIEW = 0.5;
 
 export interface ActMap {
-    readonly floorplan: FloorplanDrawing;
+    readonly floorplan: FloorplanDrawingOutput;
     readonly location: LocationMeta;
 }
 
@@ -157,17 +156,19 @@ const objectDot = (a: Affine, p: Vec3) => {
 
 /** The course over the ground: the set objects as dots, the lanes thin over them, the guide path
  * over both. */
-export function drawCourse(stage: Pick<ActStage, 'guide' | 'lanes' | 'objects' | 'collision'>, a: Affine): FloorplanDrawing {
+export function drawCourse(stage: Pick<ActStage, 'guide' | 'lanes' | 'objects' | 'collision'>, a: Affine): FloorplanDrawingOutput {
     const lines = (paths: readonly StagePath[]) => paths.flatMap(p => p.splines.flatMap(s => flattenSpline(s, a) ?? []));
     const lanes = lines(stage.lanes);
     const guide = lines(stage.guide);
     const objects = stage.objects.map(o => objectDot(a, o));
     if (!lanes.length && !guide.length && !objects.length) throw new Error('a stage with no course to draw');
+    const ground = drawGround(stage.collision, a);
     return {
         width: VIEW,
         height: VIEW,
+        ...(ground.heights ? { heights: ground.heights } : {}),
         layers: [
-            ...groundLayers(stage.collision, a),
+            ...ground.layers,
             ...(objects.length ? [{ stroke: OBJECT_STROKE, strokeWidth: OBJECT_WIDTH, lineCap: 'round' as const, paths: [objects.join('')] }] : []),
             ...(lanes.length ? [{ stroke: LANE_STROKE, strokeWidth: LANE_WIDTH, lineCap: 'round' as const, paths: lanes }] : []),
             ...(guide.length ? [{ stroke: GUIDE_STROKE, strokeWidth: GUIDE_WIDTH, lineCap: 'round' as const, paths: guide }] : []),

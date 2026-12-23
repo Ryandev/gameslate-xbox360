@@ -159,3 +159,10 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
   every floor its collision holds, the highest where two lie over each other, lower ground darker,
   outlined, and its water in blue, hiding the ground under it. The sheet under a stage that a fall ends on isn't drawn.
   (the lead's brief, 2026-12-23: "ground that's still missing")
+- **SU-34** Each act's Map and each town's hands the app its ground with its heights, so the ground
+  is shaded relative to the player (the core's MAP-65 to MAP-92): every floor's own triangles, those
+  another floor hides included, so where a course crosses itself the part nearest the player's height
+  is on top, cut away where they lie under water, with a quiet outline under them. The water stays
+  under the ground, and the gold path, the lanes, dots and pins over it. A device that can't shade
+  shows SU-33's drawing. (the maintainer, 2026-12-23, core #291, seen on Sonic Adventure: "massively
+  cleaner")

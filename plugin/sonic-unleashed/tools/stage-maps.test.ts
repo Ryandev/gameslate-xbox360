@@ -1,4 +1,4 @@
-import { FloorplanDrawingSchema, LocationMetaSchema, worldToMapPoint } from '@gameslate/sdk';
+import { isValidAssetOutput, FloorplanDrawingSchema, LocationMetaSchema, worldToMapPoint } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { actStageXml, arArchive, pathXml, setXml, xdvdfsImage, xmemStored } from '../fixtures/fake-disc.js';
 import { floorBody, hkxFile } from '../fixtures/fake-havok.js';
@@ -79,8 +79,8 @@ const pins = (map: ReturnType<typeof buildActMap>) =>
 const lastFill = (layers: ReadonlyArray<{ fill?: string | undefined }>) => layers.map(l => l.fill !== undefined).lastIndexOf(true);
 
 /* the drawing's lines over the ground: its fills and their outline come first */
-const courseOf = (map: ReturnType<typeof buildActMap>) => {
-    const { layers } = FloorplanDrawingSchema.parse(map.floorplan);
+const courseOf = (map: Pick<ReturnType<typeof buildActMap>, 'floorplan'>) => {
+    const { layers } = map.floorplan;
     return layers.slice(lastFill(layers) + 2);
 };
 
@@ -164,8 +164,7 @@ describe("a day act's map", { timeout: DRAWING_TIMEOUT_MS }, () => {
         const sets = [{ file: 'Base.set.xml', active: true }, { file: 'Medal.set.xml', active: true }];
         for (const split of [false, true]) {
             const { layers } = buildActMap(actDisc({ split, sets }), ACT).floorplan;
-            const [ground] = layers;
-            expect(ground?.fill).toBeTruthy();
+            const ground = layers.find(l => l.fill);
             /* the floor's corners: half the course's length (70..930 across the view), not the fall's */
             const us = [...(ground?.paths.join('') ?? '').matchAll(/[ML]([\d.-]+) /g)].map(m => Number(m[1]));
             expect(Math.abs(Math.min(...us) - 70)).toBeLessThan(3);
@@ -174,10 +173,20 @@ describe("a day act's map", { timeout: DRAWING_TIMEOUT_MS }, () => {
         }
     });
 
+    it('SU-34: hands over the ground with its heights, under the water, lanes and guide path it leaves as they are', () => {
+        const { floorplan } = buildActMap(actDisc(), ACT);
+        expect(isValidAssetOutput({ kind: 'floorplan', id: 'act', drawing: floorplan })).toBe(true);
+        expect(floorplan.heights?.reach).toBeGreaterThan(0);
+        const last = floorplan.layers.map(l => l.ground).lastIndexOf(true);
+        expect(last).toBeGreaterThan(0);
+        expect(courseOf({ floorplan }).length).toBeGreaterThan(0);
+        expect(floorplan.layers.slice(last + 1)).toEqual(courseOf({ floorplan }));
+    });
+
     it('SU-33: draws the ground of every collision file the stage names', () => {
         const second = hkxFile([floorBody(80, 100, -10, 30, 0, 1)]);
         const { layers } = buildActMap(actDisc({ collision: ['ground', 'area01'], files: { 'area01.phy.hkx': second } }), ACT).floorplan;
-        expect(layers[0]?.paths.join('').match(/M/g)).toHaveLength(2);
+        expect(layers.find(l => l.fill)?.paths.join('').match(/M/g)).toHaveLength(2);
     });
 
     it('SU-33: reads past a collision file the archive lacks, and refuses a stage with none it holds', () => {

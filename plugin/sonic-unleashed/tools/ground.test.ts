@@ -1,12 +1,12 @@
-import { FloorplanDrawingSchema, type FloorplanLayer } from '@gameslate/sdk';
+import { decodeHeights, FloorplanDrawingSchema, type FloorplanLayer } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { floorBody, hkxFile, type FakeBody } from '../fixtures/fake-havok.js';
-import { cellFor, facingUp, groundLayers, outlines } from './ground.js';
+import { cellFor, drawGround, facingUp, outlines } from './ground.js';
 import { collisionMeshes } from './havok.js';
 
 /* one world unit to ten of the map's */
 const FRAME = { scale: 10, tx: 100, ty: 100 };
-const draw = (...bodies: FakeBody[]) => groundLayers(collisionMeshes(hkxFile(bodies)), FRAME);
+const draw = (...bodies: FakeBody[]) => drawGround(collisionMeshes(hkxFile(bodies)), FRAME).layers;
 
 /** The even-odd test of a layer's paths at a point of the world. */
 function covers(layer: FloorplanLayer | undefined, x: number, z: number): boolean {
@@ -37,7 +37,7 @@ describe("a stage's ground from above", { timeout: DRAWING_TIMEOUT_MS }, () => {
             { material: 1, vertices: [[0, 0, 30], [20, 0, 30], [20, 9, 31]], triangles: [[0, 1, 2], [0, 2, 1]] },
             { material: 1, vertices: [[40, 0, 40], [60, 0, 40], [60, 0, 60]], triangles: [[0, 1, 2]] },
         );
-        expect(FloorplanDrawingSchema.parse({ width: 1000, height: 1000, layers })).toBeTruthy();
+        expect(FloorplanDrawingSchema.parse({ width: 1000, height: 1000, layers, heights: { data: 0, reach: 100 } })).toBeTruthy();
         expect([seen(layers, 1, 1), seen(layers, 19, 9)].every(Boolean)).toBe(true);
         for (const [x, z] of [[21, 5], [10, 11], [10, 30.5], [55, 45], [70, 70]] as const) expect(seen(layers, x, z)).toBeUndefined();
     });
@@ -61,6 +61,50 @@ describe("a stage's ground from above", { timeout: DRAWING_TIMEOUT_MS }, () => {
         const crossed = draw(ramp, floorBody(0, 80, 0, 20, 20, 1));
         expect(seen(crossed, 2, 10)).toBe(seen(crossed, 35, 10));
         expect(seen(crossed, 75, 10)).not.toBe(seen(crossed, 35, 10));
+    });
+
+    it("SU-34: hands over every floor's own triangles with their heights, the hidden ones too, but none under the water nor the fall", () => {
+        const { layers, heights } = drawGround(
+            collisionMeshes(hkxFile([
+                floorBody(0, 40, 0, 40, 0, 1), floorBody(10, 20, 10, 20, 30, 1), floorBody(50, 60, 0, 40, 5, 2), floorBody(50, 60, 0, 40, 2, 1), floorBody(-10, 80, -10, 80, -100, 12),
+            ])),
+            FRAME,
+        );
+        if (!heights) throw new Error('no heights');
+        const { triangles, walls } = decodeHeights(heights.data);
+        const corners = Array.from({ length: triangles.length / 3 }, (_, n) => [...triangles.subarray(n * 3, n * 3 + 3)]);
+        const spanAt = (height: number, axis: number) => corners.filter(c => c[2] === height).map(c => c[axis] ?? NaN).sort((a, b) => a - b);
+        expect([...new Set(corners.map(c => c[2]))]).toEqual([0, 30]);
+        /* where the drawing puts them */
+        expect([spanAt(0, 0)[0], spanAt(0, 0).at(-1), spanAt(30, 1)[0], spanAt(30, 1).at(-1)]).toEqual([100, 500, 200, 300]);
+        expect(heights.reach).toBeGreaterThan(0);
+        expect(walls).toHaveLength(0);
+        /* the shaded ground takes the bands' and their outline's place, over the water and a quiet edge */
+        expect(layers.slice(0, 2).map(l => [Boolean(l.fill), l.ground])).toEqual([[true, undefined], [false, undefined]]);
+        expect(layers.slice(2).every(l => l.ground)).toBe(true);
+    });
+
+    it('SU-34: marks nothing as ground, and hands over no heights, where there is none', () => {
+        const wet = drawGround(collisionMeshes(hkxFile([floorBody(0, 60, 0, 60, 0, 2), floorBody(10, 20, 10, 20, -5, 1)])), FRAME);
+        expect(wet.heights).toBeUndefined();
+        expect(wet.layers.map(l => l.ground)).toEqual([undefined]);
+    });
+
+    it('SU-34: draws the quiet edge along the floors and the shore, not where the map ends nor between two floors that meet', () => {
+        const edgeOf = (...bodies: FakeBody[]) => {
+            const quiet = draw(...bodies).find(l => l.stroke && !l.ground)?.paths.join('') ?? '';
+            return [...quiet.matchAll(/M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)/g)].map(m => m.slice(1).map(Number) as [number, number, number, number]);
+        };
+        const lengthOf = (lines: ReturnType<typeof edgeOf>) => lines.reduce((sum, [a, b, c, d]) => sum + Math.hypot(c - a, d - b), 0);
+        /* two floors side by side, 600 by 200 of the map between them; the 200 they share is no edge */
+        const both = lengthOf(edgeOf(floorBody(0, 30, 0, 20, 0, 1), floorBody(30, 60, 0, 20, 0, 1)));
+        expect(Math.abs(both - 1600)).toBeLessThan(40);
+        /* one that runs off the map's right side: three sides */
+        expect(Math.abs(lengthOf(edgeOf(floorBody(70, 120, 0, 20, 0, 1))) - (200 + 2 * 200))).toBeLessThan(40);
+        /* a beach, under the water as far as x = 20 */
+        const beach: FakeBody = { material: 1, vertices: [[0, 0, 0], [40, 20, 0], [40, 20, 20], [0, 0, 20]], triangles: [[0, 2, 1], [0, 3, 2]] };
+        const shore = edgeOf(beach, floorBody(-5, 45, -5, 25, 10, 2)).flatMap(([a, , c]) => [a, c]);
+        expect(Math.min(...shore)).toBeCloseTo(300, 0);
     });
 
     it('takes cells no finer than the app can show, bigger where the floor fills the map, whatever lies off it', () => {
@@ -132,7 +176,7 @@ describe("a stage's ground from above", { timeout: DRAWING_TIMEOUT_MS }, () => {
     });
 
     it('leaves out a speck, and keeps a small platform', () => {
-        const [whole] = draw(floorBody(0, 40, 0, 40, 0, 1), floorBody(50, 50.4, 50, 50.4, 0, 1), floorBody(60, 62, 60, 62, 0, 1));
+        const [whole] = fills(draw(floorBody(0, 40, 0, 40, 0, 1), floorBody(50, 50.4, 50, 50.4, 0, 1), floorBody(60, 62, 60, 62, 0, 1)));
         expect(whole?.paths.join('').match(/M/g)).toHaveLength(2);
         expect(covers(whole, 61, 61)).toBe(true);
     });
@@ -146,12 +190,12 @@ describe("a stage's ground from above", { timeout: DRAWING_TIMEOUT_MS }, () => {
             const along = Array.from({ length: 36 }, (_, n) => at(n + 2, 0.125));
             expect(along.filter(([x, , z]) => seen(layers, x, z) === undefined)).toEqual([]);
             /* one outline, not one a cell */
-            expect(layers[0]?.paths.join('').match(/M/g)?.length).toBeLessThan(4);
+            expect(fills(layers)[0]?.paths.join('').match(/M/g)?.length).toBeLessThan(4);
         }
     });
 
     it('draws a slanted edge as a line, not a stair', () => {
-        const [outline] = draw({ material: 1, vertices: [[0, 0, 0], [40, 0, 0], [0, 0, 25]], triangles: [[0, 2, 1]] }).filter(l => l.stroke);
+        const [outline] = draw({ material: 1, vertices: [[0, 0, 0], [40, 0, 0], [0, 0, 25]], triangles: [[0, 2, 1]] }).filter(l => l.stroke && l.ground);
         const corners = outline?.paths.join('').match(/[ML]/g)?.length;
         expect(corners).toBeGreaterThanOrEqual(3);
         expect(corners).toBeLessThan(10);

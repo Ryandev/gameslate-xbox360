@@ -1,11 +1,15 @@
 /*
  * A stage's ground seen from above, from its collision (tools/havok.ts): the highest floor of each
- * cell of a grid, its water, and its ground in bands of height, each outlined. The fall that kills
- * the player (a sheet under the whole stage) isn't ground.
+ * cell of a grid, its water, and its ground in bands of height, each outlined; with it the ground's own
+ * triangles, for the app to shade by the player's height. The fall that kills the player (a sheet
+ * under the whole stage) isn't ground.
  */
 import type { FloorplanLayer } from '@gameslate/sdk';
+import { type Affine, VIEW } from './frame.js';
 import type { CollisionMesh, Triangle } from './havok.js';
-import { type Affine, VIEW } from './town-maps.js';
+import { type Heights, heightsOf, shadedEdge } from './heights.js';
+import { outlineOf } from './outline.js';
+import { type Tile, aboveWater, onMap, toTile } from './tiles.js';
 
 /* what a body is made of, as far as a map cares: on the disc's acts the bodies named for the fall
  * are 12, and the seas and pools 2 (README, Builds & Asset Extraction) */
@@ -263,9 +267,45 @@ const floorsOf = (meshes: readonly CollisionMesh[], wanted: (material: number | 
 /** Whether a stage's collision has any floor to stand on: neither water nor the fall. */
 export const hasGround = (meshes: readonly CollisionMesh[]): boolean => floorsOf(meshes, isGround).length > 0;
 
+const SHADED_EDGE_WIDTH = 1.2;
+/** The height above or below the player where an act's grey stops changing, in the game's units (about
+ * a metre): round the player an act rises and falls by tens, and a day act falls by hundreds. */
+const ACT_REACH = 200;
+/* how far past an edge the grid is looked at, in its cells: a floor fills every cell its own edges
+ * pass through, so nearer than a cell's diagonal would find the floor itself */
+const PAST_EDGE_CELLS = 1.5;
+
+/* where the map itself ends is no edge of the ground */
+const isOnMap = (u: number, v: number) => u > 0 && v > 0 && u < VIEW && v < VIEW;
+
+/* whether water may lie over part of a tile: the grid of its cells, and one more each way for a shore
+ * the cells' centres miss */
+function mayBeWet(sea: HeightGrid, [a, b, c]: Tile): boolean {
+    const low = Math.min(a[2], b[2], c[2]);
+    const cells = (axis: 0 | 1) => [Math.floor(Math.min(a[axis], b[axis], c[axis]) / sea.cell) - 1, Math.floor(Math.max(a[axis], b[axis], c[axis]) / sea.cell) + 1] as const;
+    const [[i0, i1], [j0, j1]] = [cells(0), cells(1)];
+    /* the grid keeps heights to a step */
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (sea.at(i, j) > low - HEIGHT_STEP) return true;
+    return false;
+}
+
+/* the ground's own triangles on the map, less what lies under the water */
+function dryTiles(frame: Affine, ground: readonly Triangle[], water: readonly Triangle[], sea: HeightGrid): Tile[] {
+    const [dry, wet]: [Tile[], Tile[]] = [[], []];
+    for (const tile of onMap(ground.map(t => toTile(frame, t)))) (water.length && mayBeWet(sea, tile) ? wet : dry).push(tile);
+    return [...dry, ...aboveWater(wet, onMap(water.map(t => toTile(frame, t))))];
+}
+
+export interface GroundDrawing {
+    readonly layers: FloorplanLayer[];
+    readonly heights: Heights | undefined;
+}
+
 /** The ground's layers, to lie under the course: water, then the ground, each band over the lower
- * ones, then its outline. Ground lying under the water isn't drawn. Nothing for a stage whose collision has no floor on the map. */
-export function groundLayers(meshes: readonly CollisionMesh[], frame: Affine): FloorplanLayer[] {
+ * ones, then its outline, and the ground's own triangles with their heights, which an app that shades
+ * by height draws in the bands' place. Ground lying under the water isn't drawn. Nothing for a stage
+ * whose collision has no floor on the map. */
+export function drawGround(meshes: readonly CollisionMesh[], frame: Affine): GroundDrawing {
     const ground = floorsOf(meshes, isGround);
     const water = floorsOf(meshes, m => m === WATER);
     const grid = gridOf(cellFor(frame, ground), frame, ground, true);
@@ -274,11 +314,19 @@ export function groundLayers(meshes: readonly CollisionMesh[], frame: Affine): F
     const toSea = (n: number) => Math.floor(((n + 0.5) * grid.cell) / sea.cell);
     grid.drop((i, j, h) => h < sea.at(toSea(i), toSea(j)));
     const seaPath = pathOf(sea, () => true);
+    const waterLayers: FloorplanLayer[] = seaPath ? [{ fill: WATER_FILL, fillRule: 'evenodd', paths: [seaPath] }] : [];
     const whole = pathOf(grid, () => true);
-    const above = whole ? bandFloors(grid).map(floor => pathOf(grid, h => h >= floor)) : [];
-    return [
-        ...(seaPath ? [{ fill: WATER_FILL, fillRule: 'evenodd' as const, paths: [seaPath] }] : []),
-        ...[whole, ...above].flatMap((path, n) => (path ? [{ fill: BANDS[n] ?? BANDS[0], fillRule: 'evenodd' as const, paths: [path] }] : [])),
-        ...(whole ? [{ stroke: OUTLINE, strokeWidth: OUTLINE_WIDTH, paths: [whole] }] : []),
-    ];
+    const tiles = whole ? dryTiles(frame, ground, water, sea) : [];
+    if (!whole || !tiles.length) return { layers: waterLayers, heights: undefined };
+    const above = bandFloors(grid).map(floor => pathOf(grid, h => h >= floor));
+    const edge = outlineOf(tiles, grid.cell * PAST_EDGE_CELLS, (u, v) => isOnMap(u, v) && grid.at(Math.floor(u / grid.cell), Math.floor(v / grid.cell)) === -Infinity).map(s => `M${s.map(([u, v]) => `${places(u)} ${places(v)}`).join('L')}`);
+    return {
+        layers: [
+            ...waterLayers,
+            shadedEdge([edge.join('')], SHADED_EDGE_WIDTH),
+            ...[whole, ...above].flatMap((path, n) => (path ? [{ fill: BANDS[n] ?? BANDS[0], fillRule: 'evenodd' as const, paths: [path], ground: true as const }] : [])),
+            { stroke: OUTLINE, strokeWidth: OUTLINE_WIDTH, paths: [whole], ground: true },
+        ],
+        heights: heightsOf(tiles, ACT_REACH),
+    };
 }

@@ -1,4 +1,4 @@
-import { LocationMetaSchema, FloorplanDrawingSchema, worldToMapPoint } from '@gameslate/sdk';
+import { LocationMetaSchema, decodeHeights, isValidAssetOutput, worldToMapPoint } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { arArchive, navMeshXml, setXml, stageXml, xdvdfsImage, xmemStored } from '../fixtures/fake-disc.js';
 import { SU_DAY_ROOM, SU_NIGHT_ROOM } from '../places.js';
@@ -60,8 +60,8 @@ describe('framing', () => {
 describe('the floor', () => {
     it('fills every face and strokes only the edges one face has', () => {
         const drawing = drawFloor(SQUARE, frameOf(SQUARE.vertices));
-        expect(FloorplanDrawingSchema.parse(drawing)).toBeTruthy();
-        const [fill, edges] = drawing.layers;
+        expect(isValidAssetOutput({ kind: 'floorplan', id: 'town', drawing })).toBe(true);
+        const [, fill, edges] = drawing.layers;
         expect(fill?.paths.join('').match(/M/g)).toHaveLength(2);
         /* the square's four sides; the shared diagonal (0,0)-(10,10), at 70 70 to 930 930, isn't one */
         expect([...(edges?.paths ?? [])].sort()).toEqual(['M70 70L930 70', 'M70 930L70 70', 'M930 70L930 930', 'M930 930L70 930']);
@@ -70,13 +70,29 @@ describe('the floor', () => {
     it('winds every face one way, so faces that overlap fill rather than cancel', () => {
         /* the second face listed the other way round, as some of a town's are */
         const mixed = { vertices: SQUARE.vertices, faces: [[0, 1, 2], [0, 3, 2]] as const };
-        const fill = drawFloor(mixed, frameOf(mixed.vertices)).layers[0]?.paths.join('') ?? '';
+        const fill = drawFloor(mixed, frameOf(mixed.vertices)).layers.find(l => l.fill)?.paths.join('') ?? '';
         const turns = [...fill.matchAll(/M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)Z/g)].map(m => {
             const [ax, ay, bx, by, cx, cy] = m.slice(1).map(Number) as [number, number, number, number, number, number];
             return Math.sign((bx - ax) * (cy - ay) - (by - ay) * (cx - ax));
         });
         expect(turns).toHaveLength(2);
         expect(new Set(turns).size).toBe(1);
+    });
+});
+
+describe('the floor with its heights', () => {
+    it('SU-34: hands over every face with its height, a walkway and the street under it alike, and keeps only a quiet edge of its own', () => {
+        const walkway = [[2, 6, 2], [8, 7, 2], [8, 8, 4]] as const;
+        const mesh = { vertices: [...SQUARE.vertices, ...walkway], faces: [...SQUARE.faces, [4, 5, 6]] as const };
+        const { heights, layers } = drawFloor(mesh, frameOf(mesh.vertices));
+        if (!heights) throw new Error('no heights');
+        const { triangles, walls } = decodeHeights(heights.data);
+        /* the faces' corners as the drawing puts them: 86 to the unit, from 70 */
+        expect([...triangles]).toEqual([SQUARE.vertices[0], SQUARE.vertices[1], SQUARE.vertices[2], SQUARE.vertices[0], SQUARE.vertices[2], SQUARE.vertices[3], ...walkway].flatMap(([x, y, z]) => [70 + 86 * x, 70 + 86 * z, y]));
+        expect(walls).toHaveLength(0);
+        expect(heights.reach).toBeGreaterThan(0);
+        expect(layers.map(l => l.ground)).toEqual([undefined, true, true]);
+        expect(layers[0]?.stroke).toBeTruthy();
     });
 });
 
