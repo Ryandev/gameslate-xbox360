@@ -66,7 +66,7 @@ it(
         });
         try {
             expect(sandbox.games()).toEqual(['sonic-unleashed']);
-            expect(sandbox.list('sonic-unleashed', 'folder').assets.map(a => a.id)).toEqual(['icons', ...SU_TOWNS.map(t => `map.${t.place.id}`)]);
+            expect(sandbox.list('sonic-unleashed', 'folder').assets.map(a => a.id)).toEqual([...SU_TOWNS.map(t => `map.${t.place.id}`), 'icons']);
             const { outputs } = sandbox.build('sonic-unleashed', 'map.spagonia');
             expect(outputs.map(o => `${o.kind}:${o.id}`)).toEqual(['floorplan:spagonia', 'location:spagonia']);
             const pictures = sandbox.build('sonic-unleashed', 'icons').outputs;

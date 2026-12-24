@@ -166,3 +166,5 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
   under the ground, and the gold path, the lanes, dots and pins over it. A device that can't shade
   shows SU-33's drawing over that same outline. (the maintainer, 2026-12-23, core #291, seen on Sonic Adventure: "massively
   cleaner")
+- **SU-35** A build of the maps starts with the town or act the player is in, then the others, and last
+  the pictures. _(the maintainer, 2026-12-24; the core's MAP-51)_

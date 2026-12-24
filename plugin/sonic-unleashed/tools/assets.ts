@@ -58,9 +58,10 @@ export function suExtractor(): AssetExtractor {
             const found = discOf(inputs);
             if ('problem' in found) return { assets: [], notes: [found.problem] };
             return {
+                /* the maps, each naming its place so the core builds the player's own first (its MAP-51) */
                 assets: [
+                    ...mapSources(found.disc).map(m => ({ id: `${MAP_PREFIX}${m.place.id}`, label: `Map: ${m.place.name}`, locations: [m.place.id] })),
                     { id: ICONS_ASSET, label: ICONS_LABEL },
-                    ...mapSources(found.disc).map(m => ({ id: `${MAP_PREFIX}${m.place.id}`, label: `Map: ${m.place.name}` })),
                 ],
                 notes: [],
             };

@@ -1,5 +1,6 @@
 import { isValidAssetOutput } from '@gameslate/sdk';
 import { floorBody, hkxFile } from '../fixtures/fake-havok.js';
+import { currentLocationFirst } from '@gameslate/sdk/assets-core';
 import { describe, expect, it } from 'vitest';
 import { actStageXml, arArchive, dxt5Picture, navMeshXml, pathXml, setXml, sparseFile, stageXml, xdvdfsImage, xexHeader } from '../fixtures/fake-disc.js';
 import { SU_DAY_ACTS, SU_TOWNS } from '../places.js';
@@ -54,17 +55,23 @@ function disc(title = 0x53450812, media = 0x77a0cf1b) {
 const DRAWING_TIMEOUT_MS = 60_000;
 
 describe('the extractor', { timeout: DRAWING_TIMEOUT_MS }, () => {
-    it("SU-09, SU-23, SU-25: lists the pictures, then a map of each town and each day act the pack's disc holds, past another file in the folder", () => {
+    it("SU-09, SU-23, SU-25: lists a map of each town and each act the pack's disc holds, then the pictures, past another file in the folder", () => {
         const list = suExtractor().listAssets([sparseFile('notes.txt', 100, []), disc()], 'folder');
         expect(list.notes).toEqual([]);
         expect(list.assets.map(a => a.label)).toEqual([
-            'Pictures: Sonic, the Werehog, rings and medals',
             ...SU_TOWNS.map(t => `Map: ${t.place.name}`),
             'Map: Rooftop Run (Spagonia)',
             'Map: Rooftop Run, day act 2 (Spagonia)',
             'Map: Rooftop Run by night (Spagonia)',
+            'Pictures: Sonic, the Werehog, rings and medals',
         ]);
-        expect(list.assets.slice(-3).map(a => a.id)).toEqual(['map.rooftop-run', 'map.rooftop-run-day-act-2', 'map.rooftop-run-night']);
+        expect(list.assets.slice(-4, -1).map(a => a.id)).toEqual(['map.rooftop-run', 'map.rooftop-run-day-act-2', 'map.rooftop-run-night']);
+    });
+
+    it("SU-35: each map names its own place and the pictures none, so the core builds the player's first", () => {
+        const parts = suExtractor().listAssets([disc()], 'folder').assets;
+        expect(parts.map(p => p.locations)).toEqual(parts.map(p => (p.id === ICONS_ASSET ? undefined : [p.id.replace(/^map\./, '')])));
+        expect(currentLocationFirst(parts, 'rooftop-run-night')[0]?.id).toBe('map.rooftop-run-night');
     });
 
     it("SU-23: builds a day act's floorplan and its location, under the act's place id, and no act the disc lacks", () => {
