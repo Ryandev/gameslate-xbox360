@@ -11,8 +11,10 @@ import { describe, expect, it } from 'vitest';
 import { SU_BOOL_FLAG_COUNT, SU_COUNTRY_FLAGS, SU_EGGMANLAND_FLAGS, SU_VISITED_WORLD_MAP_FLAG } from './flags.js';
 import { SU_STORY_ORDER, SU_STORY_REACH, SU_STORY_SECTION_ID, storyEntryId } from './manual.js';
 import { SU_BOSSES, SU_ENEMIES, SU_HOW_TO_PLAY, SU_PEOPLE, type SuStoryStage } from './manual-text.js';
+import { SU_ICONS } from './icons.js';
 import { suPack } from './pack.js';
 import { SU_COUNTRIES, SU_PLACES } from './places.js';
+import { SU_STILL_ASSETS } from './tools/assets.js';
 
 const cat = suPack.catalogue;
 const section = (id: string) => {
@@ -162,12 +164,56 @@ describe('SU-20: characters and enemies wait for the part they are first met in'
             );
     });
 
-    it('SU-20: names the enemies only once the last battle is reached (no record of meeting them)', () => {
+    /* the names shown, below the Everything level, on a save with these flags beside Apotos's */
+    const enemiesNamed = (set: readonly number[]) => {
+        const s = save([SU_VISITED_WORLD_MAP_FLAG, openOf('apotos'), ...set]);
+        return section('enemies').entries.filter(e => views(e, s)[1] === 'shown').map(e => e.title);
+    };
+    const titles = SU_ENEMIES.map(e => e.title);
+    const flagsOf = (key: string) => {
+        const flags = SU_COUNTRY_FLAGS[key];
+        if (!flags) throw new Error(`no country ${key}`);
+        return flags;
+    };
+
+    it('SU-37: names no enemy until a stage is cleared, however far the globe is open', () => {
         const enemies = section('enemies').entries;
         expect(enemies.map(e => e.id)).toEqual(SU_ENEMIES.map(x => `enemy_${x.id}`));
-        for (const e of enemies) expect(e.revealWhen, e.id).toEqual(flag(SU_EGGMANLAND_FLAGS.boss));
         const before = save([SU_VISITED_WORLD_MAP_FLAG, ...COUNTRY_IDS.map(openOf), SU_EGGMANLAND_FLAGS.open]);
         for (const e of enemies) expect(views(e, before), e.id).toEqual(['withheld', 'masked', 'shown']);
+    });
+
+    it('SU-37: a cleared stage names the enemies it places, and no other', () => {
+        expect(enemiesNamed([flagsOf('Mykonos').night])).toEqual(['Nightmare', 'Dark Fright', 'Deep Nightmare', 'Little Rex', 'Titan']);
+        /* Apotos by day places none of them; Chun-nan by day, the Interceptor alone */
+        expect(enemiesNamed([flagsOf('Mykonos').day])).toEqual([]);
+        expect(enemiesNamed([flagsOf('China').day])).toEqual(['Interceptor']);
+        expect(enemiesNamed([flagsOf('EU').night])).toEqual(['Little Rex', 'Big Mother']);
+        expect(enemiesNamed([flagsOf('Petra').night])).toContain('Fire Master');
+        expect(enemiesNamed([flagsOf('Mykonos').night, flagsOf('China').night])).not.toContain('Fire Master');
+    });
+
+    it('SU-37: a kind whose name holds another\'s is named with it, never before it is met', () => {
+        /* Spagonia's night places Nightmares and Dark Bats, and neither of their namesakes */
+        const spagonia = enemiesNamed([flagsOf('EU').night]);
+        for (const name of ['Nightmare', 'Deep Nightmare', 'Dark Bat', 'Dark Bat Sniper']) expect(spagonia).not.toContain(name);
+        const mazuri = enemiesNamed([flagsOf('Africa').night]);
+        expect(mazuri).toEqual(['Dark Bat', 'Dark Bat Sniper', 'Little Rex', 'Thunder Bat']);
+    });
+
+    it("SU-37: Eggmanland's stage names its own once both its clears are set, and the last battle names them all", () => {
+        expect(enemiesNamed([SU_EGGMANLAND_FLAGS.night])).toEqual([]);
+        expect(enemiesNamed([SU_EGGMANLAND_FLAGS.day, SU_EGGMANLAND_FLAGS.night])).toContain('Lightning Master');
+        expect(enemiesNamed([SU_EGGMANLAND_FLAGS.boss])).toEqual(titles);
+    });
+
+    it('SU-36: every enemy and boss, and each person with a model on the disc, has a picture of its own', () => {
+        for (const e of section('enemies').entries) expect(e.icon, e.id).toBe(`su_${e.id}`);
+        for (const e of section('bosses').entries) expect(e.icon, e.id).toBe(`su_${e.id}`);
+        expect(section('people').entries.filter(e => e.icon === undefined).map(e => e.id)).toEqual(['person_chip']);
+        const built = SU_STILL_ASSETS.flatMap(a => a.stills.map(s => s.icon));
+        const drawn = ['enemies', 'bosses', 'people'].flatMap(id => section(id).entries.flatMap(e => (e.icon === undefined || e.icon === SU_ICONS.sonic ? [] : [e.icon])));
+        expect([...built].sort()).toEqual([...drawn].sort());
     });
 
     it('SU-20: names a boss nowhere but its own Bosses entry, as Missions says only "<country>’s boss"', () => {

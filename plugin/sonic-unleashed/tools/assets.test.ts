@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { actStageXml, arArchive, dxt5Picture, navMeshXml, pathXml, setXml, sparseFile, stageXml, xdvdfsImage, xexHeader } from '../fixtures/fake-disc.js';
 import { SU_DAY_ACTS, SU_TOWNS } from '../places.js';
 import { SU_ICONS } from '../icons.js';
-import { ICONS_ASSET, suExtractor } from './assets.js';
+import { SU_BOSSES, SU_ENEMIES } from '../manual-text.js';
+import { ICONS_ASSET, SU_STILL_ASSETS, suExtractor } from './assets.js';
 
 /* the acts' ground: one floor */
 const GROUND = hkxFile([floorBody(0, 10, 0, 10, 0, 1)]);
@@ -63,8 +64,20 @@ describe('the extractor', { timeout: DRAWING_TIMEOUT_MS }, () => {
             'Map: Rooftop Run (Spagonia)',
             'Map: Rooftop Run, day act 2 (Spagonia)',
             'Map: Rooftop Run by night (Spagonia)',
+            ...SU_STILL_ASSETS.map(a => a.label),
         ]);
-        expect(list.assets.slice(-3).map(a => a.id)).toEqual(['map.rooftop-run', 'map.rooftop-run-day-act-2', 'map.rooftop-run-night']);
+        const maps = list.assets.filter(a => a.id.startsWith('map.'));
+        expect(maps.slice(-3).map(a => a.id)).toEqual(['map.rooftop-run', 'map.rooftop-run-day-act-2', 'map.rooftop-run-night']);
+    });
+
+    it("SU-36: the maps come before Ref's pictures, whose names give no enemy or boss away", () => {
+        const ids = suExtractor().listAssets([disc()], 'folder').assets.map(a => a.id);
+        const firstPicture = ids.findIndex(id => id.startsWith('ref.'));
+        expect(ids.slice(firstPicture)).toEqual(SU_STILL_ASSETS.map(a => a.id));
+        expect(ids.slice(0, firstPicture).some(id => id.startsWith('map.'))).toBe(true);
+        const labels = SU_STILL_ASSETS.map(a => a.label).join('\n');
+        for (const { title } of [...SU_BOSSES, ...SU_ENEMIES]) expect(labels).not.toContain(title);
+        for (const { id, stills } of SU_STILL_ASSETS) for (const { icon } of stills) if (icon.startsWith('su_boss')) expect(id).toMatch(/^ref\.boss-\d$/);
     });
 
     it("SU-23: builds a day act's floorplan and its location, under the act's place id, and no act the disc lacks", () => {
@@ -129,7 +142,7 @@ describe('the extractor', { timeout: DRAWING_TIMEOUT_MS }, () => {
     it('looks for the disc again when it is handed other files', () => {
         const extractor = suExtractor();
         expect(extractor.listAssets([disc(0x53450812, 0x12345678)], 'folder').assets).toEqual([]);
-        expect(extractor.listAssets([disc()], 'folder').assets).toHaveLength(1 + SU_TOWNS.length + 3);
+        expect(extractor.listAssets([disc()], 'folder').assets).toHaveLength(1 + SU_TOWNS.length + 3 + SU_STILL_ASSETS.length);
         expect(() => extractor.buildAsset('map.spagonia', [disc(0x53450812, 0x12345678)])).toThrow(/these files hold/);
     });
 });

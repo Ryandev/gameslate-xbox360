@@ -37,10 +37,18 @@ export interface SuPerson {
     readonly notes?: readonly string[];
 }
 
-/** A kind of enemy: named once the last battle is reached (manual.ts). */
+/** The parts of the story with a stage to clear. */
+export type SuEnemyStage = Exclude<SuStoryStage, 'last-battle'>;
+
+/** A kind of enemy: named once a stage that places it is cleared (manual.ts). */
 export interface SuEnemy {
     readonly id: string;
     readonly title: string;
+    /** when it's fought: the Werehog's stages, by night, or Sonic's, by day */
+    readonly form: 'day' | 'night';
+    /** the countries whose first act (and Eggmanland, whose stage) places it, from the disc's
+     * own set files (enemies.disc.test.ts), in the story's order */
+    readonly placedIn: readonly SuEnemyStage[];
     readonly summary: string;
     readonly where: string;
     readonly notes?: readonly string[];
@@ -212,78 +220,128 @@ export const SU_ENEMIES: readonly SuEnemy[] = [
     {
         id: 'nightmare',
         title: 'Nightmare',
+        form: 'night',
+        placedIn: ['apotos', 'spagonia', 'holoska', 'chun-nan', 'shamar', 'empire-city', 'adabat'],
         summary: 'A common brawler made by Dark Gaia.',
         where: 'By night.',
     },
     {
         id: 'dark-fright',
         title: 'Dark Fright',
+        form: 'night',
+        placedIn: ['apotos', 'chun-nan', 'shamar'],
         summary: 'A bouncing round creature that comes in packs.',
         where: 'By night.',
     },
     {
         id: 'killer-bee',
         title: 'Killer Bee',
+        form: 'night',
+        placedIn: ['chun-nan', 'shamar'],
         summary: 'A fast flyer that stings and dodges your swings.',
         where: 'By night.',
     },
     {
         id: 'interceptor',
         title: 'Interceptor',
+        form: 'day',
+        placedIn: ['chun-nan', 'empire-city', 'adabat'],
         summary: 'A big robot with two heavy arms.',
         where: 'By day.',
     },
     {
         id: 'deep-nightmare',
         title: 'Deep Nightmare',
+        form: 'night',
+        placedIn: ['apotos', 'holoska', 'chun-nan', 'shamar', 'empire-city', 'adabat'],
         summary: 'A bigger, smarter Nightmare.',
         where: 'By night.',
     },
     {
         id: 'dark-bat',
         title: 'Dark Bat',
+        form: 'night',
+        placedIn: ['apotos', 'spagonia', 'mazuri', 'chun-nan', 'adabat', 'eggmanland'],
         summary: 'A flyer that does no harm and is used as a swinging perch.',
         where: 'By night.',
     },
     {
         id: 'dark-bat-sniper',
         title: 'Dark Bat Sniper',
+        form: 'night',
+        placedIn: ['mazuri', 'chun-nan', 'shamar', 'eggmanland'],
         summary: 'A pink bat that fires energy shots from a distance.',
         where: 'By night.',
     },
     {
-        id: 'dark-master',
-        title: 'Dark Master',
-        summary: 'A wizard that teleports about and whacks you with a wand.',
+        id: 'cure-master',
+        title: 'Cure Master',
+        form: 'night',
+        placedIn: ['holoska', 'chun-nan', 'shamar', 'eggmanland'],
+        summary: 'A wizard in a purple cloak, named for its cures.',
+        where: 'By night.',
+    },
+    {
+        id: 'power-master',
+        title: 'Power Master',
+        form: 'night',
+        placedIn: ['holoska', 'chun-nan', 'shamar', 'eggmanland'],
+        summary: 'A wizard in a blue cloak, named for its power.',
+        where: 'By night.',
+    },
+    {
+        id: 'fright-master',
+        title: 'Fright Master',
+        form: 'night',
+        placedIn: ['chun-nan'],
+        summary: 'A wizard in a green-blue cloak that brings in extra enemies.',
         where: 'By night.',
     },
     {
         id: 'little-rex',
         title: 'Little Rex',
+        form: 'night',
+        placedIn: ['apotos', 'spagonia', 'mazuri', 'holoska', 'chun-nan', 'empire-city', 'adabat'],
         summary: 'A small, barking creature that chases you in groups.',
         where: 'By night.',
     },
     {
         id: 'titan',
         title: 'Titan',
+        form: 'night',
+        placedIn: ['apotos', 'shamar', 'empire-city', 'adabat', 'eggmanland'],
         summary: 'A giant that swings a huge club.',
         where: 'By night.',
     },
     {
         id: 'fire-master',
         title: 'Fire Master',
+        form: 'night',
+        placedIn: ['shamar'],
         summary: 'A burning wizard that charges straight at you.',
+        where: 'By night.',
+    },
+    {
+        id: 'lightning-master',
+        title: 'Lightning Master',
+        form: 'night',
+        placedIn: ['eggmanland'],
+        summary: 'Its lightning leaves you dazed; the one in the green cloak.',
         where: 'By night.',
     },
     {
         id: 'big-mother',
         title: 'Big Mother',
+        form: 'night',
+        placedIn: ['spagonia', 'chun-nan', 'adabat'],
         summary: 'A hulking brute that keeps releasing little enemies.',
         where: 'By night.',
     },
     {
         id: 'thunder-bat',
         title: 'Thunder Bat',
+        form: 'night',
+        placedIn: ['mazuri', 'chun-nan', 'eggmanland'],
         summary: 'A green bat whose lightning leaves you dazed.',
         where: 'By night.',
     },

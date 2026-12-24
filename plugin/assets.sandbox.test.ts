@@ -5,8 +5,11 @@ import { buildPlugin } from '@gameslate/sdk/build';
 import { AssetSandbox, InputSet, loadQuickJs, readPluginManifest } from '@gameslate/sdk/host';
 import { expect, it } from 'vitest';
 import { arArchive, dxt5Picture, navMeshXml, setXml, stageXml, xdvdfsImage, xexHeader } from './sonic-unleashed/fixtures/fake-disc.js';
+import { characterFiles } from './sonic-unleashed/fixtures/fake-model.js';
 import { SU_ICONS } from './sonic-unleashed/icons.js';
 import { SU_TOWNS } from './sonic-unleashed/places.js';
+import { SU_STILL_ASSETS } from './sonic-unleashed/tools/assets.js';
+import { SU_BOSS_STILLS } from './sonic-unleashed/tools/ref-pictures.js';
 
 /* A clock that never moves: this test isn't about the sandbox's time budgets (the core holds each
  * with its own test), and on the real clock a loaded machine cut a slow load off as over budget. */
@@ -15,6 +18,13 @@ const stillClock = (): number => 0;
 /* Building the bundle and starting the sandbox ran past vitest's 5 s default under load in other
  * plugin repos: this test gets room for its own work. Not a budget. */
 const BUILD_AND_SANDBOX_TIMEOUT_MS = 30_000;
+
+function guardianStill() {
+    const still = SU_BOSS_STILLS.find(s => s.icon === 'su_boss_dark-guardian');
+    if (!still) throw new Error('no still of the Dark Guardian');
+    return still;
+}
+const guardian = guardianStill();
 
 /* the hand-made image as bytes on disk: the sandbox reads its input by range from a real file */
 function writeImage(file: string): void {
@@ -38,6 +48,7 @@ function writeImage(file: string): void {
         'mat_comon_002.dds': dxt5Picture(1024, 128, (x, y) => x >= 4 && x < 40 && y >= 4 && y < 40),
         'mat_comon_006.dds': dxt5Picture(256, 128, halves),
     });
+    files['BossPetra.ar.00'] = arArchive(characterFiles(guardian));
     const image = xdvdfsImage(files);
     fs.writeFileSync(file, image.read(0, image.size));
 }
@@ -45,7 +56,7 @@ function writeImage(file: string): void {
 /* The extractor as the core runs it: bundled, in the asset sandbox (no TextDecoder, bounded
  * spreads), reading a hand-made disc image by range. No game data. */
 it(
-    'SU-09, SU-25: lists and builds the town maps and the pictures in the sandbox from a disc image on disk',
+    'SU-09, SU-25, SU-36: lists and builds the town maps and the pictures in the sandbox from a disc image on disk',
     async () => {
         const out = fs.mkdtempSync(path.join(os.tmpdir(), 'xbox360-assets-'));
         await buildPlugin({ srcDir: path.resolve(__dirname), outDir: out, testedWith: ['test'] });
@@ -66,11 +77,13 @@ it(
         });
         try {
             expect(sandbox.games()).toEqual(['sonic-unleashed']);
-            expect(sandbox.list('sonic-unleashed', 'folder').assets.map(a => a.id)).toEqual(['icons', ...SU_TOWNS.map(t => `map.${t.place.id}`)]);
+            expect(sandbox.list('sonic-unleashed', 'folder').assets.map(a => a.id)).toEqual(['icons', ...SU_TOWNS.map(t => `map.${t.place.id}`), ...SU_STILL_ASSETS.map(a => a.id)]);
             const { outputs } = sandbox.build('sonic-unleashed', 'map.spagonia');
             expect(outputs.map(o => `${o.kind}:${o.id}`)).toEqual(['floorplan:spagonia', 'location:spagonia']);
             const pictures = sandbox.build('sonic-unleashed', 'icons').outputs;
             expect(pictures.map(o => `${o.kind}:${o.id}`)).toEqual(Object.values(SU_ICONS).map(id => `image:${id}`));
+            const guardians = SU_STILL_ASSETS.find(a => a.stills.includes(guardian));
+            expect(sandbox.build('sonic-unleashed', guardians?.id ?? '').outputs.map(o => `${o.kind}:${o.id}`)).toEqual([`image:${guardian.icon}`]);
         } finally {
             sandbox.dispose();
             inputs.close();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { arArchive, dxt5Picture, xdvdfsImage } from '../fixtures/fake-disc.js';
 import { SU_ICONS } from '../icons.js';
-import { readDxt5Dds } from './dds.js';
+import { readDds } from './dds.js';
 import { openSuDisc } from './disc.js';
 import { SU_ICON_CELLS, buildHudIcons, cutIcon } from './hud-icons.js';
 
@@ -63,7 +63,7 @@ describe('the World Map panel pictures', () => {
     });
 
     it('fails the build when a cell draws on its edge, draws nothing, or runs off its texture', () => {
-        const tex = readDxt5Dds(dxt5Picture(16, 16, (x, y) => x >= 2 && x < 10 && y >= 2 && y < 10), 't.dds');
+        const tex = readDds(dxt5Picture(16, 16, (x, y) => x >= 2 && x < 10 && y >= 2 && y < 10), 't.dds');
         expect(cutIcon(tex, { texture: 't.dds', x: 0, y: 0, width: 12, height: 12 }, 'a')).toMatchObject({ width: 8, height: 8 });
         expect(() => cutIcon(tex, { texture: 't.dds', x: 0, y: 0, width: 10, height: 12 }, 'a')).toThrow('a: its cell of t.dds draws on its edge');
         expect(() => cutIcon(tex, { texture: 't.dds', x: 3, y: 3, width: 9, height: 9 }, 'a')).toThrow('draws on its edge');
@@ -82,7 +82,7 @@ describe('the World Map panel pictures', () => {
 
     it('copies every row and column of the picture from where it sits in its texture', () => {
         /* a colour per 4 x 4 block, so a row or column taken from the wrong place shows */
-        const tex = readDxt5Dds(dxt5Picture(32, 32, (x, y) => x >= 4 && x < 24 && y >= 8 && y < 28, (x, y) => ((x >> 2) << 11) | ((y >> 2) << 5)), 't.dds');
+        const tex = readDds(dxt5Picture(32, 32, (x, y) => x >= 4 && x < 24 && y >= 8 && y < 28, (x, y) => ((x >> 2) << 11) | ((y >> 2) << 5)), 't.dds');
         const icon = cutIcon(tex, { texture: 't.dds', x: 0, y: 4, width: 28, height: 28 }, 'a');
         expect([icon.width, icon.height]).toEqual([20, 20]);
         const expected = new Uint8Array(20 * 20 * 4);

@@ -54,7 +54,7 @@ const ROUND = /^hkp(Cylinder|Capsule|Sphere)Shape$/;
 const MAX_DEPTH = 8;
 
 /** A packfile's data: its objects by class, each pointer followed by the file's own fixups. */
-class Packfile {
+export class Packfile {
     private readonly view: DataView;
     private readonly pointers = new Map<number, number>();
     readonly objects = new Map<number, string>();
@@ -121,6 +121,12 @@ class Packfile {
         const value = this.view.getFloat32(this.data + at);
         if (!Number.isFinite(value)) throw new Error(`a collision number that isn't one, at ${at}`);
         return value;
+    }
+    u8(at: number): number {
+        return this.view.getUint8(this.data + at);
+    }
+    i16(at: number): number {
+        return this.view.getInt16(this.data + at);
     }
     vector(at: number): Vec3 {
         return [this.f32(at), this.f32(at + 4), this.f32(at + 8)];

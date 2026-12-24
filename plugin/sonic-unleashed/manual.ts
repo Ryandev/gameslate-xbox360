@@ -1,7 +1,7 @@
 import type { Condition, ReferenceEntry, ReferenceSection } from '@gameslate/sdk';
 import { SU_COUNTRY_FLAGS, SU_EGGMANLAND_FLAGS, SU_FLAG_SET } from './flags.js';
-import { SU_BACKSTORY, SU_BOSSES, SU_ENEMIES, SU_HOW_TO_PLAY, SU_PEOPLE, SU_STORY, type SuBoss, type SuStoryStage } from './manual-text.js';
-import { SU_ICONS } from './icons.js';
+import { SU_BACKSTORY, SU_BOSSES, SU_ENEMIES, SU_HOW_TO_PLAY, SU_PEOPLE, SU_STORY, type SuBoss, type SuEnemy, type SuEnemyStage, type SuStoryStage } from './manual-text.js';
+import { SU_ICONS, suBossPicture, suEnemyPicture, suPersonPicture } from './icons.js';
 import { SU_COUNTRIES } from './places.js';
 
 /*
@@ -9,7 +9,8 @@ import { SU_COUNTRIES } from './places.js';
  * little like the manuals that used to come with some games"): the backstory, the story so far,
  * the characters, how to play, the enemies and the bosses. The text is manual-text.ts; this file says when
  * each entry is safe to show, from the game's own flags (flags.ts): a country's part of the story,
- * and the people and enemies first met there, once the country opens on the globe.
+ * and the people first met there, once the country opens on the globe; an enemy once a stage that
+ * places it is cleared; a boss once it is beaten.
  */
 
 const flag = (index: number): Condition => ({ bit: { set: SU_FLAG_SET, index, mask: 1 } });
@@ -64,12 +65,32 @@ function reachOf(stage: SuStoryStage): Condition | undefined {
 
 const withReveal = (c: Condition | undefined) => (c ? { revealWhen: c } : {});
 
-/*
- * The game keeps no record of the enemies met, and no source places their first appearance in
- * this version (the walkthroughs that do are the Wii's), so the names wait, below the Everything
- * level, for the last battle: by then every one has been met.
+/* a country's stage by day or by night, or Eggmanland's (one stage, cleared once both its flags
+ * are set: flags.ts) */
+function clearedStage(stage: SuEnemyStage, form: 'day' | 'night'): Condition {
+    if (stage === 'eggmanland') return { all: [flag(SU_EGGMANLAND_FLAGS.day), flag(SU_EGGMANLAND_FLAGS.night)] };
+    const key = SU_COUNTRIES.find(c => c.place.id === stage)?.key;
+    const flags = key === undefined ? undefined : SU_COUNTRY_FLAGS[key];
+    /* every other stage is a country of flags.ts (manual.test.ts): a miss is a typo */
+    if (!flags) throw new Error(`sonic-unleashed: no clear flags for ${stage}`);
+    return flag(flags[form]);
+}
+
+/* A kind whose name holds another's (Deep Nightmare and Nightmare) is named with it, once a stage
+ * that places both is cleared: a "?" for one would hide the other, whose name is in it, and naming
+ * the plain one first would leave the other's row half told (the sdk's spoilerProblems). */
+const sharesName = (a: SuEnemy, b: SuEnemy) => a.title.includes(b.title) || b.title.includes(a.title);
+
+/**
+ * When an enemy is named: once a stage that places it is cleared, since the game keeps no record of
+ * the enemies met, and whoever has cleared the stage has been past it. The last battle names them
+ * all, as it did before the stages were read.
  */
-export const SU_ENEMIES_REACH: Condition | undefined = reachOf('last-battle');
+export function enemyReach(enemy: SuEnemy): Condition {
+    const kin = SU_ENEMIES.filter(e => sharesName(e, enemy));
+    const stages = enemy.placedIn.filter(stage => kin.every(e => e.placedIn.includes(stage)));
+    return { any: [...stages.map(stage => clearedStage(stage, enemy.form)), flag(SU_EGGMANLAND_FLAGS.boss)] };
+}
 
 /*
  * A boss is named once the game sets its clear flag: no flag says a boss was reached, and who is
@@ -98,7 +119,11 @@ export const bossReach = (b: SuBoss): Condition => flag(bossFlag(b.stage));
 /* the disc's pictures (icons.ts) beside the entries they show: Sonic's and the Werehog's heads,
  * as the World Map's panel draws them by day and by night, and a medal by the entry that tells
  * of them */
-const PERSON_PICTURES: ReadonlyMap<string, string> = new Map([['sonic', SU_ICONS.sonic]]);
+const PERSON_PICTURES: ReadonlyMap<string, string> = new Map([
+    ['sonic', SU_ICONS.sonic],
+    /* stills of their models; Chip's is only in the story's scenes (README, Limitations) */
+    ...['eggman', 'tails', 'professor-pickle', 'professor-pickles-assistant', 'amy'].map((id): [string, string] => [id, suPersonPicture(id)]),
+]);
 const HOW_TO_PICTURES: ReadonlyMap<string, string> = new Map([
     ['sonic', SU_ICONS.sonic],
     ['werehog', SU_ICONS.werehog],
@@ -107,7 +132,7 @@ const HOW_TO_PICTURES: ReadonlyMap<string, string> = new Map([
 
 function pictureOf(pictures: ReadonlyMap<string, string>, id: string): { icon?: string } {
     const icon = pictures.get(id);
-    /* most entries have no picture of their own on the disc's HUD */
+    /* an entry with no picture of its own */
     return icon === undefined ? {} : { icon };
 }
 
@@ -132,10 +157,11 @@ export function manualSections(): ReferenceSection[] {
     const enemies: ReferenceEntry[] = SU_ENEMIES.map(e => ({
         id: `enemy_${e.id}`,
         title: e.title,
+        icon: suEnemyPicture(e.id),
         summary: e.summary,
         where: e.where,
         ...(e.notes ? { notes: [...e.notes] } : {}),
-        ...withReveal(SU_ENEMIES_REACH),
+        revealWhen: enemyReach(e),
     }));
     return [
         {
@@ -157,12 +183,12 @@ export function manualSections(): ReferenceSection[] {
                 ...(h.notes ? { notes: [...h.notes] } : {}),
             })),
         },
-        { id: 'enemies', title: 'Enemies', intro: 'Named once you reach the last battle, as the game keeps no record of the enemies you meet.', entries: enemies },
+        { id: 'enemies', title: 'Enemies', intro: 'Each is named after you clear a stage it appears in, though a few wait for a later one. The game keeps no record of the enemies you meet.', entries: enemies },
         {
             id: 'bosses',
             title: 'Bosses',
             intro: 'Each is named once you have beaten it, as the game keeps no record of reaching one.',
-            entries: SU_BOSSES.map(b => ({ id: `boss_${b.id}`, title: b.title, summary: b.summary, where: bossWhere(b), revealWhen: bossReach(b) })),
+            entries: SU_BOSSES.map(b => ({ id: `boss_${b.id}`, title: b.title, icon: suBossPicture(b.id), summary: b.summary, where: bossWhere(b), revealWhen: bossReach(b) })),
         },
     ];
 }

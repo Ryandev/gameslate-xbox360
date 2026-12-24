@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import { iconUse, isPinCollected, packToData, type GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
+import { SU_ICONS } from './icons.js';
 import { describeState, suPack } from './pack.js';
 import { SU_STAGES_SEEN } from './places.js';
 
@@ -204,7 +205,9 @@ describe('suPack', () => {
     });
 
     it('SU-26: Ref draws Sonic\'s head by Sonic, the Werehog\'s by the night\'s moves, a Sun Medal by the medals\' entry', () => {
-        expect(iconUse(packToData(suPack)).referenceEntries).toEqual({
+        /* the stills of people, enemies and bosses are SU-36's (manual.test.ts) */
+        const hud = new Set<string>(Object.values(SU_ICONS));
+        expect(Object.fromEntries(Object.entries(iconUse(packToData(suPack)).referenceEntries).filter(([, icon]) => hud.has(icon)))).toEqual({
             'people/person_sonic': 'su_sonic',
             'how_to_play/how_sonic': 'su_sonic',
             'how_to_play/how_werehog': 'su_werehog',

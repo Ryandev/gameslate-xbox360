@@ -1,7 +1,8 @@
 /*
  * What the cog's extraction job builds from the player's own Sonic Unleashed disc image: the World
  * Map panel's pictures (tools/hud-icons.ts), a map of each town (tools/town-maps.ts) and of each
- * act, by day and by night, the disc holds (tools/stage-maps.ts).
+ * act, by day and by night, the disc holds (tools/stage-maps.ts), then Ref's pictures of the
+ * people, enemies and bosses (tools/ref-pictures.ts), last: the maps are what a player waits for.
  */
 import type { AssetList, AssetOutput, InputFile } from '@gameslate/sdk';
 import type { AssetExtractor } from '@gameslate/sdk/plugin';
@@ -9,12 +10,21 @@ import { SU_DAY_ACTS, SU_NIGHT_ACTS, SU_TOWNS, type SuPlace } from '../places.js
 import { SU_DISC_BUILD } from '../source.js';
 import { discBuildId, findSuDisc, type SuDisc } from './disc.js';
 import { buildHudIcons } from './hud-icons.js';
+import { SU_BOSS_STILLS, SU_ENEMY_STILLS, SU_PERSON_STILLS, buildStills, type SuStill } from './ref-pictures.js';
 import { buildActMap, hasActArchive } from './stage-maps.js';
 import { buildTownMap } from './town-maps.js';
 
 const MAP_PREFIX = 'map.';
 export const ICONS_ASSET = 'icons';
 const ICONS_LABEL = 'Pictures: Sonic, the Werehog, rings and medals';
+
+/* the labels name nobody: the build's list is no place to learn who the bosses are */
+export const SU_STILL_ASSETS: ReadonlyArray<{ readonly id: string; readonly label: string; readonly stills: readonly SuStill[] }> = [
+    { id: 'ref.people', label: 'Pictures for Ref: characters', stills: SU_PERSON_STILLS },
+    { id: 'ref.enemies', label: 'Pictures for Ref: enemies', stills: SU_ENEMY_STILLS },
+    /* one at a time: a boss's archives are the disc's largest, about a minute's unpacking each */
+    ...SU_BOSS_STILLS.map((still, i) => ({ id: `ref.boss-${i + 1}`, label: `Picture for Ref: boss ${i + 1} of ${SU_BOSS_STILLS.length}`, stills: [still] })),
+];
 
 /** A map the disc can build: a town's, or an act's (by day or by night) whose archive it holds. */
 interface MapSource {
@@ -61,6 +71,7 @@ export function suExtractor(): AssetExtractor {
                 assets: [
                     { id: ICONS_ASSET, label: ICONS_LABEL },
                     ...mapSources(found.disc).map(m => ({ id: `${MAP_PREFIX}${m.place.id}`, label: `Map: ${m.place.name}` })),
+                    ...SU_STILL_ASSETS.map(({ id, label }) => ({ id, label })),
                 ],
                 notes: [],
             };
@@ -69,6 +80,8 @@ export function suExtractor(): AssetExtractor {
             const found = discOf(inputs);
             if ('problem' in found) throw new Error(found.problem);
             if (id === ICONS_ASSET) return buildHudIcons(found.disc);
+            const pictures = SU_STILL_ASSETS.find(a => a.id === id);
+            if (pictures) return buildStills(found.disc, pictures.stills);
             const source = mapSources(found.disc).find(m => `${MAP_PREFIX}${m.place.id}` === id);
             if (!source) throw new Error(`no asset ${id}`);
             const map = source.build(found.disc);

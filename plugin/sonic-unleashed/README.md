@@ -105,6 +105,19 @@ the first turn of `mat_comon_002.dds`, at the cells the playscreen's and World M
 own edge (a picture running past it) fails the build. Run on the player's disc on the PC
 (2026-12-22) in about 60 ms (SU-25, SU-26).
 
+After the maps, the cog builds Ref's pictures of the people, the enemies and the bosses (SU-36):
+"Pictures for Ref: characters", "Pictures for Ref: enemies" and "Picture for Ref: boss 1 of 7" and
+on (these labels name nobody; the error of one that fails names its files). The disc holds no picture of them (its loose textures are
+hints, items and loading screens), so each is a still of the character's own model
+(`tools/ref-pictures.ts`): the model and its materials (`tools/model.ts`) stood as its own waiting
+animation begins (`tools/pose.ts`), or, where it has none that fits, in another body's turns, seen
+from in front and to one side, lit from above, with nothing behind it (`tools/still.ts`), up to
+412 x 284 pixels. The layouts of the engine's models and materials, and of Havok's skeletons, were
+read off the disc's own files; how Havok packs an animation is the format's, checked against those
+files. No tool's code is used. In the plugin's
+sandbox on the dev machine the characters took two to four minutes, the enemies up to two and
+each boss about one, nearly all of it unpacking archives.
+
 Decomp search (2026-12-14): no decompilation of Sonic Unleashed exists; hedge-dev/UnleashedRecomp
 is a static recompilation (GPL-3.0, for the title update's executable: no code is taken from it,
 only the stage archives' names its installer lists, which are ids) and hedge-dev/SWA its headers
@@ -235,8 +248,15 @@ start), The Story So Far (one part per country in the story's order, then Eggman
 battle), Characters, How to Play, Enemies and Bosses. Each part of the story, and each person first met
 there, waits for the game's own flag: Apotos from the start, each other country once it opens on
 the globe, Eggmanland once it opens, the last battle once Eggmanland's boss is cleared. The
-enemies wait for the last battle (below spoiler level 3): the game keeps no record of meeting
-one, and only the Wii version's guides say where each first appears. Bosses names each
+game keeps no record of the enemies met, so below spoiler level 3 each is named once a stage that
+places it is cleared (SU-37): a country's first act by night (by day for the Interceptor), or
+Eggmanland's stage, by the stage's clear flag, as the disc's own set files place them
+(`manual-text.ts`; `enemies.disc.test.ts` checks the table against the disc). The last battle
+names them all. Deep Nightmare and Nightmare share a word, and Dark Bat Sniper and Dark Bat, so each
+pair is named together, once a stage that places both is cleared. The enemies are this disc's own:
+it has a Cure, a Power, a Fright, a Fire and a Lightning Master, and not the Wii version's plain Dark
+Master. Beside each enemy, boss and person is its picture (SU-36), drawn only where its name is.
+Bosses names each
 country's boss and Eggmanland's, with its country and whether Sonic (by day) or the Werehog (by
 night) fights it, once the game's clear flag for that boss is set (SU-22): no flag says a boss
 was reached, so below spoiler level 3 it is a "?" until it's beaten, which the Reveal button
@@ -257,7 +277,7 @@ guides where the versions share it.
 |---|---|---|
 | Place | the location, all tabs | read live ("Title", "World Map", "Spagonia", "Rooftop Run (Spagonia)", "Cool Edge, night act 3 (Holoska)", "Apotos Entrance", "A boss"; a stage name the table lacks shows as "A town or stage not named yet"); Spagonia's town, Rooftop Run's first acts, Holoska's town by night, Apotos's by day, Chun-nan's by night, Shamar's by day and night and Mazuri's by day seen on screen, the rest (untested) |
 | Day or night | the location's variant | read live where the stage name says (not a boss's or Eggmanland's) |
-| The manual | Ref: Backstory, The Story So Far, Characters, How to Play, Enemies, Bosses | written text (SU-18 to SU-22); each country's part and people wait for the country's open flag (read live, as Missions' headings do), the last battle and the enemies for Eggmanland's boss clear flag, each boss for its own clear flag (the flags Missions' "<country>'s boss" ticks by) |
+| The manual | Ref: Backstory, The Story So Far, Characters, How to Play, Enemies, Bosses | written text (SU-18 to SU-22); each country's part and people wait for the country's open flag (read live, as Missions' headings do), the last battle for Eggmanland's boss clear flag, each enemy for the clear flag of a stage that places it (SU-37), each boss for its own clear flag (the flags Missions' "<country>'s boss" ticks by) |
 | Chat chips | Chat | offered by place and form (SU-11); the prompts ask the AI, nothing is read for them |
 | Lives, rings held | the Save counters, in a town | read live |
 | Lives | the Save counters, in an action stage | read live |
@@ -329,7 +349,9 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 - **Pictures need the cog's build (untested in the app):** Items' counters, the tab bar and Ref
   draw the World Map panel's pictures once the cog's "Pictures: Sonic, the Werehog, rings and
   medals" is built from the disc, and words until then. They were cut from the player's disc and
-  matched the World Map's screen, but no one has looked at them in the app on the PC yet.
+  matched the World Map's screen, but no one has looked at them in the app on the PC yet. So do
+  the pictures of Ref's characters, enemies and bosses, built after the maps from the disc's
+  models; each was looked at, beside its entry in the app too, on the dev machine only.
 - **This stage's rings, score and time (untested past Rooftop Run):** they matched the HUD in its
   first day and night acts only; the other acts read the same objects. A trick's points weren't
   seen added by day (no run did a trick).
@@ -351,11 +373,14 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   buttons), Quick Step (LB and RB), the Werehog's dash (RT, or either trigger), straight attacks
   (Y), guard (LB) and Unleashed Mode (RB), each named alike by the two Xbox 360 sources only (the
   manual's scan can't be read there); Pass Time on the World Map (X in StrategyWiki alone); the
-  pause menu (Start in the two Xbox 360 sources alone). Ref's pictures are only the World Map
-  panel's: Sonic's and the Werehog's heads and the Sun Medal, by Sonic and How to Play; no other
-  person, enemy or boss has one (the disc's models aren't drawn by the asset build).
-- **Not shown:** in Ref, an enemy's tip and the country it first appears in (only the Wii version's
-  GameFAQs guides give them, and that version's stages differ); the order of the story's middle
+  pause menu (Start in the two Xbox 360 sources alone). In Ref, Chip has no picture (none of the
+  archives looked in holds his model), and Sonic's is his head from the World Map's panel. A still
+  isn't the game's own light: metal reflects nothing, glows are left out, and the Masters and the
+  Titan are drawn without what they carry.
+- **Not shown:** in Ref, an enemy's tip (only the Wii version's GameFAQs guides give them, and
+  that version's stages differ), the stages it's in, and the kinds with no entry: the Red ones
+  (Dark Fright, Killer Bee and Rex), the Evil Flower, and by day every robot but the Interceptor; an
+  enemy met only in a later act or in a stage not yet cleared, below spoiler level 3; the order of the story's middle
   countries beyond what the Missions show (the sources disagree on Mazuri against Spagonia and
   Holoska against Chun-nan, so no part says which came before); what the medals open in this
   version (the sources disagree); a person's first meeting where fewer than three sources place
@@ -374,7 +399,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   reaches (the far streets round Skyscraper Scamper). In Arid Sands', Dragon Road's and Skyscraper Scamper's
   first night acts the guide path runs on past the goal ring, as the disc draws it. Empire City's and
   Adabat's medal counts. Townsfolk, shops and the Gaia Gates on the map. Pictures: the counters
-  and Ref draw only the World Map panel's five (Builds & Asset Extraction); Progress's countries
+  draw only the World Map panel's five (Builds & Asset Extraction); Progress's countries
   and towns have none, and the lives show Sonic's head by night too, where the World Map's
   panel draws the Werehog's (a counter takes one picture).
 - **Can be wrong:** the title's Continue menu (the few seconds before the World Map) shows as
@@ -540,6 +565,18 @@ attached to xenia-canary/game-compatibility#130 (kept in the scratchpad, never c
   pictures matched the World Map's panel in runs su7-shamar-day (by day: Sonic's head, the ring,
   the Sun and Moon Medals) and su5-night (by night: the Werehog's head); every cell drew clear of
   its edges. `tools/dds.test.ts` and `tools/hud-icons.test.ts` use hand-made textures.
+- **Ref's pictures and the enemies' stages (2026-12-24, files of the player's disc, scratchpad
+  only):** every picture was drawn from the disc's own archives and looked at beside its entry: the
+  models stand whole, in their own colours, in the pose their animation begins with. Which model is
+  which enemy is the archive's and the model's own names (Spooky is the Dark Fright, Reckless the
+  Little Rex, Float the bats, the big chaser the Interceptor, whose two arms and laser the guides
+  describe). A stage's set files place an enemy by its own object or by a hole it climbs out of,
+  which holds the enemy's number; the numbers' order was read from the game's executable, and it
+  agrees with the enemies placed by name. An act's areas after its first start switched off in its
+  stage file and come on along the course, so they count; a mission's and a harder mode's files
+  don't. `enemies.disc.test.ts` checks the stages against a disc image, and that every picture
+  draws; that each picture is the right character was checked by eye alone. The other tests use
+  hand-made files.
 - **The day acts' maps (2026-12-22, the player's disc on the PC, scratchpad only):** of the 46
   day act stage names, 20 have their archive on the disc (the rest are the Adventure Packs'). In
   every one, the path files' knots placed with their nodes' rotation read as x y z w lie nearer

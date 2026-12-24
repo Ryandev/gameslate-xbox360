@@ -38,7 +38,7 @@ const HEADER = 64;
 const SECTION = 48;
 
 /** Words written one after another, each a number, a float or a pointer filled in later. */
-class Data {
+export class Data {
     readonly bytes = new DataView(new ArrayBuffer(1 << 18));
     end = 0;
     /** pointers to an array's elements or a text, and those to an object: a table each */
@@ -52,6 +52,11 @@ class Data {
         return at;
     }
     u32(at: number, value: number) { this.bytes.setUint32(at, value); }
+    text(from: number, value: string) {
+        const at = this.make(value.length + 1);
+        [...value].forEach((c, i) => this.bytes.setUint8(at + i, c.charCodeAt(0)));
+        this.pointers.push([from, at]);
+    }
     vector(at: number, [x, y, z]: Xyz) { [x, y, z].forEach((v, i) => this.bytes.setFloat32(at + i * 4, v)); }
     /** An array: its pointer, its count and its elements' place. */
     array(at: number, count: number, stride: number): number {
@@ -145,9 +150,7 @@ export function hkxFile(bodies: readonly FakeBody[], version = 'Havok-5.5.0-r1')
         const at = d.make(0x200, 'hkpRigidBody');
         d.links.push([at + 0x10, writeShape(d, body)]);
         if (body.name) {
-            const name = d.make(body.name.length + 1);
-            [...body.name].forEach((c, i) => d.bytes.setUint8(name + i, c.charCodeAt(0)));
-            d.pointers.push([at + 0x70, name]);
+            d.text(at + 0x70, body.name);
         }
         /* another property first, as the disc's have several */
         const properties = d.array(at + 0x74, body.material === undefined ? 1 : 2, 16);
@@ -160,6 +163,11 @@ export function hkxFile(bodies: readonly FakeBody[], version = 'Havok-5.5.0-r1')
         (body.axes ?? UPRIGHT).forEach((axis, i) => d.vector(at + 0xe0 + i * 16, axis));
         d.vector(at + 0x110, body.at ?? [0, 0, 0]);
     }
+    return packed(d, version);
+}
+
+/** The file round what was written: its header, its sections and their tables. */
+export function packed(d: Data, version = 'Havok-5.5.0-r1'): Uint8Array {
     const names = [...new Set(d.objects.map(o => o[1]))];
     const text = names.map(n => `${n}\0`).join('');
     const nameAt = (n: string) => text.indexOf(`${n}\0`);

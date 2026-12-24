@@ -9,7 +9,7 @@
  */
 import type { AssetOutput } from '@gameslate/sdk';
 import { SU_ICONS, type SuIcon } from '../icons.js';
-import { type Rgba, readDxt5Dds } from './dds.js';
+import { type Rgba, readDds } from './dds.js';
 import { type SuDisc, readSplitArchive } from './disc.js';
 
 export const HUD_ARCHIVE = 'SystemCommonCore';
@@ -80,7 +80,7 @@ export function buildHudIcons(disc: SuDisc): AssetOutput[] {
         if (known) return known;
         const bytes = files.get(name);
         if (!bytes) throw new Error(`no ${name} in ${HUD_ARCHIVE}.ar`);
-        const decoded = readDxt5Dds(bytes, name);
+        const decoded = readDds(bytes, name);
         textures.set(name, decoded);
         return decoded;
     };

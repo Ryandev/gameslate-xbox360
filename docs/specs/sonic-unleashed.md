@@ -89,7 +89,7 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
   drawn as the spoiler level says (a "?" at level 2, nothing at level 1) until then, and held back
   while the flags aren't read.
 - **SU-20** Characters names each person once the part they're first met in is reached, and
-  Enemies names the enemies once the last battle is (the game keeps no record of meeting one);
+  Enemies names each enemy as SU-37 says;
   no boss is named outside its own Bosses entry (as Missions says "<country>'s boss"), and no
   story twist is told before its part.
 - **SU-21** How to Play gives the Xbox 360's buttons by day (Sonic) and by night (the Werehog),
@@ -166,3 +166,14 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
   under the ground, and the gold path, the lanes, dots and pins over it. A device that can't shade
   shows SU-33's drawing over that same outline. (the maintainer, 2026-12-23, core #291, seen on Sonic Adventure: "massively
   cleaner")
+- **SU-36** Ref draws a picture beside every enemy, every boss, and Eggman, Tails, Professor Pickle,
+  his assistant and Amy: a still of the character's own model in its own colours, standing as its
+  animation does, on a clear background, built on the player's PC from their own disc by the cog
+  (nothing derived from the game is committed). The maps are built before them, and the build's
+  labels name no enemy or boss. A picture shows only where its entry's name does. (the maintainer,
+  2026-12-24: "no enemy graphics under refs or bossess")
+- **SU-37** Below spoiler level 3 Enemies names an enemy once a stage that places it, by the disc's
+  own set files, is cleared: a country's first act by night, or by day for one Sonic fights, or
+  Eggmanland's stage. The last battle names them all. Where one's name holds another's (Deep
+  Nightmare, Nightmare), both are named once a stage that places both is cleared. (the lead's brief,
+  2026-12-24: "an enemy placed in a stage the player has cleared has certainly been met")
