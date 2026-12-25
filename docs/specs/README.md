@@ -28,3 +28,4 @@ particular to these games is here.
 | File | Ids |
 |---|---|
 | `sonic-unleashed.md` | SU |
+| `pads.md` | PAD |

@@ -1,3 +1,5 @@
+import type { PadId, ReferenceRow } from '@gameslate/sdk';
+
 /*
  * The Ref manual's text (manual.ts wires when each entry shows), in our own words from the
  * sources the commit names; `gameslate-plugin overlap` finds no run of 6 or more words shared with
@@ -67,8 +69,10 @@ export interface SuBoss {
 export interface SuHowTo {
     readonly id: string;
     readonly title: string;
+    /** a form with moves of its own: its own drawing of the pad */
+    readonly pad?: PadId;
     readonly summary?: string;
-    readonly rows?: ReadonlyArray<{ readonly label: string; readonly detail: string }>;
+    readonly rows?: readonly ReferenceRow[];
     readonly notes?: readonly string[];
 }
 
@@ -409,33 +413,39 @@ export const SU_HOW_TO_PLAY: readonly SuHowTo[] = [
     {
         id: 'sonic',
         title: 'By day: Sonic',
+        pad: 'xbox',
         summary: 'Fast stages: run, boost and chain attacks, with rings as your health.',
         rows: [
-            { label: 'Run', detail: 'Left stick' },
-            { label: 'Turn the camera', detail: 'Right stick' },
-            { label: 'Jump', detail: 'A' },
-            { label: 'Wall jump', detail: 'A, running at a wall' },
-            { label: 'Sonic Boost', detail: 'X' },
-            { label: 'Homing attack', detail: 'X, in the air' },
-            { label: 'Crouch, or slide on the run', detail: 'B' },
-            { label: 'Foot sweep', detail: 'B, pressed again and again' },
-            { label: 'Stomp', detail: 'B, in the air' },
-            { label: 'Drift', detail: 'Hold B while steering left or right' },
+            { label: 'Run', detail: 'Left stick', buttons: ['L3'] },
+            { label: 'Turn the camera', detail: 'Right stick', buttons: ['R3'] },
+            { label: 'Jump', detail: 'A', buttons: ['A'] },
+            { label: 'Wall jump', detail: 'A, running at a wall', buttons: ['A'], when: ['running'] },
+            { label: 'Sonic Boost', detail: 'X', buttons: ['X'] },
+            { label: 'Homing attack', detail: 'X, in the air', buttons: ['X'], when: ['in the air'] },
+            { label: 'Crouch', detail: 'B', buttons: ['B'] },
+            { label: 'Slide', detail: 'B, on the run', buttons: ['B'], when: ['running'] },
+            { label: 'Foot sweep', detail: 'B, pressed again and again', buttons: ['B'], when: ['tapped fast'] },
+            { label: 'Stomp', detail: 'B, in the air', buttons: ['B'], when: ['in the air'] },
+            { label: 'Drift', detail: 'Hold B while steering left or right', buttons: ['B'], when: ['held', 'with a direction'] },
         ],
     },
     {
         id: 'werehog',
         title: 'By night: the Werehog',
+        pad: 'xbox',
         summary: 'Slow brawling: fight Dark Gaia’s creatures and climb with stretching arms.',
         rows: [
-            { label: 'Walk', detail: 'Left stick' },
-            { label: 'Turn the camera', detail: 'Right stick' },
-            { label: 'Jump, and again in the air', detail: 'A' },
-            { label: 'Grab a ledge, pole or enemy', detail: 'B' },
-            { label: 'Circular attacks', detail: 'X' },
+            { label: 'Walk', detail: 'Left stick', buttons: ['L3'] },
+            { label: 'Turn the camera', detail: 'Right stick', buttons: ['R3'] },
+            { label: 'Jump', detail: 'A', buttons: ['A'] },
+            { label: 'Jump again', detail: 'A, in the air', buttons: ['A'], when: ['in the air'] },
+            { label: 'Grab a ledge, pole or enemy', detail: 'B', buttons: ['B'], when: ['at the right spot'], short: 'Grab' },
+            { label: 'Circular attacks', detail: 'X', buttons: ['X'] },
         ],
     },
-    { id: 'menus', title: 'Menus', rows: [{ label: 'Choose', detail: 'A' }] },
+    { id: 'menus', title: 'Menus', rows: [
+            { label: 'Choose', detail: 'A', buttons: ['A'], when: ['in a menu'] },
+        ] },
     {
         id: 'day-and-night',
         title: 'Day, night and medals',

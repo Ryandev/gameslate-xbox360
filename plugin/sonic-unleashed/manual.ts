@@ -174,9 +174,11 @@ export function manualSections(): ReferenceSection[] {
         {
             id: 'how_to_play',
             title: 'How to Play',
+            pad: 'xbox',
             entries: SU_HOW_TO_PLAY.map(h => ({
                 id: `how_${h.id}`,
                 title: h.title,
+                ...(h.pad ? { pad: h.pad } : {}),
                 ...pictureOf(HOW_TO_PICTURES, h.id),
                 ...(h.summary ? { summary: h.summary } : {}),
                 ...(h.rows ? { rows: h.rows.map(r => ({ ...r })) } : {}),
