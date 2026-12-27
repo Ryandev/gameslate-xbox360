@@ -1,11 +1,19 @@
 import { isValidAssetOutput } from '@gameslate/sdk';
 import { floorBody, hkxFile } from '../fixtures/fake-havok.js';
-import { describe, expect, it } from 'vitest';
+import fs from 'node:fs';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { kernelFrom } from '../../../tools/kernel/native.js';
+import { MODULE } from '../../../tools/kernel/build.js';
+import { useKernel } from './drawn/engine.js';
 import { actStageXml, arArchive, dxt5Picture, navMeshXml, pathXml, setXml, sparseFile, stageXml, xdvdfsImage, xexHeader } from '../fixtures/fake-disc.js';
 import { SU_DAY_ACTS, SU_TOWNS } from '../places.js';
 import { SU_ICONS } from '../icons.js';
 import { SU_BOSSES, SU_ENEMIES } from '../manual-text.js';
 import { ICONS_ASSET, SU_STILL_ASSETS, suExtractor } from './assets.js';
+
+/* what the core's sandbox gives the extractor */
+beforeAll(() => useKernel(kernelFrom(fs.readFileSync(MODULE))));
+afterAll(() => useKernel(undefined));
 
 /* the acts' ground: one floor */
 const GROUND = hkxFile([floorBody(0, 10, 0, 10, 0, 1)]);
@@ -78,6 +86,12 @@ describe('the extractor', { timeout: DRAWING_TIMEOUT_MS }, () => {
         const labels = SU_STILL_ASSETS.map(a => a.label).join('\n');
         for (const { title } of [...SU_BOSSES, ...SU_ENEMIES]) expect(labels).not.toContain(title);
         for (const { id, stills } of SU_STILL_ASSETS) for (const { icon } of stills) if (icon.startsWith('su_boss')) expect(id).toMatch(/^ref\.boss-\d$/);
+    });
+
+    it('SU-39: makes a map, Outline and picture, one asset, which says whose place it is so that one is built first', () => {
+        const maps = suExtractor().listAssets([disc()], 'folder').assets.filter(a => a.id.startsWith('map.'));
+        expect(maps.length).toBeGreaterThan(SU_TOWNS.length);
+        for (const m of maps) expect(m.locations).toEqual([m.id.replace('map.', '')]);
     });
 
     it("SU-23: builds a day act's floorplan and its location, under the act's place id, and no act the disc lacks", () => {

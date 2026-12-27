@@ -193,6 +193,39 @@ ground rises and falls by tens round them, and 30 in a town, which is all but fl
 are drawn: the collision doesn't say which the game shows and which stop the player unseen. Maps
 built before this must be rebuilt from the cog.
 
+**Drawn from the game's own ground** (SU-38, untested in play). Every town, by day and by night, and
+every act but two also has a picture for the app's Render, in the Outline's own frame: the stage's own
+terrain models from straight above (`tools/drawn/`), with their own pictures, two of them blended
+where the game blends them, times the light the game has baked on them, and one light curve for the
+whole map. The ground is the Outline's: a roof, a bridge or a tree over it is cut away at 2.5 of the
+game's units, unless there's nothing else to show there (then it's drawn darker), and a thing no bigger than 6 units
+any way (a barrel, a lamp post, a bush) is drawn whole. The picture goes on for a few steps past the
+Outline's edge, dimmer, and no further (SU-40). Water is mostly one calm blue: from straight above,
+the game's own surface is a mirror for its sky, near white by day. In Rooftop Run's first act by
+night three models are houses the game shows only from afar, standing over the real ones; nothing
+read in the disc's lists marks them, so any model with "lod" in its name is left out. What the
+terrain doesn't draw is plain grey: a floor an object places, or one the game never shows. Windmill
+Isle's and Jungle Joyride's third day acts are bare that way over half their ground, and keep
+the Outline alone. A long act is narrow on one picture (at most 4096 pixels a side), so its road is
+soft when zoomed in.
+
+The Outline and the picture come from one asset and one read of the stage, and the player's own
+place is built first. In Hybrid the app draws the guide path strongest, with the lanes and dots
+fainter (SU-41); a town's Outline has no line but its edge, so a town has no Hybrid.
+
+**The painter's module** (`plugin/wasm/painter.wasm`, SU-42). Painting, unpacking the disc's
+archives and filling the Outline's grid are loops over tens of millions of numbers, too slow in the core's
+sandbox as JavaScript, so they're a WebAssembly module the core runs beside it. It reaches nothing
+but its own memory: no file, no clock, no network. Its source is `tools/kernel/`, plain TypeScript over whole
+numbers and decimals, turned into the module by this repo's own small compiler
+(`tools/kernel/compile.ts`, which uses the `typescript` package to read it).
+
+- After a change to `tools/kernel/`: `node tools/kernel/build.ts`, and commit the module with it.
+- `tools/kernel/kernel.test.ts` compiles the source again and fails unless the checked-in module is
+  the same, byte for byte, so what ships is what can be read.
+- The same source also runs as plain JavaScript, and the tests hold the two to the same bytes; the
+  Outline's grid is held to `tools/ground.ts`'s own loops, and the unpacking to `tools/xmem.ts`.
+
 ## Vitals, Inventory, Missions & Reference
 
 Read live: where the game is (loading, the title, the World Map, or a town or stage), the place
@@ -289,6 +322,7 @@ guides where the versions share it.
 | Player arrow in an act | the Map, in a day act ("By day", Sonic) or a night act ("By night", the Werehog), once its map is built: the arrow at the act's start, then following the course as the player runs | read live (SU-28): the chain read each act's start and moved along its course in Rooftop Run's first acts (runs suarrow-r2 to r5); no run has looked at the arrow on the Map (untested) |
 | Night act map | the Map, in a night act, after the cog's "Map: Rooftop Run by night (Spagonia)" (and the other night acts) is built from the disc: the course in gold and grey, grey dots for the act's objects, the pins "Start", "Goal ring", "Sun Medal 1", "Moon Medal 1" on "By night"; Map Options hide each kind of pin (the dots stay) | built on the PC (SU-27): all 12 night acts on the disc built and their course, objects, start, goal and medals drawn (scratchpad only); no run has opened one on the Map (untested) |
 | Day act map | the Map, in a day act, after the cog's "Map: Rooftop Run (Spagonia)" (and the other day acts) is built from the disc: the course in gold and grey, the pins "Start", "Goal ring", "Sun Medal 1", "Moon Medal 1"; Map Options hide each kind ("Start", "Goal ring") | built on the PC (SU-23): all 20 day acts on the disc built and their course, start, goal and medals drawn (scratchpad only); no run has opened one on the Map (untested) |
+| Drawn map | the Map's Render, in every town by day and by night and every act but Windmill Isle's and Jungle Joyride's third by day, after the cog's "Map: Spagonia" (and the others) is built from the disc | built on the dev machine from the disc's files (SU-38) and looked at there; not opened on the PC or beside the game (untested in play) |
 | Eggmanland's clears | Missions, under "Eggmanland": "Eggmanland", "Eggmanland's boss", "Tornado Defense, part 2" | read live (SU-17): the positions are the disc's flag list's clear flags for Eggmanland's day act, night act and boss and for the second Tornado Defense (`flags.disc.test.ts`); the saves only show all four set together (near-end, finished, the list showing all three cleared) or all unset (the three saves without Eggmanland), so which flag is which comes from the names, and the stage counting as cleared only with both its day and night flags is the pack's choice, no save having one without the other (untested in play) |
 | Stage clears | Missions, under each country ("Spagonia": "Rooftop Run by day", "Rooftop Run by night", "Spagonia's boss", "Tornado Defense, part 1") | read live (SU-12); matched the Select stage lists on two saves (untested in play) |
 | Countries open, towns visited | Inventory, Progress: "Countries open", "Towns visited", each opening its list | read live (SU-13), counted from the flags; matched the globe on two saves (untested in play) |
@@ -337,6 +371,9 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   nothing past it; none has reached water, a roof or a bridge the map draws. The player's arrow is read in every
   act by the towns' chain, checked against the screen in Rooftop Run's first day and night acts and at the
   start of Windmill Isle's first only.
+- **Drawn maps (untested in play):** the pictures were built from the disc and looked at on the dev
+  machine, not beside the game. A boulder or a tree too big to be drawn whole is cut open at head
+  height, showing the shaded ground under it.
 - **The other three towns' maps (untested):** all eight are built the same way, but Empire City's
   and Adabat's haven't been entered in a run, and Mazuri's was entered without checking its map; the player's place is read in every
   town by the same chain (walked in Spagonia and Holoska, moved onto a medal in Apotos, Chun-nan

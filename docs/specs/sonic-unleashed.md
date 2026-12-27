@@ -177,3 +177,24 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
   Eggmanland's stage. The last battle names them all. Where one's name holds another's (Deep
   Nightmare, Nightmare), both are named once a stage that places both is cleared. (the lead's brief,
   2026-12-24: "an enemy placed in a stage the player has cleared has certainly been met")
+- **SU-38** Every town, by day and by night, and every act has a picture beside its Outline, for the
+  app's Render: the ground painted with the stage's own terrain from straight above, as the game
+  lights it, one light curve a map, in the Outline's own frame, with no line painted in. A roof or a
+  tree is cut away over ground that shows under it, a small thing (a barrel, a lamp post) is drawn to
+  its top, and water stays blue and calm, however white the game's own surface is. A map the disc's
+  terrain fills under half of keeps its Outline alone. Built on the player's PC from their own disc by
+  the cog; nothing derived from the game is committed. (the maintainer: the map is what sells
+  GameSlate; the lead's brief, 2026-12-25)
+- **SU-39** A map's Outline and its picture come from one asset and one read of its stage, the place
+  the player is at first, and the Outline is the one SU-33 and SU-34 give whichever way its loops are
+  run. (the lead's brief, 2026-12-25: "one read of the stage for outline and picture")
+- **SU-40** A picture shows no place the Outline doesn't: past its ground and water it goes on for a
+  few steps at most, dimmer, so nothing the Outline leaves out is given away. (the lead's brief,
+  2026-12-25: "no picture past its outline's ground, so nothing hidden shows")
+- **SU-41** The lines the app adds over a picture (its Hybrid) are the Outline's own: the guide path at
+  full strength, and the lanes and an act's dots fainter by opacity, not by a dimmer colour, so the
+  route still stands out where the app draws every line in one ink. (the lead's brief, 2026-12-25)
+- **SU-42** The painter's module is the one its source in the repo compiles to, byte for byte, and
+  reads only what the disc's file holds: a picture of a size that can't be, a piece past its file's
+  end or an archive that ends early stops that map's build, and never writes outside its own room. (the
+  lead's brief, 2026-12-25)

@@ -91,9 +91,15 @@ export function findSuDisc(image: InputFile): SuDisc | undefined {
 /* .ar: a 16-byte header, then entries of (size, data size, data offset, 8 bytes, name) */
 const AR_ENTRY_NAME_AT = 0x14;
 
+let unpack = xmemDecompress;
+/** Has the archives unpacked by something faster than xmem.ts: the painter's kernel (drawn/engine.ts), where it runs. */
+export function unpackWith(faster: (bytes: Uint8Array) => Uint8Array): void {
+    unpack = faster;
+}
+
 /** An .ar archive's files by name, decompressed first when it's XMemCompress. */
 export function readArchive(bytes: Uint8Array): Map<string, Uint8Array> {
-    const data = isXmemCompressed(bytes) ? xmemDecompress(bytes) : bytes;
+    const data = isXmemCompressed(bytes) ? unpack(bytes) : bytes;
     const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
     if (data.length < 16 || view.getUint32(0, true) !== 0) throw new Error('not an .ar archive');
     const files = new Map<string, Uint8Array>();

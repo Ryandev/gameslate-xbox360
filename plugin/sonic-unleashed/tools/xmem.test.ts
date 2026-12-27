@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { buildHuffman, isXmemCompressed, symbolOf, xmemDecompress } from './xmem.js';
+import { Engine } from './drawn/engine.js';
+import { buildKernel } from '../../../tools/kernel/build.js';
+import { kernelFrom } from '../../../tools/kernel/native.js';
+import { kernelAsSource } from '../../../tools/kernel/source.js';
 
 /* LZX's bit order: values written from the top bit down into 16-bit little-endian words */
 class BitWriter {
@@ -223,27 +227,36 @@ const ascii = (text: string) => [...text].map(c => c.charCodeAt(0));
 const MAIN = Array.from({ length: MAIN_SYMBOLS }, (_, s) => (s >= 128 && s < 138 ? 0 : 9));
 const LENGTH_TREE = Array.from({ length: 249 }, (_, s) => (s < 20 ? 8 : 0));
 
-describe('XMemCompress', () => {
+/* the same files through this repo's reader and through the kernel's, which says which check failed by number */
+const compiled = new Engine(kernelFrom(buildKernel()));
+const asSource = new Engine(kernelAsSource);
+const READERS: ReadonlyArray<readonly [string, (file: Uint8Array) => Uint8Array, boolean]> = [
+    ['in TypeScript', xmemDecompress, true],
+    ['in the kernel', file => compiled.unpacked(file), false],
+    ["in the kernel's source", file => asSource.unpacked(file), false],
+];
+
+describe.each(READERS)('XMemCompress %s', (_, decode, says) => {
     it('decodes a verbatim block of literals and a repeat match', () => {
         const text = [...'Stage'].map(c => c.charCodeAt(0));
         /* "Stage", then slot 0 (the last offset, 1) twice: "Stageee" */
         const file = xmemFile([{ data: verbatimFrame([...text, 256], 7), out: 7 }]);
         expect(isXmemCompressed(file)).toBe(true);
-        expect(new TextDecoder().decode(xmemDecompress(file))).toBe('Stageee');
+        expect(new TextDecoder().decode(decode(file))).toBe('Stageee');
     });
 
     it('decodes a stored block of odd length', () => {
         const payload = [...'odd'].map(c => c.charCodeAt(0));
-        expect(new TextDecoder().decode(xmemDecompress(xmemFile([{ data: storedFrame(payload), out: 3 }])))).toBe('odd');
+        expect(new TextDecoder().decode(decode(xmemFile([{ data: storedFrame(payload), out: 3 }])))).toBe('odd');
     });
 
     it('refuses what is not XMemCompress, and a block type LZX has none of', () => {
-        expect(() => xmemDecompress(new Uint8Array(0x40))).toThrow(/not XMemCompress/);
+        expect(() => decode(new Uint8Array(0x40))).toThrow(says ? /not XMemCompress/ : /kernel/);
         const w = new BitWriter();
         w.write(0, 1);
         w.write(5, 3);
         w.write(0, 24);
-        expect(() => xmemDecompress(xmemFile([{ data: w.bytes(), out: 1 }]))).toThrow(/block type 5/);
+        expect(() => decode(xmemFile([{ data: w.bytes(), out: 1 }]))).toThrow(says ? /block type 5/ : /kernel/);
     });
 
     it('builds canonical codes in symbol order within a length', () => {
@@ -278,7 +291,7 @@ describe('XMemCompress', () => {
         w.write(0, 1);
         writeBlockHeader(w, newStream(), b);
         writeTokens(w, b, tokens);
-        expect([...xmemDecompress(xmemFile([{ data: w.bytes(), out: want.length }]))]).toEqual(want);
+        expect([...decode(xmemFile([{ data: w.bytes(), out: want.length }]))]).toEqual(want);
     });
 
     it('decodes an aligned block after a verbatim one, its trees read as deltas from the last', () => {
@@ -302,7 +315,7 @@ describe('XMemCompress', () => {
         writeTokens(w, verbatim, first);
         writeBlockHeader(w, st, aligned);
         writeTokens(w, aligned, second);
-        expect([...xmemDecompress(xmemFile([{ data: w.bytes(), out: want.length }]))]).toEqual(want);
+        expect([...decode(xmemFile([{ data: w.bytes(), out: want.length }]))]).toEqual(want);
     });
 
     it('carries a block across frames, reads a frame with the plain prefix, and starts each XMem block afresh', () => {
@@ -330,7 +343,7 @@ describe('XMemCompress', () => {
             ],
             [{ data: w3.bytes(), out: again.length, sized: false }],
         ]);
-        expect(new TextDecoder().decode(xmemDecompress(file))).toBe('Stage.stgggxml');
+        expect(new TextDecoder().decode(decode(file))).toBe('Stage.stgggxml');
     });
 
     it('pads to the words of the bitstream, which a stored block cut at an odd byte by a frame starts at an odd byte', () => {
@@ -351,7 +364,7 @@ describe('XMemCompress', () => {
             { data: first, out: 3 },
             { data: second, out: 3 },
         ]);
-        expect(new TextDecoder().decode(xmemDecompress(file))).toBe('abcdef');
+        expect(new TextDecoder().decode(decode(file))).toBe('abcdef');
     });
 
     it('takes the 0x00 after the last frame as padding, as the disc ends its blocks, and refuses other trailing bytes', () => {
@@ -360,9 +373,9 @@ describe('XMemCompress', () => {
         const padded = new Uint8Array([...file, 0]);
         const view = new DataView(padded.buffer);
         view.setUint32(0x30, view.getUint32(0x30) + 1);
-        expect(new TextDecoder().decode(xmemDecompress(padded))).toBe('Stageee');
+        expect(new TextDecoder().decode(decode(padded))).toBe('Stageee');
         padded[padded.length - 1] = 0x01;
-        expect(() => xmemDecompress(padded)).toThrow(/not zero padding/);
+        expect(() => decode(padded)).toThrow(says ? /not zero padding/ : /kernel/);
     });
 
     it('reads an odd stored block that ends with its frame with no padding byte, the next frame starting the bitstream afresh', () => {
@@ -377,7 +390,7 @@ describe('XMemCompress', () => {
             { data: odd.slice(0, odd.length - 1), out: 3 },
             { data: second, out: 2 },
         ]);
-        expect(new TextDecoder().decode(xmemDecompress(file))).toBe('abcde');
+        expect(new TextDecoder().decode(decode(file))).toBe('abcde');
     });
 
     it('refuses a frame cut short, and a stored block whose header runs past its frame', () => {
@@ -388,10 +401,10 @@ describe('XMemCompress', () => {
         writeBlockHeader(w, newStream(), b);
         writeTokens(w, b, tokens);
         const data = w.bytes();
-        expect(() => xmemDecompress(xmemFile([{ data, out: tokens.length }]))).not.toThrow();
+        expect(() => decode(xmemFile([{ data, out: tokens.length }]))).not.toThrow();
         const cut = data.slice(0, data.length - 4);
-        expect(() => xmemDecompress(xmemFile([{ data: cut, out: tokens.length }]))).toThrow(/read past its bytes/);
+        expect(() => decode(xmemFile([{ data: cut, out: tokens.length }]))).toThrow(says ? /read past its bytes/ : /kernel/);
         const stored = storedFrame(ascii('odd'));
-        expect(() => xmemDecompress(xmemFile([{ data: stored.slice(0, 10), out: 3 }]))).toThrow(/stored block header past its frame/);
+        expect(() => decode(xmemFile([{ data: stored.slice(0, 10), out: 3 }]))).toThrow(says ? /stored block header past its frame/ : /kernel/);
     });
 });

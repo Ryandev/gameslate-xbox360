@@ -6,12 +6,18 @@
  */
 import type { AssetList, AssetOutput, InputFile } from '@gameslate/sdk';
 import type { AssetExtractor } from '@gameslate/sdk/plugin';
-import { SU_DAY_ACTS, SU_NIGHT_ACTS, SU_TOWNS, type SuPlace } from '../places.js';
+import { SU_DAY_ACTS, SU_NIGHT_ACTS, SU_TOWNS, type SuAct, type SuPlace } from '../places.js';
 import { SU_DISC_BUILD } from '../source.js';
-import { discBuildId, findSuDisc, type SuDisc } from './disc.js';
+import { discBuildId, findSuDisc, unpackWith, type SuDisc } from './disc.js';
 import { buildHudIcons } from './hud-icons.js';
 import { SU_BOSS_STILLS, SU_ENEMY_STILLS, SU_PERSON_STILLS, buildStills, type SuStill } from './ref-pictures.js';
-import { buildActMap, hasActArchive } from './stage-maps.js';
+import { drawnLayer } from './drawn/stage.js';
+import { engine } from './drawn/engine.js';
+import { kernelGrids } from './grids.js';
+import { floorsOf, isGround, WATER } from './ground.js';
+import type { Triangle } from './havok.js';
+import { FORMS, actMapOf, hasActArchive, readActStage } from './stage-maps.js';
+import type { NavMesh } from './stage-xml.js';
 import { buildTownMap } from './town-maps.js';
 
 const MAP_PREFIX = 'map.';
@@ -26,16 +32,51 @@ export const SU_STILL_ASSETS: ReadonlyArray<{ readonly id: string; readonly labe
     ...SU_BOSS_STILLS.map((still, i) => ({ id: `ref.boss-${i + 1}`, label: `Picture for Ref: boss ${i + 1} of ${SU_BOSS_STILLS.length}`, stills: [still] })),
 ];
 
-/** A map the disc can build: a town's, or an act's (by day or by night) whose archive it holds. */
-interface MapSource {
-    readonly place: SuPlace;
-    build(disc: SuDisc): ReturnType<typeof buildTownMap>;
+const trianglesOf = ({ faces, vertices }: NavMesh): Triangle[] => {
+    const at = (i: number) => {
+        const v = vertices[i];
+        if (!v) throw new Error(`navigation mesh: no vertex ${i}`);
+        return v;
+    };
+    return faces.map(([p, q, r]) => [at(p), at(q), at(r)]);
+};
+
+/** A town's map, and its pictures by day and by night. */
+function townOutputs(disc: SuDisc, town: { stagePart: string; place: SuPlace }): AssetOutput[] {
+    const { frame, mesh, floorplan, location } = buildTownMap(disc, town);
+    const outlined = { frame, ground: trianglesOf(mesh), water: [] };
+    const { id } = town.place;
+    return [
+        { kind: 'floorplan', id, drawing: floorplan },
+        { kind: 'location', id, location },
+        ...drawnLayer(disc, `Town_${town.stagePart}`, `${id}-day`, outlined),
+        ...drawnLayer(disc, `Town_${town.stagePart}_Night`, `${id}-night`, outlined),
+    ];
 }
 
-function mapSources(disc: SuDisc): MapSource[] {
+/** An act's map and its picture, from one read of its stage. */
+function actOutputs(disc: SuDisc, act: SuAct): AssetOutput[] {
+    const stage = readActStage(disc, act.stageName, FORMS[act.form]);
+    const { frame, floorplan, location } = actMapOf(act, stage, kernelGrids(engine));
+    const outlined = { frame, ground: floorsOf(stage.collision, isGround), water: floorsOf(stage.collision, m => m === WATER) };
+    const { id } = act.place;
     return [
-        ...SU_TOWNS.map(town => ({ place: town.place, build: (d: SuDisc) => buildTownMap(d, town) })),
-        ...[...SU_DAY_ACTS, ...SU_NIGHT_ACTS].filter(act => hasActArchive(disc, act.stageName)).map(act => ({ place: act.place, build: (d: SuDisc) => buildActMap(d, act) })),
+        { kind: 'floorplan', id, drawing: floorplan },
+        { kind: 'location', id, location },
+        ...drawnLayer(disc, act.stageName, `${id}-${act.form}`, outlined),
+    ];
+}
+
+/** A map the disc can build: a town's, or an act's (by day or by night) whose archive it holds. */
+export interface MapSource {
+    readonly place: SuPlace;
+    build(disc: SuDisc): AssetOutput[];
+}
+
+export function mapSources(disc: SuDisc): MapSource[] {
+    return [
+        ...SU_TOWNS.map(town => ({ place: town.place, build: (d: SuDisc) => townOutputs(d, town) })),
+        ...[...SU_DAY_ACTS, ...SU_NIGHT_ACTS].filter(act => hasActArchive(disc, act.stageName)).map(act => ({ place: act.place, build: (d: SuDisc) => actOutputs(d, act) })),
     ];
 }
 
@@ -58,6 +99,8 @@ function findDisc(inputs: readonly InputFile[]): { disc: SuDisc } | { problem: s
 }
 
 export function suExtractor(): AssetExtractor {
+    /* every archive, for every asset: 60 times faster than in the sandbox's JavaScript */
+    unpackWith(bytes => engine().unpacked(bytes));
     let opened: { inputs: readonly InputFile[]; found: ReturnType<typeof findDisc> } | null = null;
     const discOf = (inputs: readonly InputFile[]) => {
         if (opened?.inputs !== inputs) opened = { inputs, found: findDisc(inputs) };
@@ -70,7 +113,7 @@ export function suExtractor(): AssetExtractor {
             return {
                 assets: [
                     { id: ICONS_ASSET, label: ICONS_LABEL },
-                    ...mapSources(found.disc).map(m => ({ id: `${MAP_PREFIX}${m.place.id}`, label: `Map: ${m.place.name}` })),
+                    ...mapSources(found.disc).map(m => ({ id: `${MAP_PREFIX}${m.place.id}`, label: `Map: ${m.place.name}`, locations: [m.place.id] })),
                     ...SU_STILL_ASSETS.map(({ id, label }) => ({ id, label })),
                 ],
                 notes: [],
@@ -84,11 +127,7 @@ export function suExtractor(): AssetExtractor {
             if (pictures) return buildStills(found.disc, pictures.stills);
             const source = mapSources(found.disc).find(m => `${MAP_PREFIX}${m.place.id}` === id);
             if (!source) throw new Error(`no asset ${id}`);
-            const map = source.build(found.disc);
-            return [
-                { kind: 'floorplan', id: source.place.id, drawing: map.floorplan },
-                { kind: 'location', id: source.place.id, location: map.location },
-            ];
+            return source.build(found.disc);
         },
     };
 }

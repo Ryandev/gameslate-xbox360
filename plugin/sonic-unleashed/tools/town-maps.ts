@@ -39,6 +39,8 @@ const STAGE_FILE = 'Stage.stg.xml';
 export interface TownMap {
     readonly floorplan: FloorplanDrawingOutput;
     readonly location: LocationMeta;
+    readonly frame: Affine;
+    readonly mesh: NavMesh;
 }
 
 export const round1 = (n: number) => Math.round(n * 10) / 10;
@@ -145,7 +147,7 @@ export function medalPins(objects: readonly SetObject[]): MapLandmark[] {
     });
 }
 
-interface TownStage {
+export interface TownStage {
     readonly navMesh: string;
     readonly medals: SetObject[];
 }
@@ -157,7 +159,7 @@ interface TownStage {
 const isObjectSet = (name: string) => /OBJ\.set\.xml$/.test(name);
 
 /** A town stage's navigation mesh name and the medals its own set files place. */
-function readTownStage(disc: SuDisc, archive: string): TownStage {
+export function readTownStage(disc: SuDisc, archive: string): TownStage {
     const objectSets = (stage: Uint8Array) => setFileNames(stage).filter(isObjectSet);
     const files = readSplitArchive(disc, archive, got => {
         const stage = got.get(STAGE_FILE);
@@ -178,7 +180,7 @@ function readTownStage(disc: SuDisc, archive: string): TownStage {
     return { navMesh, medals };
 }
 
-function findNavMesh(disc: SuDisc, stagePart: string, name: string): NavMesh {
+export function findNavMesh(disc: SuDisc, stagePart: string, name: string): NavMesh {
     const file = `${name}.NAVI.XML`;
     const files = readSplitArchive(disc, `CmnTown_${stagePart}`, got => got.has(file));
     const bytes = files.get(file);
@@ -206,6 +208,8 @@ export function buildTownMap(disc: SuDisc, town: { stagePart: string; place: SuP
         landmarks: [...calibration(frame), ...medalPins(medals)],
     });
     return {
+        frame,
+        mesh,
         floorplan: drawFloor(mesh, frame),
         location: {
             name: town.place.name,

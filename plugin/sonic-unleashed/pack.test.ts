@@ -261,7 +261,9 @@ describe('the README', () => {
         expect(item(/^\*\*Day acts' maps \(untested\)/)).toMatch(/arrow is read in every\s+act by the towns' chain, checked against the screen in Rooftop Run's first day and night acts and at the\s+start of Windmill Isle's first only/);
         /* SU-27: the night acts' too, two of them starting at their guide path */
         expect(item(/^\*\*Night acts' maps \(untested\)/)).toMatch(/guide path's first point/);
-        expect(items.filter(i => /\(untested/.test(i))).toHaveLength(9);
-        expect(items).toHaveLength(10);
+        /* SU-38: the pictures, not yet seen beside the game */
+        expect(item(/^\*\*Drawn maps \(untested in play\)/)).toMatch(/not beside the game/);
+        expect(items.filter(i => /\(untested/.test(i))).toHaveLength(10);
+        expect(items).toHaveLength(11);
     });
 });

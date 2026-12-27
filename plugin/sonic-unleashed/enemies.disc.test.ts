@@ -1,10 +1,13 @@
 import fs from 'node:fs';
-import type { InputFile } from '@gameslate/sdk';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { MODULE } from '../../tools/kernel/build.js';
+import { kernelFrom } from '../../tools/kernel/native.js';
+import { openImage } from './fixtures/disc-image.js';
 import { SU_ENEMIES, SU_BOSSES, type SuEnemy, type SuEnemyStage } from './manual-text.js';
 import { SU_DAY_ACTS, SU_NIGHT_ACTS, SU_COUNTRIES } from './places.js';
 import { SU_STILL_ASSETS, suExtractor } from './tools/assets.js';
 import { type SuDisc, latin1, openSuDisc, readSplitArchive } from './tools/disc.js';
+import { useKernel } from './tools/drawn/engine.js';
 import { STILL_HEIGHT, STILL_WIDTH } from './tools/still.js';
 import { readSetLayers } from './tools/stage-xml.js';
 
@@ -39,19 +42,6 @@ const PLACED: Readonly<Record<string, { readonly object: string; readonly hole?:
     interceptor: { object: 'eBigChaser' },
 };
 
-function openImage(file: string): InputFile {
-    const fd = fs.openSync(file, 'r');
-    return {
-        name: 'disc.iso',
-        size: fs.fstatSync(fd).size,
-        read: (at, length) => {
-            const bytes = new Uint8Array(length);
-            fs.readSync(fd, bytes, 0, length, at);
-            return bytes;
-        },
-    };
-}
-
 /* the text of the set files an act is played through: those on from its start, and its areas' (not
  * a mission's, nor a harder mode's) */
 function setTexts(disc: SuDisc, stageName: string): string {
@@ -78,6 +68,9 @@ function stagesOf(form: SuEnemy['form']): Array<readonly [SuEnemyStage, string]>
 /* reads and draws from a whole disc: room, not a budget */
 describe.runIf(discPath)("the enemies on the player's disc", { timeout: 600_000 }, () => {
     const image = discPath ? openImage(discPath) : undefined;
+    /* what the core's sandbox gives the extractor */
+    beforeAll(() => useKernel(kernelFrom(fs.readFileSync(MODULE))));
+    afterAll(() => useKernel(undefined));
 
     it('SU-37: are placed by the stages the pack says, and no other', () => {
         if (!image) throw new Error('no disc');

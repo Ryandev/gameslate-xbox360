@@ -133,6 +133,16 @@ describe('a course seen from above', { timeout: DRAWING_TIMEOUT_MS }, () => {
             [2.5, 1],
         ]);
     });
+
+    it('SU-41: keeps the guide path the strongest line in one ink: the lanes and dots are fainter by opacity', () => {
+        const line = [{ point: [0, 0, 0] as const, in: [0, 0, 0] as const, out: [0, 0, 0] as const }, { point: [100, 0, 0] as const, in: [100, 0, 0] as const, out: [100, 0, 0] as const }];
+        const { layers } = drawCourse({ guide: [{ name: 'StageGuidePath', splines: [line] }], lanes: [{ name: 'b@SV', splines: [line] }], objects: [[50, 0, 0]], collision: [] }, frame);
+        const [dots, lanes, guide] = layers.map(l => l.strokeOpacity ?? 1);
+        expect(layers).toHaveLength(3);
+        expect(guide).toBe(1);
+        expect(lanes).toBeLessThan(1);
+        expect(dots).toBeLessThan(lanes ?? 0);
+    });
 });
 
 describe("a day act's map", { timeout: DRAWING_TIMEOUT_MS }, () => {

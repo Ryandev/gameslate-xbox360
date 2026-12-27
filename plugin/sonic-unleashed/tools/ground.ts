@@ -14,7 +14,7 @@ import { type Tile, aboveWater, onMap, toTile } from './tiles.js';
 /* what a body is made of, as far as a map cares: on the disc's acts the bodies named for the fall
  * are 12, and the seas and pools 2 (README, Builds & Asset Extraction) */
 const FALL = 12;
-const WATER = 2;
+export const WATER = 2;
 
 /* a floor leans less than this: its normal's upward part, of 1 */
 const FLOOR_UP = 0.5;
@@ -34,12 +34,14 @@ const OUTLINE = '#c9d2e4';
 const OUTLINE_WIDTH = 0.6;
 
 /** A grid of heights over the map's square, kept in tiles: a stage covers little of its square. */
-const TILE = 64;
-class HeightGrid {
+export const TILE = 64;
+export class HeightGrid {
     readonly across: number;
     private readonly tilesAcross: number;
-    private readonly tiles = new Map<number, Float32Array>();
-    constructor(readonly cell: number) {
+    /** by their place, row after row */
+    readonly tiles: Map<number, Float32Array>;
+    constructor(readonly cell: number, tiles = new Map<number, Float32Array>()) {
+        this.tiles = tiles;
         this.across = Math.ceil(VIEW / cell);
         this.tilesAcross = Math.ceil(this.across / TILE);
     }
@@ -142,17 +144,44 @@ function gridOf(cell: number, frame: Affine, floors: readonly Triangle[], edges:
     return grid;
 }
 
+type Loops = Array<Array<[number, number]>>;
+/** The two loops over every cell a ground takes, which are most of its work: here in plain JavaScript, and in the kernel (grids.ts). */
+export interface Grids {
+    grid(cell: number, frame: Affine, floors: readonly Triangle[], edges: boolean): HeightGrid;
+    /** how many cells a grid would have a height in */
+    count(cell: number, frame: Affine, floors: readonly Triangle[]): number;
+    /** the outlines (`outlines`) of the cells at least so high */
+    loops(grid: HeightGrid, least: number): Loops;
+    /** each height its cells have, lowest first, with how many have it */
+    heights(grid: HeightGrid): Array<[height: number, cells: number]>;
+}
+export const plainGrids: Grids = {
+    grid: gridOf,
+    count: (cell, frame, floors) => {
+        let covered = 0;
+        gridOf(cell, frame, floors, false).each(() => covered++);
+        return covered;
+    },
+    loops: (grid, least) => {
+        const cells: Array<[number, number]> = [];
+        grid.each((i, j, h) => { if (h >= least) cells.push([i, j]); });
+        return outlines(cells, (i, j) => { const h = grid.at(i, j); return h !== -Infinity && h >= least; }, grid.across);
+    },
+    heights: grid => {
+        const cells = new Map<number, number>();
+        grid.each((_i, _j, h) => cells.set(h, (cells.get(h) ?? 0) + 1));
+        return [...cells].sort((a, b) => a[0] - b[0]);
+    },
+};
+
 /** The cell that draws these floors with about CELLS cells: from how much of the map they cover,
  * counted on cells of the map's own unit, floors over each other once. */
-export function cellFor(frame: Affine, floors: readonly Triangle[]): number {
-    let covered = 0;
-    gridOf(1, frame, floors, false).each(() => covered++);
-    return Math.max(FINEST_VIEW, FINEST * frame.scale, Math.sqrt(covered / CELLS));
-}
+export const cellFor = (frame: Affine, floors: readonly Triangle[], grids = plainGrids): number =>
+    Math.max(FINEST_VIEW, FINEST * frame.scale, Math.sqrt(grids.count(1, frame, floors) / CELLS));
 
 /** The outlines of the cells `inside`, edges and holes alike (an even-odd fill draws the cells),
  * each walked with the cells on its right; where two cells touch by a corner they stay apart. */
-export function outlines(cells: Iterable<readonly [number, number]>, inside: (i: number, j: number) => boolean, across: number): Array<Array<[number, number]>> {
+export function outlines(cells: Iterable<readonly [number, number]>, inside: (i: number, j: number) => boolean, across: number): Loops {
     const row = across + 1;
     /* a corner's outgoing edges, one bit a direction: right, down, left, up */
     const edges = new Map<number, number>();
@@ -164,7 +193,7 @@ export function outlines(cells: Iterable<readonly [number, number]>, inside: (i:
         if (!inside(i - 1, j)) put(i, j + 1, 3);
     }
     const step = [1, row, -1, -row];
-    const loops: Array<Array<[number, number]>> = [];
+    const loops: Loops = [];
     for (const start of edges.keys()) {
         for (let left = edges.get(start) ?? 0; left; left = edges.get(start) ?? 0) {
             const loop: Array<[number, number]> = [];
@@ -231,11 +260,8 @@ function straightened(loop: Array<[number, number]>): Array<[number, number]> {
 
 const places = (x: number) => String(Math.round(x * 100) / 100);
 
-function pathOf(grid: HeightGrid, wanted: (height: number) => boolean): string | undefined {
-    const cells: Array<[number, number]> = [];
-    grid.each((i, j, h) => { if (wanted(h)) cells.push([i, j]); });
-    const inside = (i: number, j: number) => { const h = grid.at(i, j); return h !== -Infinity && wanted(h); };
-    const loops = outlines(cells, inside, grid.across)
+function pathOf(grids: Grids, grid: HeightGrid, least = -Infinity): string | undefined {
+    const loops = grids.loops(grid, least)
         .filter(l => loopArea(l) >= SPECK_CELLS)
         .map(straightened);
     return loops.length ? loops.map(l => `M${l.map(([x, y]) => `${places(x * grid.cell)} ${places(y * grid.cell)}`).join('L')}Z`).join('') : undefined;
@@ -243,16 +269,11 @@ function pathOf(grid: HeightGrid, wanted: (height: number) => boolean): string |
 
 /** The least height of each band but the lowest. A height's band is by where the middle of its cells
  * falls among all of them, so one height is one band and a lower one is never lighter. */
-function bandFloors(grid: HeightGrid): number[] {
-    const cells = new Map<number, number>();
-    let all = 0;
-    grid.each((_i, _j, h) => {
-        cells.set(h, (cells.get(h) ?? 0) + 1);
-        all++;
-    });
+function bandFloors(heights: ReturnType<Grids['heights']>): number[] {
+    const all = heights.reduce((n, [, cells]) => n + cells, 0);
     const floors = BANDS.slice(1).map(() => Infinity);
     let below = 0;
-    for (const [height, count] of [...cells].sort((a, b) => a[0] - b[0])) {
+    for (const [height, count] of heights) {
         const band = Math.floor(((below + count / 2) / all) * BANDS.length);
         for (let n = 0; n < band; n++) floors[n] = Math.min(floors[n] ?? Infinity, height);
         below += count;
@@ -260,8 +281,8 @@ function bandFloors(grid: HeightGrid): number[] {
     return floors;
 }
 
-const isGround = (material: number | undefined) => material !== FALL && material !== WATER;
-const floorsOf = (meshes: readonly CollisionMesh[], wanted: (material: number | undefined) => boolean) =>
+export const isGround = (material: number | undefined) => material !== FALL && material !== WATER;
+export const floorsOf = (meshes: readonly CollisionMesh[], wanted: (material: number | undefined) => boolean) =>
     meshes.filter(m => wanted(m.material)).flatMap(m => m.triangles.filter(t => facingUp(t) > FLOOR_UP));
 
 /** Whether a stage's collision has any floor to stand on: neither water nor the fall. */
@@ -305,20 +326,20 @@ export interface GroundDrawing {
  * ones, then its outline, and the ground's own triangles with their heights, which an app that shades
  * by height draws in the bands' place. Ground lying under the water isn't drawn. Nothing for a stage
  * whose collision has no floor on the map. */
-export function drawGround(meshes: readonly CollisionMesh[], frame: Affine): GroundDrawing {
+export function drawGround(meshes: readonly CollisionMesh[], frame: Affine, grids = plainGrids): GroundDrawing {
     const ground = floorsOf(meshes, isGround);
     const water = floorsOf(meshes, m => m === WATER);
-    const grid = gridOf(cellFor(frame, ground), frame, ground, true);
+    const grid = grids.grid(cellFor(frame, ground, grids), frame, ground, true);
     /* the sea's edge needs no more than the map's own unit */
-    const sea = gridOf(Math.max(1, grid.cell), frame, water, false);
+    const sea = grids.grid(Math.max(1, grid.cell), frame, water, false);
     const toSea = (n: number) => Math.floor(((n + 0.5) * grid.cell) / sea.cell);
     grid.drop((i, j, h) => h < sea.at(toSea(i), toSea(j)));
-    const seaPath = pathOf(sea, () => true);
+    const seaPath = pathOf(grids, sea);
     const waterLayers: FloorplanLayer[] = seaPath ? [{ fill: WATER_FILL, fillRule: 'evenodd', paths: [seaPath] }] : [];
-    const whole = pathOf(grid, () => true);
+    const whole = pathOf(grids, grid);
     const tiles = whole ? dryTiles(frame, ground, water, sea) : [];
     if (!whole || !tiles.length) return { layers: waterLayers, heights: undefined };
-    const above = bandFloors(grid).map(floor => pathOf(grid, h => h >= floor));
+    const above = bandFloors(grids.heights(grid)).map(floor => pathOf(grids, grid, floor));
     const edge = outlineOf(tiles, grid.cell * PAST_EDGE_CELLS, (u, v) => isOnMap(u, v) && grid.at(Math.floor(u / grid.cell), Math.floor(v / grid.cell)) === -Infinity).map(s => `M${s.map(([u, v]) => `${places(u)} ${places(v)}`).join('L')}`);
     return {
         layers: [

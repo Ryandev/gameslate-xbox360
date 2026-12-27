@@ -11,7 +11,7 @@ import type { FloorplanDrawingOutput, LocationMeta, MapLandmark, MapLayer } from
 import { SU_DAY_ROOM, SU_NIGHT_ROOM, type SuAct, type SuForm } from '../places.js';
 import { type SuDisc, readSplitArchive } from './disc.js';
 import { type Affine, VIEW } from './frame.js';
-import { drawGround, hasGround } from './ground.js';
+import { drawGround, hasGround, plainGrids } from './ground.js';
 import { type CollisionMesh, collisionMeshes } from './havok.js';
 import {
     type Knot,
@@ -44,7 +44,7 @@ const STAGE_FILE = 'Stage.stg.xml';
 const GUIDE_FILE = 'StageGuidePath.path.xml';
 /* What differs by form: who the stage starts (its tag), the lanes its player runs on, by their
  * paths' names' suffixes, the room and name of its layer, and which set objects are drawn. */
-interface FormRules {
+export interface FormRules {
     readonly startTag: StartTag;
     readonly lane: RegExp;
     readonly room: number;
@@ -60,7 +60,7 @@ interface FormRules {
  * `Evil_DummyBox`, an unseen blocker). */
 const NIGHT_OBJECTS = /^(?!EvilNavigation$|Evil_DummyBox$)(Ring|SuperRing|EnemyObjEnemyHole|ObjectPhysics|Evil[A-Za-z0-9_]*)$/;
 
-const FORMS: Readonly<Record<SuForm, FormRules>> = {
+export const FORMS: Readonly<Record<SuForm, FormRules>> = {
     /* side-view (SV), grind rails (GR), quick-step lanes (QS), dash paths (DP); the others in the
      * files are cameras' */
     day: { startTag: 'Sonic', lane: /@(SV|GR|QS|DP)$/, room: SU_DAY_ROOM, layerName: 'By day', objects: undefined },
@@ -78,19 +78,24 @@ const MAX_STEPS = 16;
 
 const GUIDE_STROKE = '#e4c020';
 const GUIDE_WIDTH = 2.5;
-const LANE_STROKE = '#d3e0ec';
+/* fainter than the guide path by opacity, not by a dimmer colour: over a picture the app draws every line in one ink of
+ * its own and keeps only how strong each is */
+const LANE_STROKE = '#ffffff';
+const LANE_OPACITY = 0.8;
 const LANE_WIDTH = 1.5;
 /* a set object: a dot (a short round-capped stroke), under the course */
-const OBJECT_STROKE = '#a9b3c0';
+const OBJECT_STROKE = '#ffffff';
+const OBJECT_OPACITY = 0.55;
 const OBJECT_WIDTH = 3;
 const OBJECT_DOT_VIEW = 0.5;
 
 export interface ActMap {
     readonly floorplan: FloorplanDrawingOutput;
     readonly location: LocationMeta;
+    readonly frame: Affine;
 }
 
-interface ActStage {
+export interface ActStage {
     readonly guide: readonly StagePath[];
     readonly lanes: readonly StagePath[];
     readonly objects: readonly Vec3[];
@@ -156,21 +161,21 @@ const objectDot = (a: Affine, p: Vec3) => {
 
 /** The course over the ground: the set objects as dots, the lanes thin over them, the guide path
  * over both. */
-export function drawCourse(stage: Pick<ActStage, 'guide' | 'lanes' | 'objects' | 'collision'>, a: Affine): FloorplanDrawingOutput {
+export function drawCourse(stage: Pick<ActStage, 'guide' | 'lanes' | 'objects' | 'collision'>, a: Affine, grids = plainGrids): FloorplanDrawingOutput {
     const lines = (paths: readonly StagePath[]) => paths.flatMap(p => p.splines.flatMap(s => flattenSpline(s, a) ?? []));
     const lanes = lines(stage.lanes);
     const guide = lines(stage.guide);
     const objects = stage.objects.map(o => objectDot(a, o));
     if (!lanes.length && !guide.length && !objects.length) throw new Error('a stage with no course to draw');
-    const ground = drawGround(stage.collision, a);
+    const ground = drawGround(stage.collision, a, grids);
     return {
         width: VIEW,
         height: VIEW,
         ...(ground.heights ? { heights: ground.heights } : {}),
         layers: [
             ...ground.layers,
-            ...(objects.length ? [{ stroke: OBJECT_STROKE, strokeWidth: OBJECT_WIDTH, lineCap: 'round' as const, paths: [objects.join('')] }] : []),
-            ...(lanes.length ? [{ stroke: LANE_STROKE, strokeWidth: LANE_WIDTH, lineCap: 'round' as const, paths: lanes }] : []),
+            ...(objects.length ? [{ stroke: OBJECT_STROKE, strokeOpacity: OBJECT_OPACITY, strokeWidth: OBJECT_WIDTH, lineCap: 'round' as const, paths: [objects.join('')] }] : []),
+            ...(lanes.length ? [{ stroke: LANE_STROKE, strokeOpacity: LANE_OPACITY, strokeWidth: LANE_WIDTH, lineCap: 'round' as const, paths: lanes }] : []),
             ...(guide.length ? [{ stroke: GUIDE_STROKE, strokeWidth: GUIDE_WIDTH, lineCap: 'round' as const, paths: guide }] : []),
         ],
     };
@@ -236,7 +241,7 @@ function collisionOf(archive: string, files: ReadonlyMap<string, Uint8Array>, na
 }
 
 /** An act's course, start, goal rings, medals and collision, from its stage archive. */
-function readActStage(disc: SuDisc, stageName: string, rules: FormRules): ActStage {
+export function readActStage(disc: SuDisc, stageName: string, rules: FormRules): ActStage {
     const archive = `#${stageName}`;
     const needed = (stage: Uint8Array) => [...readSetLayers(stage).map(l => l.fileName), ...pathFileNames(stage), ...collisionFileNames(stage)];
     const files = readSplitArchive(disc, archive, got => {
@@ -285,11 +290,10 @@ function coursePins(stage: ActStage): MapLandmark[] {
     return [...start, ...goals];
 }
 
-/** An act's map from the player's disc: its course, start, goal and medals, on one layer, its
+/** An act's map from what its stage holds: its course, start, goal and medals, on one layer, its
  * form's. */
-export function buildActMap(disc: SuDisc, act: SuAct): ActMap {
+export function actMapOf(act: SuAct, stage: ActStage, grids = plainGrids): ActMap {
     const rules = FORMS[act.form];
-    const stage = readActStage(disc, act.stageName, rules);
     const knots = [...stage.guide, ...stage.lanes].flatMap(p => p.splines.flat().flatMap(k => [k.point, k.in, k.out]));
     const pins = [...coursePins(stage), ...medalPins(stage.medals)];
     const frame = frameOf([...knots, ...stage.objects, ...pins.map(p => p.world)]);
@@ -305,10 +309,13 @@ export function buildActMap(disc: SuDisc, act: SuAct): ActMap {
         landmarks: [...calibration(frame), ...pins],
     };
     return {
-        floorplan: drawCourse(stage, frame),
+        frame,
+        floorplan: drawCourse(stage, frame, grids),
         location: { name: act.place.name, map: { viewBox: [VIEW, VIEW], hysteresisMs: HYSTERESIS_MS, layers: [layer] } },
     };
 }
+
+export const buildActMap = (disc: SuDisc, act: SuAct): ActMap => actMapOf(act, readActStage(disc, act.stageName, FORMS[act.form]));
 
 /** Whether the disc holds an act's stage archive (the acts the Adventure Packs add aren't on it). */
 export const hasActArchive = (disc: SuDisc, stageName: string): boolean => disc.files.has(`#${stageName}.ar.00`);
