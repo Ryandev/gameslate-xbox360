@@ -211,7 +211,7 @@ soft when zoomed in.
 
 The Outline and the picture come from one asset and one read of the stage, and the player's own
 place is built first. In Hybrid the app draws the guide path strongest, with the lanes and dots
-fainter (SU-41); a town's Outline has no line but its edge, so a town has no Hybrid.
+fainter (SU-41); a town has only its edge drawn there.
 
 **The painter's module** (`plugin/wasm/painter.wasm`, SU-42). Painting, unpacking the disc's
 archives and filling the Outline's grid are loops over tens of millions of numbers, too slow in the core's
