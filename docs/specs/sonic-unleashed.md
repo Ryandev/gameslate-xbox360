@@ -201,3 +201,7 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
 - **SU-43** A day act has no picture: its Map opens on the Outline as it was before there were any, the
   gold guide path over solid grey lanes, because there the line is the map. (the lead's brief,
   2026-12-27)
+- **SU-44** A night act's picture shows the floors the player walks, not the roof over them: the floors that
+  can be stepped to from the places the stage names (its course, medals, enemies, rings). A floor
+  never come to is painted only where it's the only one, and of two walked floors the higher is. (the
+  lead's brief, 2026-12-27)

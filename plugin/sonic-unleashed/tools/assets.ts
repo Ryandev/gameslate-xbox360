@@ -11,12 +11,14 @@ import { SU_DISC_BUILD } from '../source.js';
 import { discBuildId, findSuDisc, unpackWith, type SuDisc } from './disc.js';
 import { buildHudIcons } from './hud-icons.js';
 import { SU_BOSS_STILLS, SU_ENEMY_STILLS, SU_PERSON_STILLS, buildStills, type SuStill } from './ref-pictures.js';
-import { drawnLayer } from './drawn/stage.js';
+import { drawnLayer, type Outlined } from './drawn/stage.js';
+import { walkedFloors } from './drawn/stood.js';
 import { engine } from './drawn/engine.js';
 import { kernelGrids } from './grids.js';
 import { floorsOf, isGround, WATER } from './ground.js';
+import type { Affine } from './frame.js';
 import type { Triangle } from './havok.js';
-import { FORMS, actMapOf, hasActArchive, readActStage } from './stage-maps.js';
+import { FORMS, actMapOf, hasActArchive, knownPlaces, readActStage, type ActStage } from './stage-maps.js';
 import type { NavMesh } from './stage-xml.js';
 import { buildTownMap } from './town-maps.js';
 
@@ -41,10 +43,19 @@ const trianglesOf = ({ faces, vertices }: NavMesh): Triangle[] => {
     return faces.map(([p, q, r]) => [at(p), at(q), at(r)]);
 };
 
+/** What a town's picture keeps to: the streets its townsfolk walk. */
+export const townGround = (mesh: NavMesh, frame: Affine): Outlined => ({ frame, ground: trianglesOf(mesh), water: [] });
+
+/** What an act's picture keeps to: the floors its player walks, those of a hall and not its roof's, and its water. */
+export function actGround(stage: ActStage, frame: Affine): Outlined {
+    const { walked, rest } = walkedFloors(floorsOf(stage.collision, isGround), knownPlaces(stage));
+    return { frame, ground: walked, rest, water: floorsOf(stage.collision, m => m === WATER) };
+}
+
 /** A town's map, and its pictures by day and by night. */
 function townOutputs(disc: SuDisc, town: { stagePart: string; place: SuPlace }): AssetOutput[] {
     const { frame, mesh, floorplan, location } = buildTownMap(disc, town);
-    const outlined = { frame, ground: trianglesOf(mesh), water: [] };
+    const outlined = townGround(mesh, frame);
     const { id } = town.place;
     return [
         { kind: 'floorplan', id, drawing: floorplan },
@@ -65,8 +76,7 @@ function actOutputs(disc: SuDisc, act: SuAct): AssetOutput[] {
         { kind: 'location', id, location },
     ];
     if (!rules.painted) return map;
-    const outlined = { frame, ground: floorsOf(stage.collision, isGround), water: floorsOf(stage.collision, m => m === WATER) };
-    return [...map, ...drawnLayer(disc, act.stageName, `${id}-${act.form}`, outlined)];
+    return [...map, ...drawnLayer(disc, act.stageName, `${id}-${act.form}`, actGround(stage, frame))];
 }
 
 /** A map the disc can build: a town's, or an act's (by day or by night) whose archive it holds. */

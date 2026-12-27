@@ -76,10 +76,10 @@ describe.each([['compiled', kernelFrom(buildKernel())], ['as source', kernelAsSo
         const second = over === undefined ? 0 : picture([[over, 255]]);
         return { kind, corners: at, count: 5, stride: 28, place: 0, facing: 12, colour: 24, light: 20, uv: 16, uv2: 16, strip: at + 140, stripLength: 4, first: picture([[colour, alpha]]), second, blends: second !== 0 };
     };
-    const paint = (slabs: readonly Slab[], { ground = square(50, 150, 0), water = [] as Triangle[], light = undefined as LightPart | undefined } = {}) =>
+    const paint = (slabs: readonly Slab[], { ground = square(50, 150, 0), water = [] as Triangle[], rest = [] as Triangle[], light = undefined as LightPart | undefined } = {}) =>
         engine.within(() => {
             const scene: Scene = draw => draw({ models: slabs.map(s => [slab(s)]), standing: slabs.map((_s, model) => ({ model, matrix: AS_IT_IS, light })) });
-            const { pixels, stats } = paintMap(engine, FRAME, 1, SIDE, ground, water, scene);
+            const { pixels, stats } = paintMap(engine, FRAME, 1, SIDE, ground, water, scene, rest);
             return { stats, pixels, at: (x: number, y: number) => [...pixels.subarray((y * SIDE + x) * 4, (y * SIDE + x) * 4 + 4)] };
         });
     const slabbed = (s: Slab, change: (piece: Piece) => Piece) => () =>
@@ -98,6 +98,13 @@ describe.each([['compiled', kernelFrom(buildKernel())], ['as source', kernelAsSo
         const { at } = paint([{ colour: RED, from: 0, to: SIDE, y: 40 }, { colour: RED, from: 0, to: SIDE, y: 1, up: -1 }, GRASS]);
         expect(at(100, 100)[0]).toBe(0);
         expect(at(100, 100)[1]).toBeGreaterThan(80);
+    });
+
+    it('SU-44: paints the floor of a hall and not its roof, and a floor nobody is known to walk where it is the only one', () => {
+        const { at } = paint([{ colour: RED, from: 0, to: SIDE, y: 40 }, { ...GRASS, to: 160 }], { rest: square(100, 180, 40) });
+        expect(at(120, 120)[0]).toBe(0);
+        expect(at(120, 120)[1]).toBeGreaterThan(80);
+        expect(at(170, 170)[0]).toBeGreaterThan(30);
     });
 
     it('SU-38: draws a small thing to its top, never cut open at head height', () => {

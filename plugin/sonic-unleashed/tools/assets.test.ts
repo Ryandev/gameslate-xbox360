@@ -19,6 +19,9 @@ afterAll(() => useKernel(undefined));
 /* the acts' ground: one floor */
 const GROUND = hkxFile([floorBody(0, 10, 0, 10, 0, 1)]);
 
+/* a hall by night: its floor, and a roof with a floor of its own */
+const HALL = hkxFile([floorBody(0, 10, 0, 10, 0, 1), floorBody(0, 10, 0, 10, 9, 1)]);
+
 const SQUARE = navMeshXml([[0, 0, 0], [10, 0, 0], [10, 0, 10], [0, 0, 10]], [[0, 1, 2], [0, 2, 3]]);
 
 /* every town's archives, each with one medal, two day acts' and a night act's (the disc lacks the
@@ -49,7 +52,7 @@ function disc(title = 0x53450812, media = 0x77a0cf1b, terrain: Record<string, Ui
         'Stage.stg.xml': actStageXml({ start: [0, 0, 0], player: 'Evil', sets: [{ file: 'Medal.set.xml', active: true }, { file: 'area01.set.xml', active: true }] }),
         'Medal.set.xml': setXml([{ type: 'MedalMoon', index: 0, at: [3, 0, 2] }]),
         'area01.set.xml': setXml([{ type: 'Ring', at: [6, 0, 6] }]),
-        'ground.phy.hkx': GROUND,
+        'ground.phy.hkx': HALL,
     });
     /* the pictures' textures: one made-up square in each cell (tools/hud-icons.test.ts tells the cells apart) */
     const square = (x0: number, x1: number) => (x: number, y: number) => y >= 4 && y < 100 && ((x >= x0 && x < x1) || (x >= x0 + 128 && x < x1 + 128));
@@ -125,6 +128,7 @@ describe('the extractor', { timeout: DRAWING_TIMEOUT_MS }, () => {
         const built = (id: string) => suExtractor().buildAsset(`map.${id}`, [painted]);
         const pictures = (id: string) => built(id).flatMap(o => (o.kind === 'image' ? [o.id] : []));
         expect(pictures('spagonia')).toEqual(['spagonia-day', 'spagonia-night']);
+        /* SU-44: a hall, painted for its floor: its roof has nothing to show */
         expect(pictures('rooftop-run-night')).toEqual(['rooftop-run-night-night']);
         /* its terrain is on the disc too: with no picture the Map opens on the Outline */
         expect(pictures('rooftop-run')).toEqual([]);

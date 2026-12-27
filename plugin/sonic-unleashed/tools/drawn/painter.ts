@@ -150,16 +150,23 @@ function paintScene(engine: Engine, scene: Scene, lists: Lists): void {
     engine.ask('what is see-through', 'drawPutOff');
 }
 
-export function paintMap(engine: Engine, a: Affine, k: number, side: number, ground: readonly Triangle[], water: readonly Triangle[], scene: Scene, mark: (phase: string) => void = () => undefined): Picture {
+/** A map's picture: `ground` where it is, and `rest`, floors nobody is known to walk (a hall's roof), only where that isn't. */
+export function paintMap(engine: Engine, a: Affine, k: number, side: number, ground: readonly Triangle[], water: readonly Triangle[], scene: Scene, rest: readonly Triangle[] = [], mark: (phase: string) => void = () => undefined): Picture {
     const scale = a.scale * k;
     for (const [at, values] of [...SETTINGS, [SCALE_AT, [scale, a.tx * k, a.ty * k]] as const]) engine.write(at, new Uint8Array(new Float64Array(values).buffer));
     const reach = Math.max(1, Math.round(Math.min(REACH * scale, side * REACH_SHARE)));
-    const [floor, sea] = [engine.triangles(ground), engine.triangles(water)];
+    const [floor, sea, other] = [engine.triangles(ground), engine.triangles(water), engine.triangles(rest)];
     engine.run('begin', side);
     engine.run('hold', floor, ground.length);
     engine.run('hold', sea, water.length);
+    engine.run('hold', other, rest.length);
     engine.ask('the canvas', 'open', reach + 2);
     engine.run('raise', floor, ground.length, 0);
+    if (rest.length) {
+        engine.run('openRest');
+        engine.run('raise', other, rest.length, 2);
+        engine.run('layRest');
+    }
     if (water.length) {
         engine.ask('the water', 'flood');
         engine.run('raise', sea, water.length, 1);

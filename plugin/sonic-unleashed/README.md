@@ -197,7 +197,9 @@ built before this must be rebuilt from the cog.
 every night act also has a picture for the app's Render, in the Outline's own frame: the stage's own
 terrain models from straight above (`tools/drawn/`), with their own pictures, two of them blended
 where the game blends them, times the light the game has baked on them, and one light curve for the
-whole map. The ground is the Outline's: a roof, a bridge or a tree over it is cut away at 2.5 of the
+whole map. The ground is the Outline's, but in a night act a floor the
+player can walk to from its course, medals or enemies goes before a higher one nobody is known to walk, so a hall shows its
+floor and not its roof (SU-44); where both storeys are walked, as in Rooftop Run's houses, the upper one shows. A roof, a bridge or a tree over it is cut away at 2.5 of the
 game's units, unless there's nothing else to show there (then it's drawn darker), and a thing no bigger than 6 units
 any way (a barrel, a lamp post, a bush) is drawn whole. The picture goes on for a few steps past the
 Outline's edge, dimmer, and no further (SU-40). Water is mostly one calm blue: from straight above,

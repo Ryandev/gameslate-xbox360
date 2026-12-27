@@ -169,9 +169,21 @@ export function lastOf(v: f64, to: i32): i32 {
     return n < num(to) ? int(n) : to;
 }
 
-/** The highest of `n` triangles at each pixel, into the ground's heights or, with `wet`, the water's. */
-export function raise(triangles: i32, n: i32, wet: i32): void {
-    const list = wet === 1 ? sea : ground;
+/** Room for the heights of floors nobody is known to walk, until they're laid (`layRest`). */
+export function openRest(): void {
+    empty(low);
+}
+/** Those heights, where there's no other ground. */
+export function layRest(): void {
+    for (let p = 0; p < size * 4; p += 4) {
+        const y = f32(ground + p);
+        if (y !== y) setF32(ground + p, f32(low + p));
+    }
+}
+
+/** The highest of `n` triangles at each pixel, into the ground's heights (`into` 0), the water's (1) or the floors' nobody walks (2). */
+export function raise(triangles: i32, n: i32, into: i32): void {
+    const list = into === 1 ? sea : into === 2 ? low : ground;
     for (let t = 0; t < n; t++) {
         const p = triangles + t * STEP;
         const x0 = across(real(p));

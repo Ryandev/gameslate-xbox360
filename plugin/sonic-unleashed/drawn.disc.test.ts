@@ -5,10 +5,14 @@ import { MODULE } from '../../tools/kernel/build.js';
 import { kernelFrom } from '../../tools/kernel/native.js';
 import { SU_NIGHT_ACTS, SU_TOWNS } from './places.js';
 import { openImage } from './fixtures/disc-image.js';
-import { mapSources } from './tools/assets.js';
+import { actGround, mapSources, townGround } from './tools/assets.js';
 import { openSuDisc, unpackWith } from './tools/disc.js';
 import { engine, useKernel } from './tools/drawn/engine.js';
+import { drawStage, sideOf, type Outlined } from './tools/drawn/stage.js';
 import { VIEW } from './tools/frame.js';
+import type { Triangle } from './tools/havok.js';
+import { FORMS, actMapOf, knownPlaces, readActStage } from './tools/stage-maps.js';
+import { buildTownMap } from './tools/town-maps.js';
 
 /*
  * Every map's picture, painted from the player's own disc image, named by SONIC_UNLEASHED_DISC, and
@@ -65,6 +69,46 @@ function allowedBy(shapes: readonly Loop[][]): Uint8Array {
     return widened(widened(inside, 1), CELLS);
 }
 
+type Point = Triangle[number];
+/* a point is over its own floor by at most this, or a little under it */
+const [OVER_FLOOR, UNDER_FLOOR] = [4, 1];
+/* paint this far over the floor stood on hides it: past the painter's own HEAD */
+const HIDES = 2.6;
+
+/** The height of the highest of `floors` under a point, by its own height; undefined where it has none. */
+function floorUnder(floors: readonly Triangle[], [x, y, z]: Point): number | undefined {
+    const heights = floors.flatMap(([a, b, c]) => {
+        const d = (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2]);
+        const u = ((x - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (z - a[2])) / d;
+        const v = ((b[0] - a[0]) * (z - a[2]) - (x - a[0]) * (b[2] - a[2])) / d;
+        const h = a[1] + u * (b[1] - a[1]) + v * (c[1] - a[1]);
+        return u >= 0 && v >= 0 && u + v <= 1 && h <= y + UNDER_FLOOR && h >= y - OVER_FLOOR ? [h] : [];
+    });
+    return heights.length ? Math.max(...heights) : undefined;
+}
+
+/** Of the points with a floor of their own, how many have something painted over head height above it. */
+function hiddenIn(disc: ReturnType<typeof openSuDisc>, stage: string, ground: Outlined, points: readonly Point[]): { hidden: number; all: number } {
+    const kernel = engine();
+    const heights: Float32Array[] = [];
+    let box = { left: 0, top: 0, wide: 0, high: 0 };
+    drawStage(kernel, disc, stage, ground, phase => {
+        if (phase !== 'faces' && phase !== 'roofs') return;
+        const n = (fn: string) => kernel.number('the canvas', fn);
+        box = { left: n('boxLeft'), top: n('boxTop'), wide: n('boxWidth'), high: n('boxHeight') };
+        heights.push(new Float32Array(kernel.read(n('depthAt'), box.wide * box.high * 4).slice().buffer));
+    });
+    const { frame } = ground;
+    const k = sideOf(frame) / VIEW;
+    const floors = [...ground.ground, ...(ground.rest ?? [])];
+    const stood = points.flatMap(p => { const floor = floorUnder(floors, p); return floor === undefined ? [] : [{ p, floor }]; });
+    const hidden = stood.filter(({ p, floor }) => {
+        const at = (Math.floor((frame.scale * p[2] + frame.ty) * k) - box.top) * box.wide + Math.floor((frame.scale * p[0] + frame.tx) * k) - box.left;
+        return heights.some(h => (h[at] ?? -Infinity) > floor + HIDES);
+    });
+    return { hidden: hidden.length, all: stood.length };
+}
+
 /* paints every map of a whole disc: room, not a budget */
 describe.runIf(discPath)("the pictures from the player's disc", { timeout: 1_800_000 }, () => {
     beforeAll(() => {
@@ -106,5 +150,29 @@ describe.runIf(discPath)("the pictures from the player's disc", { timeout: 1_800
         expect(nights).toHaveLength(12);
         const wanted = [...SU_TOWNS.flatMap(t => [`${t.place.id}-day`, `${t.place.id}-night`]), ...nights.map(a => `${a.place.id}-night`)];
         expect(drawn.sort()).toEqual(wanted.sort());
+    });
+
+    it('SU-44: hardly ever paints a roof over a floor the player stands on', () => {
+        const disc = openSuDisc(openImage(discPath ?? ''));
+        const found: Array<{ stage: string; hidden: number; all: number }> = [];
+        for (const town of SU_TOWNS) {
+            const { frame, mesh } = buildTownMap(disc, town);
+            const ground = townGround(mesh, frame);
+            const middles = ground.ground.map(([a, b, c]): Point => [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3]);
+            for (const stage of [`Town_${town.stagePart}`, `Town_${town.stagePart}_Night`]) found.push({ stage, ...hiddenIn(disc, stage, ground, middles) });
+        }
+        const built = new Set(mapSources(disc).map(m => m.place.id));
+        for (const act of SU_NIGHT_ACTS.filter(a => built.has(a.place.id))) {
+            const stage = readActStage(disc, act.stageName, FORMS.night);
+            found.push({ stage: act.stageName, ...hiddenIn(disc, act.stageName, actGround(stage, actMapOf(act, stage).frame), knownPlaces(stage)) });
+        }
+        expect(found).toHaveLength(28);
+        /* what's left: storeys walked one over another, a prop's own top, a lintel. A map of roofs is far past both. */
+        for (const { stage, hidden, all } of found) {
+            expect(all, stage).toBeGreaterThan(100);
+            expect(hidden / all, stage).toBeLessThan(0.1);
+        }
+        const sum = (of: 'hidden' | 'all') => found.reduce((n, f) => n + f[of], 0);
+        expect(sum('hidden') / sum('all')).toBeLessThan(0.02);
     });
 });

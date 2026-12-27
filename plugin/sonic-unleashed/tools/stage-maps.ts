@@ -156,6 +156,21 @@ export function flattenSpline(knots: readonly Knot[], a: Affine): string | undef
     return `M${points.join('L')}`;
 }
 
+/* how far apart the guide path is looked at for the floor under it, in the game's units */
+const WALK_STEP = 2;
+
+/** Every place the stage itself says its player is: along the guide path, at the start and goals, and by the medals and objects. */
+export function knownPlaces({ guide, start, goals, medals, objects }: Omit<ActStage, 'lanes' | 'collision'>): Vec3[] {
+    const along = guide.flatMap(p => p.splines).flatMap(knots => knots.slice(1).flatMap((to, i) => {
+        const from = knots[i];
+        if (!from) throw new Error('a spline with a gap');
+        const steps = Math.max(1, Math.ceil(Math.hypot(to.point[0] - from.point[0], to.point[1] - from.point[1], to.point[2] - from.point[2]) / WALK_STEP));
+        const axis = (k: 0 | 1 | 2, t: number) => bezier(from.point[k], from.out[k], to.in[k], to.point[k], t);
+        return Array.from({ length: steps + 1 }, (_, s): Vec3 => [axis(0, s / steps), axis(1, s / steps), axis(2, s / steps)]);
+    }));
+    return [...along, ...(start ? [start] : []), ...goals, ...medals.map(m => m.position), ...objects];
+}
+
 /** A set object seen from above: a dot, drawn as a short stroke the round cap fills out. */
 const objectDot = (a: Affine, p: Vec3) => {
     const [u, v] = project(a, p);

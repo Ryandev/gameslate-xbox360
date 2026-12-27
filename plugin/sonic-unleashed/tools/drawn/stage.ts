@@ -14,6 +14,8 @@ import { StageLook } from './textures.js';
 export interface Outlined {
     readonly frame: Affine;
     readonly ground: readonly Triangle[];
+    /** floors nobody is known to walk, painted only where there's no other ground */
+    readonly rest?: readonly Triangle[];
     readonly water: readonly Triangle[];
 }
 
@@ -96,7 +98,7 @@ function sceneOf(engine: Engine, pack: readonly Packed[], look: StageLook, light
 }
 
 /** A stage's terrain painted on its outline's ground. */
-export function drawStage(engine: Engine, disc: SuDisc, stage: string, { frame, ground, water }: Outlined, mark: (phase: string) => void = () => undefined): Picture {
+export function drawStage(engine: Engine, disc: SuDisc, stage: string, { frame, ground, rest, water }: Outlined, mark: (phase: string) => void = () => undefined): Picture {
     return engine.within(() => {
         const look = new StageLook(engine, sharedFiles(engine, disc, stage, countryOf(stage)));
         mark('pictures');
@@ -104,7 +106,7 @@ export function drawStage(engine: Engine, disc: SuDisc, stage: string, { frame, 
         const lights = lightParts(engine, pack);
         mark('light');
         const side = sideOf(frame);
-        return paintMap(engine, frame, side / VIEW, side, ground, water, sceneOf(engine, pack, look, lights), mark);
+        return paintMap(engine, frame, side / VIEW, side, ground, water, sceneOf(engine, pack, look, lights), rest, mark);
     });
 }
 
