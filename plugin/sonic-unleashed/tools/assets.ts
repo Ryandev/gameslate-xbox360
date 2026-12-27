@@ -54,17 +54,19 @@ function townOutputs(disc: SuDisc, town: { stagePart: string; place: SuPlace }):
     ];
 }
 
-/** An act's map and its picture, from one read of its stage. */
+/** An act's map and, by night, its picture, from one read of its stage. */
 function actOutputs(disc: SuDisc, act: SuAct): AssetOutput[] {
-    const stage = readActStage(disc, act.stageName, FORMS[act.form]);
+    const rules = FORMS[act.form];
+    const stage = readActStage(disc, act.stageName, rules);
     const { frame, floorplan, location } = actMapOf(act, stage, kernelGrids(engine));
-    const outlined = { frame, ground: floorsOf(stage.collision, isGround), water: floorsOf(stage.collision, m => m === WATER) };
     const { id } = act.place;
-    return [
+    const map: AssetOutput[] = [
         { kind: 'floorplan', id, drawing: floorplan },
         { kind: 'location', id, location },
-        ...drawnLayer(disc, act.stageName, `${id}-${act.form}`, outlined),
     ];
+    if (!rules.painted) return map;
+    const outlined = { frame, ground: floorsOf(stage.collision, isGround), water: floorsOf(stage.collision, m => m === WATER) };
+    return [...map, ...drawnLayer(disc, act.stageName, `${id}-${act.form}`, outlined)];
 }
 
 /** A map the disc can build: a town's, or an act's (by day or by night) whose archive it holds. */

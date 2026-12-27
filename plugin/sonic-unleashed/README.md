@@ -194,7 +194,7 @@ are drawn: the collision doesn't say which the game shows and which stop the pla
 built before this must be rebuilt from the cog.
 
 **Drawn from the game's own ground** (SU-38, untested in play). Every town, by day and by night, and
-every act but two also has a picture for the app's Render, in the Outline's own frame: the stage's own
+every night act also has a picture for the app's Render, in the Outline's own frame: the stage's own
 terrain models from straight above (`tools/drawn/`), with their own pictures, two of them blended
 where the game blends them, times the light the game has baked on them, and one light curve for the
 whole map. The ground is the Outline's: a roof, a bridge or a tree over it is cut away at 2.5 of the
@@ -204,13 +204,12 @@ Outline's edge, dimmer, and no further (SU-40). Water is mostly one calm blue: f
 the game's own surface is a mirror for its sky, near white by day. In Rooftop Run's first act by
 night three models are houses the game shows only from afar, standing over the real ones; nothing
 read in the disc's lists marks them, so any model with "lod" in its name is left out. What the
-terrain doesn't draw is plain grey: a floor an object places, or one the game never shows. Windmill
-Isle's and Jungle Joyride's third day acts are bare that way over half their ground, and keep
-the Outline alone. A long act is narrow on one picture (at most 4096 pixels a side), so its road is
-soft when zoomed in.
+terrain doesn't draw is plain grey: a floor an object places, or one the game never shows.
+A day act has no picture (SU-43): it's a long, narrow run whose gold line is the map, and Render
+shows no line, so its Map opens on the Outline.
 
 The Outline and the picture come from one asset and one read of the stage, and the player's own
-place is built first. In Hybrid the app draws the guide path strongest, with the lanes and dots
+place is built first. In a night act's Hybrid the app draws the guide path strongest, with the lanes and dots
 fainter (SU-41); a town has only its edge drawn there.
 
 **The painter's module** (`plugin/wasm/painter.wasm`, SU-42). Painting, unpacking the disc's
@@ -322,7 +321,7 @@ guides where the versions share it.
 | Player arrow in an act | the Map, in a day act ("By day", Sonic) or a night act ("By night", the Werehog), once its map is built: the arrow at the act's start, then following the course as the player runs | read live (SU-28): the chain read each act's start and moved along its course in Rooftop Run's first acts (runs suarrow-r2 to r5); no run has looked at the arrow on the Map (untested) |
 | Night act map | the Map, in a night act, after the cog's "Map: Rooftop Run by night (Spagonia)" (and the other night acts) is built from the disc: the course in gold and grey, grey dots for the act's objects, the pins "Start", "Goal ring", "Sun Medal 1", "Moon Medal 1" on "By night"; Map Options hide each kind of pin (the dots stay) | built on the PC (SU-27): all 12 night acts on the disc built and their course, objects, start, goal and medals drawn (scratchpad only); no run has opened one on the Map (untested) |
 | Day act map | the Map, in a day act, after the cog's "Map: Rooftop Run (Spagonia)" (and the other day acts) is built from the disc: the course in gold and grey, the pins "Start", "Goal ring", "Sun Medal 1", "Moon Medal 1"; Map Options hide each kind ("Start", "Goal ring") | built on the PC (SU-23): all 20 day acts on the disc built and their course, start, goal and medals drawn (scratchpad only); no run has opened one on the Map (untested) |
-| Drawn map | the Map's Render, in every town by day and by night and every act but Windmill Isle's and Jungle Joyride's third by day, after the cog's "Map: Spagonia" (and the others) is built from the disc | built on the dev machine from the disc's files (SU-38) and looked at there; not opened on the PC or beside the game (untested in play) |
+| Drawn map | the Map's Render, in every town by day and by night and every night act, after the cog's "Map: Spagonia" (and the others) is built from the disc | built on the dev machine from the disc's files (SU-38) and looked at there; not opened on the PC or beside the game (untested in play) |
 | Eggmanland's clears | Missions, under "Eggmanland": "Eggmanland", "Eggmanland's boss", "Tornado Defense, part 2" | read live (SU-17): the positions are the disc's flag list's clear flags for Eggmanland's day act, night act and boss and for the second Tornado Defense (`flags.disc.test.ts`); the saves only show all four set together (near-end, finished, the list showing all three cleared) or all unset (the three saves without Eggmanland), so which flag is which comes from the names, and the stage counting as cleared only with both its day and night flags is the pack's choice, no save having one without the other (untested in play) |
 | Stage clears | Missions, under each country ("Spagonia": "Rooftop Run by day", "Rooftop Run by night", "Spagonia's boss", "Tornado Defense, part 1") | read live (SU-12); matched the Select stage lists on two saves (untested in play) |
 | Countries open, towns visited | Inventory, Progress: "Countries open", "Towns visited", each opening its list | read live (SU-13), counted from the flags; matched the globe on two saves (untested in play) |

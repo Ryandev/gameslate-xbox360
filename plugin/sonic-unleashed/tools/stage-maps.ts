@@ -51,7 +51,12 @@ export interface FormRules {
     readonly layerName: string;
     /** the set objects drawn, by type; none by day */
     readonly objects: RegExp | undefined;
+    /** whether the act's map has a picture: a day act is a long run along its line, so there the
+     * line is the map, and a picture, which the app opens without lines, would hide it */
+    readonly painted: boolean;
+    readonly lanes: LaneInk;
 }
+type LaneInk = Pick<FloorplanDrawingOutput['layers'][number], 'stroke' | 'strokeOpacity'>;
 
 /* the objects the Werehog meets on his way, drawn as dots: rings (each of a line of rings), enemies'
  * spawn points, the props and breakables (`ObjectPhysics`) and the night's own gimmicks (`Evil...`:
@@ -63,9 +68,11 @@ const NIGHT_OBJECTS = /^(?!EvilNavigation$|Evil_DummyBox$)(Ring|SuperRing|EnemyO
 export const FORMS: Readonly<Record<SuForm, FormRules>> = {
     /* side-view (SV), grind rails (GR), quick-step lanes (QS), dash paths (DP); the others in the
      * files are cameras' */
-    day: { startTag: 'Sonic', lane: /@(SV|GR|QS|DP)$/, room: SU_DAY_ROOM, layerName: 'By day', objects: undefined },
-    /* the bars and ledges the Werehog hangs from (HG, some numbered: @HG2) */
-    night: { startTag: 'Evil', lane: /@HG\d*$/, room: SU_NIGHT_ROOM, layerName: 'By night', objects: NIGHT_OBJECTS },
+    day: { startTag: 'Sonic', lane: /@(SV|GR|QS|DP)$/, room: SU_DAY_ROOM, layerName: 'By day', objects: undefined, painted: false, lanes: { stroke: '#d3e0ec' } },
+    /* the bars and ledges the Werehog hangs from (HG, some numbered: @HG2). Its lines are fainter than the
+     * guide path by opacity, not by a dimmer colour: over a picture the app draws every line in one
+     * ink of its own and keeps only how strong each is */
+    night: { startTag: 'Evil', lane: /@HG\d*$/, room: SU_NIGHT_ROOM, layerName: 'By night', objects: NIGHT_OBJECTS, painted: true, lanes: { stroke: '#ffffff', strokeOpacity: 0.8 } },
 };
 /* the set files the medals are placed in (`Medal.set.xml`; some acts' `Medal.set.set.xml`) */
 const isMedalSet = (name: string) => name.startsWith('Medal');
@@ -78,12 +85,8 @@ const MAX_STEPS = 16;
 
 const GUIDE_STROKE = '#e4c020';
 const GUIDE_WIDTH = 2.5;
-/* fainter than the guide path by opacity, not by a dimmer colour: over a picture the app draws every line in one ink of
- * its own and keeps only how strong each is */
-const LANE_STROKE = '#ffffff';
-const LANE_OPACITY = 0.8;
 const LANE_WIDTH = 1.5;
-/* a set object: a dot (a short round-capped stroke), under the course */
+/* a set object, by night alone: a dot (a short round-capped stroke), under the course, fainter still than the lanes */
 const OBJECT_STROKE = '#ffffff';
 const OBJECT_OPACITY = 0.55;
 const OBJECT_WIDTH = 3;
@@ -161,7 +164,7 @@ const objectDot = (a: Affine, p: Vec3) => {
 
 /** The course over the ground: the set objects as dots, the lanes thin over them, the guide path
  * over both. */
-export function drawCourse(stage: Pick<ActStage, 'guide' | 'lanes' | 'objects' | 'collision'>, a: Affine, grids = plainGrids): FloorplanDrawingOutput {
+export function drawCourse(stage: Pick<ActStage, 'guide' | 'lanes' | 'objects' | 'collision'>, a: Affine, laneInk: LaneInk, grids = plainGrids): FloorplanDrawingOutput {
     const lines = (paths: readonly StagePath[]) => paths.flatMap(p => p.splines.flatMap(s => flattenSpline(s, a) ?? []));
     const lanes = lines(stage.lanes);
     const guide = lines(stage.guide);
@@ -175,7 +178,7 @@ export function drawCourse(stage: Pick<ActStage, 'guide' | 'lanes' | 'objects' |
         layers: [
             ...ground.layers,
             ...(objects.length ? [{ stroke: OBJECT_STROKE, strokeOpacity: OBJECT_OPACITY, strokeWidth: OBJECT_WIDTH, lineCap: 'round' as const, paths: [objects.join('')] }] : []),
-            ...(lanes.length ? [{ stroke: LANE_STROKE, strokeOpacity: LANE_OPACITY, strokeWidth: LANE_WIDTH, lineCap: 'round' as const, paths: lanes }] : []),
+            ...(lanes.length ? [{ ...laneInk, strokeWidth: LANE_WIDTH, lineCap: 'round' as const, paths: lanes }] : []),
             ...(guide.length ? [{ stroke: GUIDE_STROKE, strokeWidth: GUIDE_WIDTH, lineCap: 'round' as const, paths: guide }] : []),
         ],
     };
@@ -310,7 +313,7 @@ export function actMapOf(act: SuAct, stage: ActStage, grids = plainGrids): ActMa
     };
     return {
         frame,
-        floorplan: drawCourse(stage, frame, grids),
+        floorplan: drawCourse(stage, frame, rules.lanes, grids),
         location: { name: act.place.name, map: { viewBox: [VIEW, VIEW], hysteresisMs: HYSTERESIS_MS, layers: [layer] } },
     };
 }

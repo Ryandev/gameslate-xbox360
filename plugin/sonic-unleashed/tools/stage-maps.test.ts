@@ -6,7 +6,7 @@ import { SU_DAY_ROOM, SU_NIGHT_ROOM } from '../places.js';
 import { openSuDisc } from './disc.js';
 import { fakeSuMemory, fakeSuRam, yawQuaternion } from '../fixtures/fake-ram.js';
 import { readSuRaw, suState } from '../source.js';
-import { buildActMap, drawCourse, flattenSpline } from './stage-maps.js';
+import { FORMS, buildActMap, drawCourse, flattenSpline } from './stage-maps.js';
 import { frameOf, HEADING_OFFSET_DEG, HEADING_SIGN } from './town-maps.js';
 
 const ACT = { stageName: 'ActD_EU', place: { id: 'rooftop-run', name: 'Rooftop Run (Spagonia)' }, form: 'day' } as const;
@@ -121,12 +121,12 @@ describe('a course seen from above', { timeout: DRAWING_TIMEOUT_MS }, () => {
 
     it('draws nothing for a spline of one knot, and refuses a course with nothing to draw', () => {
         expect(flattenSpline([{ point: [0, 0, 0], in: [0, 0, 0], out: [0, 0, 0] }], frame)).toBeUndefined();
-        expect(() => drawCourse({ guide: [], lanes: [{ name: 'a@GR', splines: [[]] }], objects: [], collision: [] }, frame)).toThrow(/no course to draw/);
+        expect(() => drawCourse({ guide: [], lanes: [{ name: 'a@GR', splines: [[]] }], objects: [], collision: [] }, frame, FORMS.day.lanes)).toThrow(/no course to draw/);
     });
 
     it('draws the lanes under the guide path, each its own stroke', () => {
         const line = [{ point: [0, 0, 0] as const, in: [0, 0, 0] as const, out: [0, 0, 0] as const }, { point: [100, 0, 0] as const, in: [100, 0, 0] as const, out: [100, 0, 0] as const }];
-        const drawing = drawCourse({ guide: [{ name: 'StageGuidePath', splines: [line] }], lanes: [{ name: 'b@SV', splines: [line, line] }], objects: [], collision: [] }, frame);
+        const drawing = drawCourse({ guide: [{ name: 'StageGuidePath', splines: [line] }], lanes: [{ name: 'b@SV', splines: [line, line] }], objects: [], collision: [] }, frame, FORMS.day.lanes);
         expect(FloorplanDrawingSchema.parse(drawing)).toBeTruthy();
         expect(drawing.layers.map(l => [l.strokeWidth, l.paths.length])).toEqual([
             [1.5, 2],
@@ -134,14 +134,24 @@ describe('a course seen from above', { timeout: DRAWING_TIMEOUT_MS }, () => {
         ]);
     });
 
-    it('SU-41: keeps the guide path the strongest line in one ink: the lanes and dots are fainter by opacity', () => {
-        const line = [{ point: [0, 0, 0] as const, in: [0, 0, 0] as const, out: [0, 0, 0] as const }, { point: [100, 0, 0] as const, in: [100, 0, 0] as const, out: [100, 0, 0] as const }];
-        const { layers } = drawCourse({ guide: [{ name: 'StageGuidePath', splines: [line] }], lanes: [{ name: 'b@SV', splines: [line] }], objects: [[50, 0, 0]], collision: [] }, frame);
+    const LINE = [{ point: [0, 0, 0] as const, in: [0, 0, 0] as const, out: [0, 0, 0] as const }, { point: [100, 0, 0] as const, in: [100, 0, 0] as const, out: [100, 0, 0] as const }];
+    const COURSE = { guide: [{ name: 'StageGuidePath', splines: [LINE] }], lanes: [{ name: 'b@SV', splines: [LINE] }], collision: [] };
+
+    it('SU-41: by night, keeps the guide path the strongest line in one ink: the lanes and dots are fainter by opacity', () => {
+        const { layers } = drawCourse({ ...COURSE, objects: [[50, 0, 0]] }, frame, FORMS.night.lanes);
         const [dots, lanes, guide] = layers.map(l => l.strokeOpacity ?? 1);
         expect(layers).toHaveLength(3);
         expect(guide).toBe(1);
         expect(lanes).toBeLessThan(1);
         expect(dots).toBeLessThan(lanes ?? 0);
+    });
+
+    it('SU-43: by day, draws the lanes in solid grey under the gold line, as before there were pictures', () => {
+        const { layers } = drawCourse({ ...COURSE, objects: [] }, frame, FORMS.day.lanes);
+        expect(layers.map(({ stroke, strokeOpacity, strokeWidth }) => ({ stroke, strokeOpacity, strokeWidth }))).toEqual([
+            { stroke: '#d3e0ec', strokeOpacity: undefined, strokeWidth: 1.5 },
+            { stroke: '#e4c020', strokeOpacity: undefined, strokeWidth: 2.5 },
+        ]);
     });
 });
 

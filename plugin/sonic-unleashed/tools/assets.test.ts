@@ -6,6 +6,7 @@ import { kernelFrom } from '../../../tools/kernel/native.js';
 import { MODULE } from '../../../tools/kernel/build.js';
 import { useKernel } from './drawn/engine.js';
 import { actStageXml, arArchive, dxt5Picture, navMeshXml, pathXml, setXml, sparseFile, stageXml, xdvdfsImage, xexHeader } from '../fixtures/fake-disc.js';
+import { terrainFiles } from '../fixtures/fake-terrain.js';
 import { SU_DAY_ACTS, SU_TOWNS } from '../places.js';
 import { SU_ICONS } from '../icons.js';
 import { SU_BOSSES, SU_ENEMIES } from '../manual-text.js';
@@ -21,9 +22,10 @@ const GROUND = hkxFile([floorBody(0, 10, 0, 10, 0, 1)]);
 const SQUARE = navMeshXml([[0, 0, 0], [10, 0, 0], [10, 0, 10], [0, 0, 10]], [[0, 1, 2], [0, 2, 3]]);
 
 /* every town's archives, each with one medal, two day acts' and a night act's (the disc lacks the
- * Adventure Packs' acts, as the game's does), on a disc whose executable names `build` */
-function disc(title = 0x53450812, media = 0x77a0cf1b) {
-    const files: Record<string, Uint8Array> = { 'default.xex': xexHeader(title, media) };
+ * Adventure Packs' acts, as the game's does), on a disc whose executable names `build`,
+ * with `terrain`'s files too */
+function disc(title = 0x53450812, media = 0x77a0cf1b, terrain: Record<string, Uint8Array> = {}) {
+    const files: Record<string, Uint8Array> = { 'default.xex': xexHeader(title, media), ...terrain };
     for (const { stagePart } of SU_TOWNS) {
         const mesh = `${stagePart}_nvm`;
         files[`#Town_${stagePart}.ar.00`] = arArchive({
@@ -115,6 +117,20 @@ describe('the extractor', { timeout: DRAWING_TIMEOUT_MS }, () => {
         const location = outputs.find(o => o.kind === 'location');
         expect(location?.kind === 'location' && location.location.map?.layers.map(l => [l.id, l.name])).toEqual([['rooftop-run-night-night', 'By night']]);
         expect(() => suExtractor().buildAsset('map.rooftop-run-night-act-2', [disc()])).toThrow(/no asset map.rooftop-run-night-act-2/);
+    });
+
+    it('SU-38, SU-43: paints a town by day and by night and a night act, and leaves a day act the map it had, its gold line the strongest', () => {
+        const stages = ['Town_EuropeanCity', 'Town_EuropeanCity_Night', 'ActN_EUEvil', 'ActD_EU'];
+        const painted = disc(undefined, undefined, Object.fromEntries(stages.flatMap(s => Object.entries(terrainFiles(s, 1)))));
+        const built = (id: string) => suExtractor().buildAsset(`map.${id}`, [painted]);
+        const pictures = (id: string) => built(id).flatMap(o => (o.kind === 'image' ? [o.id] : []));
+        expect(pictures('spagonia')).toEqual(['spagonia-day', 'spagonia-night']);
+        expect(pictures('rooftop-run-night')).toEqual(['rooftop-run-night-night']);
+        /* its terrain is on the disc too: with no picture the Map opens on the Outline */
+        expect(pictures('rooftop-run')).toEqual([]);
+        const plan = built('rooftop-run').find(o => o.kind === 'floorplan');
+        const lines = plan?.kind === 'floorplan' ? plan.drawing.layers.filter(l => l.strokeWidth === 2.5) : [];
+        expect(lines).toEqual([expect.objectContaining({ stroke: '#e4c020' })]);
     });
 
     it('SU-25, SU-26: builds every picture the pack names, as icons, from the one asset', () => {

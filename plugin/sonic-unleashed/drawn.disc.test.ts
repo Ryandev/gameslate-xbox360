@@ -3,7 +3,7 @@ import { decodeHeights, type FloorplanDrawingOutput } from '@gameslate/sdk';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { MODULE } from '../../tools/kernel/build.js';
 import { kernelFrom } from '../../tools/kernel/native.js';
-import { SU_DAY_ACTS, SU_NIGHT_ACTS, SU_TOWNS } from './places.js';
+import { SU_NIGHT_ACTS, SU_TOWNS } from './places.js';
 import { openImage } from './fixtures/disc-image.js';
 import { mapSources } from './tools/assets.js';
 import { openSuDisc, unpackWith } from './tools/disc.js';
@@ -15,9 +15,6 @@ import { VIEW } from './tools/frame.js';
  * held to the Outline built beside it. Skipped without it.
  */
 const discPath = process.env['SONIC_UNLEASHED_DISC'];
-
-/* the acts whose ground the terrain fills under half of: they keep their Outline alone (README, Map) */
-const BARE = ['windmill-isle-day-act-3-day', 'jungle-joyride-day-act-3-day'];
 
 /* the Outline on a grid of map units: a picture goes on for a few steps past it, never this many units */
 const CELLS = VIEW;
@@ -76,7 +73,7 @@ describe.runIf(discPath)("the pictures from the player's disc", { timeout: 1_800
     });
     afterAll(() => useKernel(undefined));
 
-    it('SU-38, SU-40: every map but the bare ones has one, with nothing painted past its Outline', () => {
+    it('SU-38, SU-40, SU-43: every town and night act has one and no day act does, with nothing painted past its Outline', () => {
         const disc = openSuDisc(openImage(discPath ?? ''));
         const drawn: string[] = [];
         const held: string[] = [];
@@ -104,9 +101,10 @@ describe.runIf(discPath)("the pictures from the player's disc", { timeout: 1_800
             }
         }
         expect(held.length).toBeGreaterThan(drawn.length * 0.8);
-        const every = [...SU_TOWNS.flatMap(t => [`${t.place.id}-day`, `${t.place.id}-night`]), ...[...SU_DAY_ACTS, ...SU_NIGHT_ACTS].map(a => `${a.place.id}-${a.form}`)];
         const built = new Set(mapSources(disc).map(m => m.place.id));
-        const wanted = every.filter(id => built.has(id.replace(/-(day|night)$/, '')) && !BARE.includes(id));
+        const nights = SU_NIGHT_ACTS.filter(a => built.has(a.place.id));
+        expect(nights).toHaveLength(12);
+        const wanted = [...SU_TOWNS.flatMap(t => [`${t.place.id}-day`, `${t.place.id}-night`]), ...nights.map(a => `${a.place.id}-night`)];
         expect(drawn.sort()).toEqual(wanted.sort());
     });
 });
