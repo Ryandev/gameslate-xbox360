@@ -2,7 +2,7 @@
   "id": "xbox360",
   "name": "Xbox 360",
   "author": "Ryandev",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "sdkApi": 5,
   "minSdk": "0.44.0",
   "credits": [
