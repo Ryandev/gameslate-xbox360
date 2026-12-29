@@ -205,3 +205,7 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
   can be stepped to from the places the stage names (its course, medals, enemies, rings). A floor
   never come to is painted only where it's the only one, and of two walked floors the higher is. (the
   lead's brief, 2026-12-27)
+- **SU-45** Reading the flags takes one byte a flag out of what is read of the game's memory, however far apart
+  their records lie, and gives each flag the byte its own record holds. A record that can't be read costs the
+  flags alone, as SU-12 has it. _(the lead session, 2026-12-29: every byte between the records was taken out
+  too, which made each poll in play take about 100 ms of the daemon's time, and near its limit of 250 on a busy PC)_

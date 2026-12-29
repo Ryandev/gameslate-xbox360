@@ -305,12 +305,18 @@ function readFlags(memory: GameMemory): FlagsRead {
     const offHeap = records.findIndex(r => !onGuestHeap(r));
     if (offHeap >= 0) return { kind: 'wrong', problem: `flag ${offHeap}'s record ${hex(records[offHeap] ?? 0)} isn't a guest heap address` };
     const values = new Map<number, number>();
-    const spans = spansOf(records.map(r => r + F.valueOffset), { bytes: 1, maxGap: FLAG_RECORD_GAP_BYTES, maxSpan: FLAG_READ_MAX_BYTES });
+    const wanted = records.map(r => r + F.valueOffset).sort((a, b) => a - b);
+    const spans = spansOf(wanted, { bytes: 1, maxGap: FLAG_RECORD_GAP_BYTES, maxSpan: FLAG_READ_MAX_BYTES });
+    let next = 0;
     for (const span of spans) {
         const bytes = memory.read(BigInt(span.start), span.length);
         /* the vector read, so the game's memory is there: a span that isn't costs the flags alone */
         if (!bytes) return { kind: 'wrong', problem: `the flag records at ${hex(span.start)} (${span.length} bytes) can't be read` };
-        for (let i = 0; i < span.length; i++) values.set(span.start + i, bytes.readUInt8(i));
+        /* the flags' own bytes alone: a span is mostly other data, and taking all of it from every
+         * span made each poll about 100 ms */
+        const end = span.start + span.length;
+        for (let at = wanted[next]; at !== undefined && at < end; at = wanted[++next])
+            values.set(at, bytes.readUInt8(at - span.start));
     }
     const flags = records.map((r, i) => {
         const value = values.get(r + F.valueOffset);

@@ -603,6 +603,84 @@ describe('the flags (SU-12, SU-13)', () => {
         const nearEnd = flagRecordAt(0) + 8;
         expect(reads.filter(([at, length]) => at < FLAG_RECORDS_FAR && at + length > nearEnd)).toEqual([]);
     });
+
+    /* the flags' records where a save could have them: each flag's own address, in no order */
+    const PRIME = 389;
+    const shuffled = (i: number) => (i * PRIME) % SU_BOOL_FLAG_COUNT;
+    const LAYOUTS: Array<[string, (i: number) => number]> = [
+        ['16 bytes apart', i => 0x40500000 + i * 0x10],
+        ['112 bytes apart', i => 0x40500000 + i * 0x70],
+        ['in no order', i => 0x40500000 + shuffled(i) * 0x40],
+        ['at the widest gap one read spans', i => 0x40500000 + i * 0x201],
+        ['too far apart to share a read', i => 0x40500000 + i * 0x400],
+        ['in clumps', i => 0x40500000 + (i % 7) * 0x10000 + i * 0x30],
+        ['some shared', i => 0x40500000 + (i >> 1) * 0x40],
+    ];
+    /* odd bytes everywhere between the flags', so taking the wrong one shows */
+    const laidOut = (recordAt: (i: number) => number, valueOf: (i: number) => number) => {
+        const at = Array.from({ length: SU_BOOL_FLAG_COUNT }, (_, i) => recordAt(i));
+        const ram = fakeSuRam({ flags: SAVE_FLAGS, flagRecords: Object.fromEntries(at.entries()) });
+        for (let a = Math.min(...at) - 0x10; a < Math.max(...at) + 0x10; a++) ram.set(a, 0xa5);
+        at.forEach((a, i) => ram.set(a + F.valueOffset, valueOf(i)));
+        return { ram, at };
+    };
+    const someSet = (i: number) => (i === 0 || i % 3 === 0 || i % 11 === 0 ? 1 : 0);
+
+    it.each(LAYOUTS)('SU-45: gives each flag the byte its own record holds, records %s', (_, recordAt) => {
+        const { ram, at } = laidOut(recordAt, someSet);
+        const flags = readSuRaw(fakeSuMemory(ram))?.flags;
+        expect(flags).toEqual(at.map(a => ram.get(a + F.valueOffset)));
+        expect(new Set(flags)).toEqual(new Set([0, 1]));
+    });
+
+    it.each([
+        ["a flag's own byte", 4],
+        ['a byte between two flags', 0x20],
+    ])('SU-45: loses the flags, and says so, while %s can not be read', (_, past) => {
+        const { ram, at } = laidOut(i => 0x40500000 + i * 0x40, someSet);
+        ram.delete((at[300] ?? 0) + past);
+        const logged: string[] = [];
+        expect(readSuRaw(fakeSuMemory(ram, logged))?.flags).toBeNull();
+        expect(logged).toEqual([expect.stringMatching(/^sonic-unleashed: no flags: the flag records at 0x[0-9a-f]+ \(\d+ bytes\) can't be read$/)]);
+    });
+
+    it('SU-45: a read that comes back short is refused, never read as flags', () => {
+        const { ram, at } = laidOut(i => 0x40500000 + i * 0x40, someSet);
+        const memory = fakeSuMemory(ram);
+        const read = memory.read.bind(memory);
+        memory.read = (address, length) => {
+            const bytes = read(address, length);
+            return Number(address) === (at[0] ?? 0) + F.valueOffset ? (bytes?.subarray(0, length - 1) ?? null) : bytes;
+        };
+        expect(() => readSuRaw(memory)).toThrow(RangeError);
+    });
+
+    /* counted, not timed: in the core's sandbox each byte taken out of a read costs, and the reads
+     * hold some sixty bytes for every flag */
+    it('SU-45: takes one byte a flag out of what it reads, not every byte', () => {
+        const { ram, at } = laidOut(i => 0x40500000 + i * 0x40, someSet);
+        const memory = fakeSuMemory(ram);
+        const read = memory.read.bind(memory);
+        const [first, last] = [at[0] ?? 0, at[at.length - 1] ?? 0];
+        let [held, taken] = [0, 0];
+        memory.read = (address, length) => {
+            const bytes = read(address, length);
+            if (!bytes || Number(address) < first || Number(address) > last + F.valueOffset) return bytes;
+            held += length;
+            /* every way to its content is counted */
+            return new Proxy(bytes, {
+                get: (target, name) => {
+                    const own: unknown = Reflect.get(target, name, target);
+                    if (name === 'length') return own;
+                    taken += name === 'readUInt8' ? 1 : length;
+                    return typeof own === 'function' ? (...args: unknown[]): unknown => Reflect.apply(own, target, args) : own;
+                },
+            });
+        };
+        expect(readSuRaw(memory)?.flags).toEqual(at.map((_, i) => someSet(i)));
+        expect(held).toBeGreaterThan(SU_BOOL_FLAG_COUNT * 60);
+        expect(taken).toBe(SU_BOOL_FLAG_COUNT);
+    });
 });
 
 /* records in the order a save makes them, as the runs' saves hold them: Spagonia's day town
