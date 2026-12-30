@@ -7,7 +7,7 @@
  * Medals as pins, over the stage's ground and water, from its Havok collision (tools/ground.ts).
  * Nothing here is game data until the player's disc is read.
  */
-import type { FloorplanDrawingOutput, LocationMeta, MapLandmark, MapLayer } from '@gameslate/sdk';
+import type { FloorplanDrawingOutput, LocationMeta, MapLandmark, MapLayer } from '@mabelguide/sdk';
 import { SU_DAY_ROOM, SU_NIGHT_ROOM, type SuAct, type SuForm } from '../places.js';
 import { type SuDisc, readSplitArchive } from './disc.js';
 import { type Affine, VIEW } from './frame.js';

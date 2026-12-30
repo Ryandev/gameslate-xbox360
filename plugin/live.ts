@@ -1,4 +1,4 @@
-import type { PluginModule } from '@gameslate/sdk/plugin';
+import type { PluginModule } from '@mabelguide/sdk/plugin';
 import { suPack } from './sonic-unleashed/pack.js';
 import { suSource } from './sonic-unleashed/source.js';
 

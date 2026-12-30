@@ -3,7 +3,7 @@
  * sandbox the core runs the module; outside it (a test) whoever runs this hands one in.
  */
 import type { Triangle } from '../havok.js';
-import { wasmModule } from '@gameslate/sdk/plugin';
+import { wasmModule } from '@mabelguide/sdk/plugin';
 
 export interface Kernel {
     call(fn: string, ...args: number[]): number | undefined;

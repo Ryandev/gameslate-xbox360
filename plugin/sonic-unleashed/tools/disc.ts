@@ -3,7 +3,7 @@
  * engine's .ar archives on it (XMemCompress-compressed). Written from the formats' published
  * descriptions; nothing here is read from the game until the player's own image is opened.
  */
-import type { InputFile } from '@gameslate/sdk';
+import type { InputFile } from '@mabelguide/sdk';
 import { isXmemCompressed, xmemDecompress } from './xmem.js';
 
 const SECTOR_BYTES = 2048;

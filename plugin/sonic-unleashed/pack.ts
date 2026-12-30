@@ -1,4 +1,4 @@
-import { themeFromSeeds, type Catalogue, type Condition, type GamePack, type GameState } from '@gameslate/sdk';
+import { themeFromSeeds, type Catalogue, type Condition, type GamePack, type GameState } from '@mabelguide/sdk';
 import { SU_CHIPS } from './chips.js';
 import { SU_COUNTRY_FLAGS, SU_FLAG_SET } from './flags.js';
 import { SU_EXPERIENCE, SU_LEVELS } from './levels.js';

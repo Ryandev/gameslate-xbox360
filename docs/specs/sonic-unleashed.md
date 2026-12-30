@@ -1,6 +1,6 @@
 # Sonic Unleashed
 
-From core #34 and Ryandev/gameslate-xbox360#1 ("phase, stage/hub, day/night, rings, lives,
+From core #34 and mabelguide/mabelguide-xbox360#1 ("phase, stage/hub, day/night, rings, lives,
 score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
 
 - **SU-01** The app says where the game is: loading (before the game has made its save data), the
@@ -184,7 +184,7 @@ score/time, as far as the evidence backs"), the maintainer, 2026-12-14.
   its top, and water stays blue and calm, however white the game's own surface is. A map the disc's
   terrain fills under half of keeps its Outline alone. Built on the player's PC from their own disc by
   the cog; nothing derived from the game is committed. (the maintainer: the map is what sells
-  GameSlate; the lead's brief, 2026-12-25)
+  Mabel; the lead's brief, 2026-12-25)
 - **SU-39** A map's Outline and its picture come from one asset and one read of its stage, the place
   the player is at first, and the Outline is the one SU-33 and SU-34 give whichever way its loops are
   run. (the lead's brief, 2026-12-25: "one read of the stage for outline and picture")

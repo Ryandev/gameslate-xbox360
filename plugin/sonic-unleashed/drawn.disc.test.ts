@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { decodeHeights, type FloorplanDrawingOutput } from '@gameslate/sdk';
+import { decodeHeights, type FloorplanDrawingOutput } from '@mabelguide/sdk';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { MODULE } from '../../tools/kernel/build.js';
 import { kernelFrom } from '../../tools/kernel/native.js';

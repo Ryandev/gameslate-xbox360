@@ -1,5 +1,5 @@
 {
-  "name": "gameslate-xbox360",
+  "name": "mabelguide-xbox360",
   "version": "0.3.3",
   "private": true,
   "type": "module",
@@ -9,9 +9,9 @@
     "typecheck": "tsc --noEmit",
     "lint:caps": "node tools/lint-caps.mjs",
     "test": "vitest run",
-    "build": "gameslate-plugin build plugin --out dist/xbox360 --tested-with 2.3.0",
-    "validate": "gameslate-plugin validate dist/xbox360",
-    "support": "gameslate-plugin support plugin --built dist/xbox360",
+    "build": "mabel-plugin build plugin --out dist/xbox360 --tested-with 2.3.0",
+    "validate": "mabel-plugin validate dist/xbox360",
+    "support": "mabel-plugin support plugin --built dist/xbox360",
     "check": "node tools/wait-for-quiet.mjs -- yarn run check:run",
     "check:run": "yarn typecheck && yarn lint:caps && yarn test && yarn build && yarn validate && yarn support",
     "check-and-commit": "node tools/check-and-commit.mjs",
@@ -20,7 +20,7 @@
     "postinstall": "git config core.hooksPath .githooks"
   },
   "dependencies": {
-    "@gameslate/sdk": "^0.52.0"
+    "@mabelguide/sdk": "^0.58.0"
   },
   "devDependencies": {
     "@eslint/js": "^9",

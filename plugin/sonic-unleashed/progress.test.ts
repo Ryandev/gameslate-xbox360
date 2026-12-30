@@ -1,4 +1,4 @@
-import { evaluate, type Condition, type GameState } from '@gameslate/sdk';
+import { evaluate, type Condition, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { SU_BOOL_FLAG_COUNT, SU_COUNTRY_FLAGS } from './flags.js';
 import { describeState } from './pack.js';

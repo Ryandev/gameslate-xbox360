@@ -1,8 +1,8 @@
-import type { PadId, ReferenceRow } from '@gameslate/sdk';
+import type { PadId, ReferenceRow } from '@mabelguide/sdk';
 
 /*
  * The Ref manual's text (manual.ts wires when each entry shows), in our own words from the
- * sources the commit names; `gameslate-plugin overlap` finds no run of 6 or more words shared with
+ * sources the commit names; `mabel-plugin overlap` finds no run of 6 or more words shared with
  * them. Names of characters, places, enemies and bosses only; no game text.
  *
  * The controls are the Xbox 360's, each row a button that two Xbox 360 sources (StrategyWiki's

@@ -7,7 +7,7 @@
  * side, each in its half. Checked on the player's disc against the World Map's screen (README
  * Verification).
  */
-import type { AssetOutput } from '@gameslate/sdk';
+import type { AssetOutput } from '@mabelguide/sdk';
 import { SU_ICONS, type SuIcon } from '../icons.js';
 import { type Rgba, readDds } from './dds.js';
 import { type SuDisc, readSplitArchive } from './disc.js';

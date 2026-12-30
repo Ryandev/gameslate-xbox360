@@ -1,5 +1,5 @@
 /* A map's picture: the ground and frame its outline has, painted with its stage's own terrain. */
-import type { AssetOutput } from '@gameslate/sdk';
+import type { AssetOutput } from '@mabelguide/sdk';
 import { SU_COUNTRIES } from '../../places.js';
 import type { SuDisc } from '../disc.js';
 import { type Affine, VIEW } from '../frame.js';

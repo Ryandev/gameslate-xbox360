@@ -1,4 +1,4 @@
-import type { CatalogueMission, CollectibleSet, Condition, MissionSection } from '@gameslate/sdk';
+import type { CatalogueMission, CollectibleSet, Condition, MissionSection } from '@mabelguide/sdk';
 import { SU_COUNTRY_FLAGS, SU_EGGMANLAND_FLAGS, SU_FLAG_SET, type SuCountryFlags } from './flags.js';
 import { SU_COUNTRIES, type SuPlace } from './places.js';
 

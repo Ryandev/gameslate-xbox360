@@ -1,4 +1,4 @@
-import type { Condition, PinRule } from '@gameslate/sdk';
+import type { Condition, PinRule } from '@mabelguide/sdk';
 import { SU_COUNTRIES, type SuPlace } from './places.js';
 
 /*

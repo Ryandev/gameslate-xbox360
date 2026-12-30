@@ -56,7 +56,7 @@ panels:
 
 The Xbox 360 disc, `53450812.77A0CF1B` (its `default.xex`'s title id and media id), run in Xenia
 Canary under Proton from a whole `.iso`. Its pin, over the whole image:
-sha1 `b03e4afbc3a379d58f9c14bdf5b23f9fb284d09f`, from `gameslate drive sha1` on the PC, 2026-12-14.
+sha1 `b03e4afbc3a379d58f9c14bdf5b23f9fb284d09f`, from `mabel drive sha1` on the PC, 2026-12-14.
 A title update runs other code and is refused (the core's Xbox 360 platform), as are other
 discs.
 
@@ -460,11 +460,11 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 
 ## Verification
 
-Shared saves (`verification: shared_save`), each loaded into GameSlate's headless Xenia profile
-(never the player's) with `gameslate drive headless save-import`, then booted blind by a recipe
+Shared saves (`verification: shared_save`), each loaded into Mabel's headless Xenia profile
+(never the player's) with `mabel drive headless save-import`, then booted blind by a recipe
 (the title at about 45 s; A, Start, Start, A, A to Continue to the World Map), screenshots and
 reads taken through an ancestor probe on the PC, run folders in
-`~/.local/share/gameslate-dev/runs/x360/` on the PC. The saves are one 2023 playthrough
+`~/.local/share/mabel-dev/runs/x360/` on the PC. The saves are one 2023 playthrough
 attached to xenia-canary/game-compatibility#130 (kept in the scratchpad, never committed):
 
 | Save | Where | SYS-DATA sha1 |

@@ -1,4 +1,4 @@
-import type { CatalogueChip, Condition } from '@gameslate/sdk';
+import type { CatalogueChip, Condition } from '@mabelguide/sdk';
 import { findStage, SU_STAGE_NAMES, SU_WORLD_MAP, type SuStageKind } from './places.js';
 
 /*

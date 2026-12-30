@@ -1,4 +1,4 @@
-import type { InputFile } from '@gameslate/sdk';
+import type { InputFile } from '@mabelguide/sdk';
 
 /* Hand-made Xbox 360 disc images for tests: an XDVDFS volume holding the files a test names, the
  * Hedgehog .ar archives and XML they hold, written by the test. No game data. */

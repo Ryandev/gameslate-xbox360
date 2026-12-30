@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { iconUse, isPinCollected, packToData, type GameState } from '@gameslate/sdk';
+import { iconUse, isPinCollected, packToData, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { SU_ICONS } from './icons.js';
 import { describeState, suPack } from './pack.js';

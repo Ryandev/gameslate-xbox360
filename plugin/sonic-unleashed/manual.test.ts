@@ -6,7 +6,7 @@ import {
     type Condition,
     type GameState,
     type ReferenceEntry,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { SU_BOOL_FLAG_COUNT, SU_COUNTRY_FLAGS, SU_EGGMANLAND_FLAGS, SU_VISITED_WORLD_MAP_FLAG } from './flags.js';
 import { SU_STORY_ORDER, SU_STORY_REACH, SU_STORY_SECTION_ID, storyEntryId } from './manual.js';

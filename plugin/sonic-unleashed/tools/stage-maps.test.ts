@@ -1,4 +1,4 @@
-import { isValidAssetOutput, FloorplanDrawingSchema, LocationMetaSchema, worldToMapPoint } from '@gameslate/sdk';
+import { isValidAssetOutput, FloorplanDrawingSchema, LocationMetaSchema, worldToMapPoint } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { actStageXml, arArchive, pathXml, setXml, xdvdfsImage, xmemStored } from '../fixtures/fake-disc.js';
 import { floorBody, hkxFile } from '../fixtures/fake-havok.js';

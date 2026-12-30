@@ -1,4 +1,4 @@
-import { isValidAssetOutput } from '@gameslate/sdk';
+import { isValidAssetOutput } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { arArchive, xdvdfsImage } from '../fixtures/fake-disc.js';
 import { animationFile, characterFiles, floats, skeletonFile } from '../fixtures/fake-model.js';

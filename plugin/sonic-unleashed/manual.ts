@@ -1,4 +1,4 @@
-import type { Condition, ReferenceEntry, ReferenceSection } from '@gameslate/sdk';
+import type { Condition, ReferenceEntry, ReferenceSection } from '@mabelguide/sdk';
 import { SU_COUNTRY_FLAGS, SU_EGGMANLAND_FLAGS, SU_FLAG_SET } from './flags.js';
 import { SU_BACKSTORY, SU_BOSSES, SU_ENEMIES, SU_HOW_TO_PLAY, SU_PEOPLE, SU_STORY, type SuBoss, type SuEnemy, type SuEnemyStage, type SuStoryStage } from './manual-text.js';
 import { SU_ICONS, suBossPicture, suEnemyPicture, suPersonPicture } from './icons.js';

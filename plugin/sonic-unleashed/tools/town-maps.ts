@@ -4,7 +4,7 @@
  * day and one by night (each loads its own set files). Nothing here is game data until the
  * player's disc is read.
  */
-import type { FloorplanDrawingOutput, LocationMeta, MapLandmark, MapLayer } from '@gameslate/sdk';
+import type { FloorplanDrawingOutput, LocationMeta, MapLandmark, MapLayer } from '@mabelguide/sdk';
 import { SU_MEDAL_BITS } from '../medals.js';
 import { SU_DAY_ROOM, SU_NIGHT_ROOM, type SuPlace } from '../places.js';
 import { type SuDisc, readSplitArchive } from './disc.js';

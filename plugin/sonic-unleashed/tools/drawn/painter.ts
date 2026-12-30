@@ -1,6 +1,6 @@
 /*
  * A map from straight above, in its outline's frame to the pixel, no line painted. The method is
- * gameslate-dreamcast's for Sonic Adventure (this project's own): the
+ * mabelguide-dreamcast's for Sonic Adventure (this project's own): the
  * ground's height at each pixel first, then the game's faces, those within HEAD over it. Every loop over
  * pixels or corners is in the kernel (tools/kernel/); what's here says what to draw and hands it over in lists.
  */

@@ -1,4 +1,4 @@
-import { LocationMetaSchema, decodeHeights, isValidAssetOutput, worldToMapPoint } from '@gameslate/sdk';
+import { LocationMetaSchema, decodeHeights, isValidAssetOutput, worldToMapPoint } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { arArchive, navMeshXml, setXml, stageXml, xdvdfsImage, xmemStored } from '../fixtures/fake-disc.js';
 import { SU_DAY_ROOM, SU_NIGHT_ROOM } from '../places.js';

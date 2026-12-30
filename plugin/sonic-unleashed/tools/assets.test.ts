@@ -1,4 +1,4 @@
-import { isValidAssetOutput } from '@gameslate/sdk';
+import { isValidAssetOutput } from '@mabelguide/sdk';
 import { floorBody, hkxFile } from '../fixtures/fake-havok.js';
 import fs from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -155,7 +155,7 @@ describe('the extractor', { timeout: DRAWING_TIMEOUT_MS }, () => {
     it("says which build a disc that isn't the pack's is, and lists nothing", () => {
         const list = suExtractor().listAssets([disc(0x53450812, 0x12345678)], 'folder');
         expect(list.assets).toEqual([]);
-        expect(list.notes).toEqual(['Sonic Unleashed 53450812.77A0CF1B is the disc GameSlate reads; these files hold 53450812.12345678']);
+        expect(list.notes).toEqual(['Sonic Unleashed 53450812.77A0CF1B is the disc Mabel reads; these files hold 53450812.12345678']);
         expect(() => suExtractor().buildAsset('map.spagonia', [disc(0x53450812, 0x12345678)])).toThrow(/these files hold 53450812.12345678/);
     });
 
@@ -169,7 +169,7 @@ describe('the extractor', { timeout: DRAWING_TIMEOUT_MS }, () => {
     it('says when an image has no readable executable', () => {
         const noXex = xdvdfsImage({ 'other.bin': Uint8Array.of(1) });
         expect(suExtractor().listAssets([noXex], 'folder').notes).toEqual([
-            'Sonic Unleashed 53450812.77A0CF1B is the disc GameSlate reads; these files hold an image with no readable executable',
+            'Sonic Unleashed 53450812.77A0CF1B is the disc Mabel reads; these files hold an image with no readable executable',
         ]);
     });
 

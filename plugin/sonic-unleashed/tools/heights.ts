@@ -3,7 +3,7 @@
  * to the player (the core's MAP-65 to MAP-92). The drawing's own ground layers stay what an app
  * without heights, or a device without WebGL2, shows.
  */
-import { encodeHeights, type FloorplanDrawingOutput, type FloorplanLayer } from '@gameslate/sdk';
+import { encodeHeights, type FloorplanDrawingOutput, type FloorplanLayer } from '@mabelguide/sdk';
 import type { Tile } from './tiles.js';
 
 /** The ground's outline under the shaded ground, which covers its inner half: it keeps the darkest

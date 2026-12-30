@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { buildPlugin } from '@gameslate/sdk/build';
-import { AssetSandbox, InputSet, loadQuickJs, readPluginManifest } from '@gameslate/sdk/host';
+import { buildPlugin } from '@mabelguide/sdk/build';
+import { AssetSandbox, InputSet, loadQuickJs, readPluginManifest } from '@mabelguide/sdk/host';
 import { expect, it } from 'vitest';
 import { arArchive, dxt5Picture, navMeshXml, setXml, stageXml, xdvdfsImage, xexHeader } from './sonic-unleashed/fixtures/fake-disc.js';
 import { characterFiles } from './sonic-unleashed/fixtures/fake-model.js';

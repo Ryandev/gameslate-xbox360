@@ -1,4 +1,4 @@
-import { decodeHeights, FloorplanDrawingSchema, type FloorplanLayer } from '@gameslate/sdk';
+import { decodeHeights, FloorplanDrawingSchema, type FloorplanLayer } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { floorBody, hkxFile, type FakeBody } from '../fixtures/fake-havok.js';
 import { cellFor, drawGround, facingUp, outlines } from './ground.js';

@@ -1,4 +1,4 @@
-import { isPinCollected, type GameState } from '@gameslate/sdk';
+import { isPinCollected, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { medalBytes, medalLevel, recordCountry, SU_CHECKED_COUNTRY_SAVES, SU_COUNTRY_MEDALS, SU_MEDAL_PIN_RULES, SU_MEDAL_SET, townRecords } from './medals.js';
 

@@ -4,7 +4,7 @@
  * triangles, for the app to shade by the player's height. The fall that kills the player (a sheet
  * under the whole stage) isn't ground.
  */
-import type { FloorplanLayer } from '@gameslate/sdk';
+import type { FloorplanLayer } from '@mabelguide/sdk';
 import { type Affine, VIEW } from './frame.js';
 import type { CollisionMesh, Triangle } from './havok.js';
 import { type Heights, heightsOf, shadedEdge } from './heights.js';

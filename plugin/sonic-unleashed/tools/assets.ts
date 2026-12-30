@@ -4,8 +4,8 @@
  * act, by day and by night, the disc holds (tools/stage-maps.ts), then Ref's pictures of the
  * people, enemies and bosses (tools/ref-pictures.ts), last: the maps are what a player waits for.
  */
-import type { AssetList, AssetOutput, InputFile } from '@gameslate/sdk';
-import type { AssetExtractor } from '@gameslate/sdk/plugin';
+import type { AssetList, AssetOutput, InputFile } from '@mabelguide/sdk';
+import type { AssetExtractor } from '@mabelguide/sdk/plugin';
 import { SU_DAY_ACTS, SU_NIGHT_ACTS, SU_TOWNS, type SuAct, type SuPlace } from '../places.js';
 import { SU_DISC_BUILD } from '../source.js';
 import { discBuildId, findSuDisc, unpackWith, type SuDisc } from './disc.js';
@@ -105,7 +105,7 @@ function findDisc(inputs: readonly InputFile[]): { disc: SuDisc } | { problem: s
     }
     return {
         problem: seen.length
-            ? `Sonic Unleashed ${SU_DISC_BUILD} is the disc GameSlate reads; these files hold ${seen.join(', ')}`
+            ? `Sonic Unleashed ${SU_DISC_BUILD} is the disc Mabel reads; these files hold ${seen.join(', ')}`
             : `no Xbox 360 disc image (.iso) of Sonic Unleashed ${SU_DISC_BUILD} in these files`,
     };
 }

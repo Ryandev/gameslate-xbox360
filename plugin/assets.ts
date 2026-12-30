@@ -1,4 +1,4 @@
-import type { PluginAssetsModule } from '@gameslate/sdk/plugin';
+import type { PluginAssetsModule } from '@mabelguide/sdk/plugin';
 import { suExtractor } from './sonic-unleashed/tools/assets.js';
 
 /* What the cog's extraction jobs build from the player's own disc images: Sonic Unleashed's pictures and its towns' and day acts' maps. */

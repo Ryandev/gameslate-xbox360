@@ -1,5 +1,5 @@
-import type { GameState, Position3D } from '@gameslate/sdk';
-import type { GameMemory, GamePlugin } from '@gameslate/sdk/plugin';
+import type { GameState, Position3D } from '@mabelguide/sdk';
+import type { GameMemory, GamePlugin } from '@mabelguide/sdk/plugin';
 import {
     GUEST_VIEWS,
     STAGE_NAME_CHUNK_BYTES,

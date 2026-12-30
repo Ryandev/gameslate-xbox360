@@ -5,7 +5,7 @@
  * and never committed (data-licensing.md). The names here are the disc's files', read off its
  * archives; each picture was looked at beside the entry it goes with (README, Verification).
  */
-import type { AssetOutput } from '@gameslate/sdk';
+import type { AssetOutput } from '@mabelguide/sdk';
 import { suBossPicture, suEnemyPicture, suPersonPicture } from '../icons.js';
 import { readDds } from './dds.js';
 import { type SuDisc, readSplitArchive } from './disc.js';

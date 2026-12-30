@@ -1,4 +1,4 @@
-import { getActiveChips, type GameState } from '@gameslate/sdk';
+import { getActiveChips, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { suPack } from './pack.js';
 import { SU_PLACES } from './places.js';
